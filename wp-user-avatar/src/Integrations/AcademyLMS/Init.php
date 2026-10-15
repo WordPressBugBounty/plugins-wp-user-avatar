@@ -133,7 +133,13 @@ class Init
         if (is_array($courses)) {
             $courses = array_filter($courses);
             if ( ! empty($courses)) {
+
+                $courses_still_granted = ppress_get_other_active_subscriptions_plan_extras($subscription, 'academylms_courses');
+
                 foreach ($courses as $course_id) {
+                    // skip courses the user still has access to via another active subscription.
+                    if (in_array(absint($course_id), $courses_still_granted, true)) continue;
+
                     if (class_exists('\AcademyProEnrollment\Helper') && method_exists('\AcademyProEnrollment\Helper', 'cancel_enroll')) {
                         \AcademyProEnrollment\Helper::cancel_enroll($course_id, $user_id);
                     }

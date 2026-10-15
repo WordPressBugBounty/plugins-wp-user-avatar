@@ -113,6 +113,7 @@
 
 .ppview .postbox input[type=number], .ppview input[type=password],
 .ppview .postbox input[type=text],
+.ppview .postbox input[type=url],
 .ppview .postbox select,
 .ppview .postbox textarea,
 .ppview .postbox .wp-editor-wrap {

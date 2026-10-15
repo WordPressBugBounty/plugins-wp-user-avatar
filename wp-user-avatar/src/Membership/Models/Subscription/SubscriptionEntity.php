@@ -439,9 +439,11 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
 
     public function get_renewal_expiration_date_label()
     {
-        return ! $this->is_active() || ! $this->is_recurring() ?
+        $label = ! $this->is_active() || ! $this->is_recurring() ?
             esc_html__('Expiration Date', 'wp-user-avatar') :
             esc_html__('Renewal Date', 'wp-user-avatar');
+
+        return apply_filters('ppress_subscription_renewal_expiration_date_label', $label, $this);
     }
 
     public function get_payment_method()
@@ -771,32 +773,14 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
             // Determine what date to use as the start for the new expiration calculation
             if ($old_expiry_date > time() && $this->is_active()) {
                 $base_date = $old_expiry_date;
+                // renewing on schedule, so stay on the subscription's billing day.
+                $keep_billing_day = true;
             } else {
-                $base_date = time();
+                $base_date        = time();
+                $keep_billing_day = false;
             }
 
-            $cabonInstance = CarbonImmutable::createFromTimestampUTC($base_date);
-
-            switch ($this->billing_frequency) {
-                case SubscriptionBillingFrequency::DAILY :
-                    $expiration = $cabonInstance->addDay();
-                    break;
-                case SubscriptionBillingFrequency::WEEKLY :
-                    $expiration = $cabonInstance->addWeek();
-                    break;
-                case SubscriptionBillingFrequency::QUARTERLY :
-                    $expiration = $cabonInstance->addMonths(3);
-                    break;
-                case SubscriptionBillingFrequency::EVERY_6_MONTHS :
-                    $expiration = $cabonInstance->addMonths(6);
-                    break;
-                case SubscriptionBillingFrequency::YEARLY :
-                    $expiration = $cabonInstance->addYear();
-                    break;
-                default:
-                    $expiration = $cabonInstance->addMonth();
-                    break;
-            }
+            $expiration = $this->add_billing_period(CarbonImmutable::createFromTimestampUTC($base_date), $keep_billing_day);
         }
 
         $expiration = apply_filters('ppress_subscription_renewal_expiration', $expiration->toDateTimeString(), $this->id, $this);
@@ -817,6 +801,52 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
         do_action('ppress_subscription_post_renew', $this->id, $expiration, $this);
 
         return $status;
+    }
+
+    /**
+     * Adds one billing period of this subscription's billing frequency to a date.
+     *
+     * Months and years don't overflow: Jan 31 + 1 month is Feb 28, not Mar 3. With $keep_billing_day, a date that was
+     * clamped to the end of a short month goes back to the subscription's billing day when the month allows it, so
+     * Jan 31 → Feb 28 → Mar 31 instead of drifting to the 28th. This matches how payment gateways bill.
+     *
+     * @param CarbonImmutable $date
+     * @param bool $keep_billing_day
+     *
+     * @return CarbonImmutable
+     */
+    public function add_billing_period($date, $keep_billing_day = false)
+    {
+        switch ($this->billing_frequency) {
+            case SubscriptionBillingFrequency::DAILY :
+                return $date->addDay();
+            case SubscriptionBillingFrequency::WEEKLY :
+                return $date->addWeek();
+            case SubscriptionBillingFrequency::QUARTERLY :
+                $next = $date->addMonthsNoOverflow(3);
+                break;
+            case SubscriptionBillingFrequency::EVERY_6_MONTHS :
+                $next = $date->addMonthsNoOverflow(6);
+                break;
+            case SubscriptionBillingFrequency::YEARLY :
+                $next = $date->addYearNoOverflow();
+                break;
+            default:
+                $next = $date->addMonthNoOverflow();
+                break;
+        }
+
+        if ($keep_billing_day && ! empty($this->created_date)) {
+
+            $billing_day = CarbonImmutable::createFromTimestampUTC(ppress_strtotime_utc($this->created_date))->day;
+
+            // only when $date itself was clamped to a month end, not when the billing day moved for another reason.
+            if ($date->day < $billing_day && $date->day == $date->daysInMonth && $next->day < $billing_day) {
+                $next = $next->setDay(min($billing_day, $next->daysInMonth));
+            }
+        }
+
+        return $next;
     }
 
     public function maybe_complete_subscription()
@@ -885,9 +915,16 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
     {
         global $wpdb;
 
-        $preflight = $this->get_meta($meta_key);
+        // check the row exists by ID: get_meta() can't tell a missing row from an empty or "0" value (wpdb::get_var()
+        // returns null for an empty string), and inserting again leaves get_meta() reading the old row.
+        $existing_id = $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT id FROM " . Base::meta_data_db_table() . " WHERE flag = %s AND meta_key = %s LIMIT 1",
+                $this->get_meta_flag_id(), $meta_key
+            )
+        );
 
-        if ( ! $preflight) {
+        if (empty($existing_id)) {
 
             return $wpdb->insert(
                 Base::meta_data_db_table(),

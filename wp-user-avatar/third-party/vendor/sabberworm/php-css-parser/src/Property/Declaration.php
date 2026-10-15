@@ -16,7 +16,6 @@ use ProfilePressVendor\Sabberworm\CSS\Position\Positionable;
 use ProfilePressVendor\Sabberworm\CSS\ShortClassNameProvider;
 use ProfilePressVendor\Sabberworm\CSS\Value\RuleValueList;
 use ProfilePressVendor\Sabberworm\CSS\Value\Value;
-use function ProfilePressVendor\Safe\preg_match;
 /**
  * `Declaration`s just have a string key (the property name) and a 'Value'.
  *
@@ -91,7 +90,9 @@ class Declaration implements Commentable, CSSElement, Positionable
      */
     private static function getDelimitersForPropertyValue(string $propertyName): array
     {
-        if (preg_match('/^font($|-)/', $propertyName) === 1) {
+        $matchResult = \preg_match('/^font($|-)/', $propertyName);
+        \assert(\is_int($matchResult));
+        if ($matchResult === 1) {
             return [',', '/', ' '];
         }
         switch ($propertyName) {

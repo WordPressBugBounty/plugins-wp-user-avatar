@@ -130,6 +130,9 @@ class SettingsPage extends AbstractSettingsPage
             return sanitize_text_field($data);
         }
 
+        // rule fields that may contain HTML.
+        $html_fields = apply_filters('ppress_content_protection_html_fields', ['noaccess_action_message_custom']);
+
         $sanitized_data = [];
 
         foreach ($data as $key => $value) {
@@ -137,7 +140,7 @@ class SettingsPage extends AbstractSettingsPage
             if (is_array($data[$key])) {
                 $sanitized_data[$key] = self::sanitize_data($value);
             } else {
-                if ($key == 'noaccess_action_message_custom') {
+                if (in_array($key, $html_fields, true)) {
                     $sanitized_data[$key] = wp_kses_post($value);
                 } else {
                     $sanitized_data[$key] = sanitize_textarea_field($value);

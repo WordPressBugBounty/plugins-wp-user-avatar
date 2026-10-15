@@ -180,7 +180,7 @@ class PostContent
 
                             if (ppress_var($meta_value, 'exempt', []) && Checker::content_match($meta_value['exempt'])) continue;
 
-                            if (Checker::is_blocked($who_can_access, $access_roles, $access_wp_users, $access_membership_plans)) {
+                            if (Checker::is_blocked($who_can_access, $access_roles, $access_wp_users, $access_membership_plans, $meta_value, 'content')) {
                                 $is_restricted = $access_condition;
                             }
                             break;
@@ -223,21 +223,17 @@ class PostContent
 
             $noaccess_action_message_style = ppress_var($access_condition, 'noaccess_action_message_style', 'none');
 
-            $content = $this->get_restricted_message($content, $noaccess_message_type, $custom_message, $noaccess_action_message_style);
+            $content = $this->get_restricted_message($content, $noaccess_message_type, $custom_message, $noaccess_action_message_style, self::restricting_plan_ids($access_condition));
         }
 
         return $content;
     }
 
-    public function get_restricted_message($post_content, $noaccess_message_type = 'global', $custom_message = '', $message_style = 'none')
+    public function get_restricted_message($post_content, $noaccess_message_type = 'global', $custom_message = '', $message_style = 'none', $plan_ids = [])
     {
         $message = '';
 
-        $global_message = ppress_settings_by_key(
-            'global_restricted_access_message',
-            esc_html__('You are unauthorized to view this page.', 'wp-user-avatar'),
-            true
-        );
+        $global_message = self::global_message($plan_ids);
 
         switch ($noaccess_message_type) {
             case 'custom':
@@ -259,6 +255,64 @@ class PostContent
         }
 
         return $message;
+    }
+
+    /**
+     * @param array $access_condition
+     *
+     * @return array membership plan IDs that grant access, if the rule restricts by plan.
+     */
+    public static function restricting_plan_ids($access_condition)
+    {
+        if ('login' != ppress_var($access_condition, 'who_can_access')) return [];
+
+        return array_filter(array_map('absint', (array)ppress_var($access_condition, 'access_membership_plans', [])));
+    }
+
+    /**
+     * Global restricted access message. When content is restricted by membership plan and the message
+     * is still the stock default, it is replaced with one that names the plans and links to their checkout.
+     *
+     * @param array $plan_ids
+     *
+     * @return string
+     */
+    public static function global_message($plan_ids = [])
+    {
+        $default = esc_html__('You are unauthorized to view this page.', 'wp-user-avatar');
+
+        $message = ppress_settings_by_key('global_restricted_access_message', $default, true);
+
+        if (empty($plan_ids) || trim(wp_strip_all_tags($message)) !== $default) return $message;
+
+        $plans = array_filter(array_map('ppress_get_plan', $plan_ids), function ($plan) {
+            return $plan->is_active() && $plan->get_checkout_url();
+        });
+
+        if (empty($plans)) return $message;
+
+        $names = $links = [];
+
+        foreach ($plans as $plan) {
+            $names[] = esc_html($plan->get_name());
+            $links[] = sprintf(
+                '<a class="ppress-paywall-join" href="%s">%s</a>',
+                esc_url($plan->get_checkout_url()),
+                sprintf(esc_html__('Join %s', 'wp-user-avatar'), esc_html($plan->get_name()))
+            );
+        }
+
+        $message = '<p>' . sprintf(esc_html__('This content is available to %s members.', 'wp-user-avatar'), wp_sprintf_l('%l', $names)) . '</p>';
+        $message .= '<p>' . implode(' &middot; ', $links) . '</p>';
+
+        if ( ! is_user_logged_in()) {
+            $message .= '<p>' . sprintf(
+                    esc_html__('Already a member? %sLog in%s', 'wp-user-avatar'),
+                    '<a class="ppress-paywall-login" href="' . esc_url(ppress_login_url(ppress_get_current_url_raw())) . '">', '</a>'
+                ) . '</p>';
+        }
+
+        return apply_filters('ppress_content_protection_plan_message', $message, $plans);
     }
 
     public function parse_message($message)

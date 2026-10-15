@@ -87,9 +87,25 @@ class AdminNotices
                 update_option('ppress_dismiss_leave_review_forever', true);
             }
 
+            if ($_GET['ppress_admin_action'] == 'enable_registration' && ! is_multisite()) {
+                update_option('users_can_register', 1);
+                wp_safe_redirect(wp_get_referer() ?: admin_url());
+                exit;
+            }
+
             wp_safe_redirect(esc_url_raw(remove_query_arg(['ppress_admin_action', '_wpnonce'])));
             exit;
         }
+    }
+
+    /**
+     * One-click URL that turns on "Anyone can register". Multisite registration is a network setting.
+     */
+    public static function enable_registration_url()
+    {
+        if (is_multisite()) return network_admin_url('settings.php');
+
+        return wp_nonce_url(add_query_arg('ppress_admin_action', 'enable_registration', admin_url()), 'ppress_admin_action');
     }
 
     public function test_mode_notice()
@@ -267,13 +283,12 @@ class AdminNotices
             return;
         }
 
-        $url = is_multisite() ? network_admin_url('settings.php') : admin_url('options-general.php');
-
         ?>
         <div data-dismissible="pp-registration-disabled-notice-forever" id="message" class="updated notice is-dismissible">
             <p>
-                <?php printf(__('User registration currently disabled. To enable, Go to <a href="%1$s">Settings -> General</a>, and under Membership, check "Anyone can register"', 'wp-user-avatar'), $url); ?>
-                . </p>
+                <?php esc_html_e('User registration is currently disabled, so visitors cannot sign up or buy a membership plan.', 'wp-user-avatar'); ?>
+                <a class="button button-primary" href="<?php echo esc_url(self::enable_registration_url()); ?>"><?php esc_html_e('Enable Registration', 'wp-user-avatar'); ?></a>
+            </p>
         </div>
         <?php
     }

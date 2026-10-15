@@ -47,6 +47,7 @@ class Stripe extends AbstractPaymentMethod
         $this->supports = [
             self::SUBSCRIPTIONS,
             self::REFUNDS,
+            self::SUBSCRIPTION_PAUSE,
         ];
 
         add_action('admin_init', [$this, 'save_stripe_connect']);
@@ -467,6 +468,73 @@ class Stripe extends AbstractPaymentMethod
     public function cancel($subscription)
     {
         return $this->stripe_cancel($subscription);
+    }
+
+    /**
+     * Pauses billing with Stripe's pause_collection. Invoices created while paused are voided, so the customer isn't
+     * charged, and Stripe resumes billing on its own.
+     *
+     * @param SubscriptionEntity $subscription
+     * @param int|null $pause_ends_at
+     *
+     * @return bool
+     */
+    public function pause($subscription, $pause_ends_at = null)
+    {
+        $pause_collection = ['behavior' => 'void'];
+
+        // resume collection a day early so the invoice created at the end of the pause is charged, not voided.
+        if ( ! empty($pause_ends_at)) $pause_collection['resumes_at'] = (int)$pause_ends_at - DAY_IN_SECONDS;
+
+        try {
+            APIClass::stripeClient()->subscriptions->update($subscription->profile_id, [
+                'pause_collection' => apply_filters('ppress_stripe_pause_collection_args', $pause_collection, $subscription)
+            ]);
+        } catch (\Exception $e) {
+            $subscription->add_note(
+                sprintf(esc_html__('Attempted to pause subscription but was unable. Message was "%s".', 'wp-user-avatar'), wp_json_encode($e->getMessage()))
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public function pause_resumes_automatically()
+    {
+        return true;
+    }
+
+    /**
+     * @param SubscriptionEntity $subscription
+     *
+     * @return int|false
+     */
+    public function resume($subscription)
+    {
+        $params = ['pause_collection' => ''];
+
+        // Once the billing period paid for has ended, charge now and restart the billing cycle from today,
+        // otherwise the customer would have no access until the next scheduled invoice. error_if_incomplete makes the
+        // update fail if the charge fails, so a successful resume means the new period is paid for.
+        if (ppress_strtotime_utc($subscription->expiration_date) <= time()) {
+            $params['billing_cycle_anchor'] = 'now';
+            $params['proration_behavior']   = 'none';
+            $params['payment_behavior']     = 'error_if_incomplete';
+        }
+
+        try {
+            $stripe_sub = APIClass::stripeClient()->subscriptions->update($subscription->profile_id, $params);
+        } catch (\Exception $e) {
+            $subscription->add_note(
+                sprintf(esc_html__('Attempted to resume subscription but was unable. Message was "%s".', 'wp-user-avatar'), wp_json_encode($e->getMessage()))
+            );
+
+            return false;
+        }
+
+        return (int)$stripe_sub->current_period_end;
     }
 
     public function enqueue_frontend_assets()

@@ -129,7 +129,9 @@ class Base
             'myac_edit_account_endpoint'       => 'edit-profile',
             'myac_change_password_endpoint'    => 'change-password',
             'set_user_profile_slug'            => 'profile',
-            'set_login_redirect'               => 'dashboard',
+            'set_login_redirect'               => 'my_account',
+            'set_auto_login_after_reg'         => 'on',
+            'enable_checkout_autologin'        => 'true',
             'global_site_access'               => 'everyone',
             'global_restricted_access_message' => '<p>' . esc_html__('You are unauthorized to view this page.', 'wp-user-avatar') . '</p>',
 
@@ -220,7 +222,27 @@ class Base
             }
         }
 
+        self::exclude_admins_from_default_directory();
+
         self::create_membership_pages();
+    }
+
+    /**
+     * Keep administrators out of the default member directory unless it has already been customized.
+     */
+    public static function exclude_admins_from_default_directory()
+    {
+        $form_id = FR::get_form_first_id(FR::MEMBERS_DIRECTORY_TYPE);
+
+        if (empty($form_id) || ! empty(FR::get_form_meta($form_id, FR::MEMBERS_DIRECTORY_TYPE, FR::METABOX_FORM_BUILDER_SETTINGS))) return;
+
+        $admin_ids = get_users(['role' => 'administrator', 'fields' => 'ID']);
+
+        if (empty($admin_ids)) return;
+
+        FR::update_form_meta($form_id, FR::MEMBERS_DIRECTORY_TYPE, FR::METABOX_FORM_BUILDER_SETTINGS, [
+            'ppress_md_exclude_users' => implode(', ', $admin_ids)
+        ]);
     }
 
     public static function create_membership_pages()

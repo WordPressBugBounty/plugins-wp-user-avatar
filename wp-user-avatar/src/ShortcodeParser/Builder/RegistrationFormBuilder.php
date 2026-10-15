@@ -6,6 +6,36 @@ use ProfilePress\Core\Classes\FormRepository;
 
 class RegistrationFormBuilder
 {
+    /**
+     * Rules of the registration form being rendered: its required fields (field key => label) and whether the
+     * password meter is enforced. Signed into the form by ppress_registration_rules_field().
+     *
+     * @var array
+     */
+    protected static $rendered_rules = ['required' => [], 'password_meter' => false];
+
+    public static function reset_rendered_rules()
+    {
+        self::$rendered_rules = ['required' => [], 'password_meter' => false];
+    }
+
+    /**
+     * @return array
+     */
+    public static function get_rendered_rules()
+    {
+        return self::$rendered_rules;
+    }
+
+    /**
+     * @param string $field_key
+     * @param string $label
+     */
+    public static function add_required_field($field_key, $label)
+    {
+        self::$rendered_rules['required'][$field_key] = $label;
+    }
+
     public static function initialize()
     {
         $instance = new FieldsShortcodeCallback(FormRepository::REGISTRATION_TYPE);
@@ -127,6 +157,8 @@ class RegistrationFormBuilder
             'strong'   => esc_html__('Strong', 'wp-user-avatar'),
             'mismatch' => esc_html__('Mismatch', 'wp-user-avatar'),
         ));
+
+        if ('true' == $atts['enforce']) self::$rendered_rules['password_meter'] = true;
 
         ob_start(); ?>
 

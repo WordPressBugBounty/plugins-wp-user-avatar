@@ -66,6 +66,7 @@ $payment_method = PaymentMethods::get_instance()->get_by_id($sub->get_payment_me
                                 <span class="sub-status <?= $sub->status ?>"><?= SubscriptionStatus::get_label($sub->status) ?></span>
                             </td>
                         </tr>
+                        <?php do_action('ppress_myaccount_view_subscription_after_status_row', $sub); ?>
                         <tr>
                             <td><?php esc_html_e('Plan', 'wp-user-avatar'); ?></td>
                             <td><?= $plan->name ?></td>
@@ -104,6 +105,7 @@ $payment_method = PaymentMethods::get_instance()->get_by_id($sub->get_payment_me
                                 </td>
                             </tr>
                         <?php endif; ?>
+                        <?php do_action('ppress_myaccount_view_subscription_after_actions_row', $sub, $payment_method); ?>
                         </tbody>
                     </table>
                 </div>

@@ -26,7 +26,34 @@ final class CssVariableEvaluator extends AbstractHtmlProcessor
      */
     public function evaluateVariables(): self
     {
-        return $this->evaluateVariablesInElementAndDescendants($this->getHtmlElement(), []);
+        /**
+         * @var list<array{element: \DOMElement, ancestorDefinitions: array<non-empty-string, string>}>
+         *      $elementsToEvaluate
+         */
+        $elementsToEvaluate = [['element' => $this->getHtmlElement(), 'ancestorDefinitions' => []]];
+        while (($currentElementData = \array_pop($elementsToEvaluate)) !== null) {
+            $currentElement = $currentElementData['element'];
+            $currentAncestorDefinitions = $currentElementData['ancestorDefinitions'];
+            $style = $currentElement->getAttribute('style');
+            // Avoid parsing declarations if none use or define a variable
+            if ((new Preg())->match('/(?<![\w\-])--[\w\-]/', $style) !== 0) {
+                $declarations = DeclarationBlockParser::parse($style);
+                $variableDefinitions = $this->getVariableDefinitionsFromDeclarations($declarations) + $currentAncestorDefinitions;
+                $this->currentVariableDefinitions = $variableDefinitions;
+                $newDeclarations = $this->replaceVariablesInDeclarations($declarations);
+                if ($newDeclarations !== null) {
+                    $currentElement->setAttribute('style', $this->getDeclarationsAsString($newDeclarations));
+                }
+            } else {
+                $variableDefinitions = $currentAncestorDefinitions;
+            }
+            foreach ($currentElement->childNodes as $child) {
+                if ($child instanceof \DOMElement) {
+                    $elementsToEvaluate[] = ['element' => $child, 'ancestorDefinitions' => $variableDefinitions];
+                }
+            }
+        }
+        return $this;
     }
     /**
      * @param array<non-empty-string, string> $declarations
@@ -42,16 +69,18 @@ final class CssVariableEvaluator extends AbstractHtmlProcessor
     /**
      * Callback function for {@see replaceVariablesInPropertyValue} performing regular expression replacement.
      *
-     * @param array<int, string> $matches
+     * @param non-empty-list<string> $matches
      */
     private function getPropertyValueReplacement(array $matches): string
     {
+        \assert(\is_string($matches[1] ?? null));
         $variableName = $matches[1];
         if (isset($this->currentVariableDefinitions[$variableName])) {
             $variableValue = $this->currentVariableDefinitions[$variableName];
         } else {
             $fallbackValueSeparator = $matches[2] ?? '';
             if ($fallbackValueSeparator !== '') {
+                \assert(\is_string($matches[3] ?? null));
                 $fallbackValue = $matches[3];
                 // The fallback value may use other CSS variables, so recurse
                 $variableValue = $this->replaceVariablesInPropertyValue($fallbackValue);
@@ -66,7 +95,7 @@ final class CssVariableEvaluator extends AbstractHtmlProcessor
      */
     private function replaceVariablesInPropertyValue(string $propertyValue): string
     {
-        return (new Preg())->replaceCallback('/
+        $pattern = '/
                 var\(
                     \s*+
                     # capture variable name including `--` prefix
@@ -107,12 +136,14 @@ final class CssVariableEvaluator extends AbstractHtmlProcessor
                         )
                     )?+
                 \)
-            /x', \Closure::fromCallable([$this, 'getPropertyValueReplacement']), $propertyValue);
+            /x';
+        $callable = \Closure::fromCallable([$this, 'getPropertyValueReplacement']);
+        return (new Preg())->replaceCallback($pattern, $callable, $propertyValue);
     }
     /**
      * @param array<non-empty-string, string> $declarations
      *
-     * @return ?array<non-empty-string, string> `null` is returned if no substitutions were made.
+     * @return array<non-empty-string, string>|null `null` is returned if no substitutions were made.
      */
     private function replaceVariablesInDeclarations(array $declarations): ?array
     {
@@ -135,31 +166,5 @@ final class CssVariableEvaluator extends AbstractHtmlProcessor
             return $key . ': ' . $value;
         }, \array_keys($declarations), \array_values($declarations));
         return \implode('; ', $declarationStrings) . ';';
-    }
-    /**
-     * @param array<non-empty-string, string> $ancestorVariableDefinitions
-     *
-     * @return $this
-     */
-    private function evaluateVariablesInElementAndDescendants(\DOMElement $element, array $ancestorVariableDefinitions): self
-    {
-        $style = $element->getAttribute('style');
-        // Avoid parsing declarations if none use or define a variable
-        if ((new Preg())->match('/(?<![\w\-])--[\w\-]/', $style) !== 0) {
-            $declarations = (new DeclarationBlockParser())->parse($style);
-            $variableDefinitions = $this->currentVariableDefinitions = $this->getVariableDefinitionsFromDeclarations($declarations) + $ancestorVariableDefinitions;
-            $newDeclarations = $this->replaceVariablesInDeclarations($declarations);
-            if ($newDeclarations !== null) {
-                $element->setAttribute('style', $this->getDeclarationsAsString($newDeclarations));
-            }
-        } else {
-            $variableDefinitions = $ancestorVariableDefinitions;
-        }
-        foreach ($element->childNodes as $child) {
-            if ($child instanceof \DOMElement) {
-                $this->evaluateVariablesInElementAndDescendants($child, $variableDefinitions);
-            }
-        }
-        return $this;
     }
 }

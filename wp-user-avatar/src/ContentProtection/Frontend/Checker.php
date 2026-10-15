@@ -8,7 +8,17 @@ use ProfilePress\Core\Membership\Models\Customer\CustomerFactory;
 
 class Checker
 {
-    public static function is_blocked($who_can_access = 'everyone', $roles = [], $wp_users = [], $membership_plans = [])
+    /**
+     * @param string $who_can_access
+     * @param array $roles
+     * @param array $wp_users
+     * @param array $membership_plans
+     * @param array $rule the full protection rule being checked. Passed on to the ppress_content_protection_is_blocked filter.
+     * @param string $context where the check is done: content, redirect or search.
+     *
+     * @return bool
+     */
+    public static function is_blocked($who_can_access = 'everyone', $roles = [], $wp_users = [], $membership_plans = [], $rule = [], $context = '')
     {
         $function_args = func_get_args();
 

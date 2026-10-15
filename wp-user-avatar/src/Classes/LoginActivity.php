@@ -22,6 +22,8 @@ class LoginActivity
         // runs before LoginNotificationEmail so it knows if the login is from a new device.
         add_action('wp_login', [$this, 'record_login'], 10, 2);
 
+        add_action('wp', [$this, 'process_logout_other_sessions']);
+
         add_filter('wp_privacy_personal_data_exporters', [$this, 'register_exporter']);
         add_filter('wp_privacy_personal_data_erasers', [$this, 'register_eraser']);
     }
@@ -76,6 +78,39 @@ class LoginActivity
         $max_entries = absint(apply_filters('ppress_login_activity_max_entries', 10));
 
         update_user_meta($user_id, self::ACTIVITY_META_KEY, array_slice($activity, 0, $max_entries));
+    }
+
+    /**
+     * Number of the current user's sessions on other devices and browsers.
+     *
+     * @return int
+     */
+    public static function other_sessions_count()
+    {
+        if ( ! is_user_logged_in()) return 0;
+
+        $sessions = \WP_Session_Tokens::get_instance(get_current_user_id())->get_all();
+
+        return max(0, count($sessions) - 1);
+    }
+
+    /**
+     * Handles the "Sign out of all other devices" button on the My Account Login Activity tab.
+     */
+    public function process_logout_other_sessions()
+    {
+        if ( ! isset($_POST['ppress_logout_other_sessions']) || ! is_user_logged_in()) return;
+
+        check_admin_referer('ppress_logout_other_sessions', 'ppress_logout_other_sessions_nonce');
+
+        $user_id = get_current_user_id();
+
+        \WP_Session_Tokens::get_instance($user_id)->destroy_others(wp_get_session_token());
+
+        do_action('ppress_after_logout_other_sessions', $user_id);
+
+        wp_safe_redirect(add_query_arg('sessions-ended', 'true', remove_query_arg('sessions-ended')));
+        exit;
     }
 
     /**

@@ -62,7 +62,8 @@ class RegistrationAuth
      */
     public static function no_login_redirect_after_reg($form_id, $no_login_redirect)
     {
-        esc_url_raw($no_login_redirect);
+        // the ajax response sends this URL to the browser, which wp_safe_redirect() never sees.
+        $no_login_redirect = wp_validate_redirect(esc_url_raw($no_login_redirect), home_url());
 
         do_action('ppress_before_no_login_redirect_after_reg', $no_login_redirect, $form_id);
         if (wp_doing_ajax()) {
@@ -91,6 +92,24 @@ class RegistrationAuth
     public static function register_new_user($post, $form_id = 0, $redirect = '', $is_melange = false, $no_login_redirect = '')
     {
         if (!get_option('users_can_register')) return;
+
+        // the tabbed widget (form ID 0) has no rules to sign.
+        $form_rules = ['required' => [], 'password_meter' => false];
+
+        if ($form_id > 0) {
+            $form_rules = ppress_verify_registration_rules($form_id, $is_melange ? FormRepository::MELANGE_TYPE : FormRepository::REGISTRATION_TYPE, $post);
+
+            if (false === $form_rules) {
+                return '<div class="profilepress-reg-status">' . ppress_invalid_form_submission_message() . '</div>';
+            }
+        }
+
+        $rate_limited = RateLimiter::check(RateLimiter::REGISTRATION);
+        if (is_wp_error($rate_limited)) {
+            return '<div class="profilepress-reg-status">' . $rate_limited->get_error_message() . '</div>';
+        }
+
+        RateLimiter::hit(RateLimiter::REGISTRATION);
 
         $files = $_FILES;
 
@@ -124,6 +143,13 @@ class RegistrationAuth
 
                 if (in_array($key, ['reg_email', 'reg_email2'])) {
                     $segregated_userdata[$key] = sanitize_email($value);
+                    continue;
+                }
+
+                // passwords are stored as typed, the same way they're checked at login. Sanitizing them changed
+                // passwords containing "<", "%xx" or surrounding spaces, so the user couldn't log in.
+                if (in_array($key, ['reg_password', 'reg_password2'])) {
+                    $segregated_userdata[$key] = is_string($value) ? $value : '';
                     continue;
                 }
 
@@ -203,16 +229,27 @@ class RegistrationAuth
         $reg_errors = new WP_Error();
 
         // --------START ---------   validation for required fields ----------------------//
-        // loop through required fields and throw error if any is empty
-        if (!empty($_POST['required-fields']) && is_array($_POST['required-fields'])) {
-            foreach ($_POST['required-fields'] as $key => $value) {
+        // the signed list decides which fields are required, so a client can't drop the required-fields inputs.
+        // Posted ones are still honoured, as they can only add requirements.
+        $posted_required_fields = !empty($post['required-fields']) && is_array($post['required-fields']) ? $post['required-fields'] : [];
 
-                // ppressPOST_var($key) === 'false' for checkbox field because if unchecked, default value is "false".
-                if ((empty($_POST[$key]) || ppressPOST_var($key) === 'false') && empty($_FILES[$key])) {
-                    $reg_errors->add('required_field_empty', sprintf(__('%s field is required', 'wp-user-avatar'), sanitize_text_field($value)));
-                    // stop looping if a required field is found empty.
-                    break;
-                }
+        $required_fields = [];
+        foreach ($form_rules['required'] as $key) {
+            $required_fields[$key] = $posted_required_fields[$key] ?? ucwords(str_replace(['_', '-'], ' ', preg_replace('/^reg_/', '', $key)));
+        }
+        $required_fields += $posted_required_fields;
+
+        // loop through required fields and throw error if any is empty
+        foreach ($required_fields as $key => $value) {
+
+            // a file input that's left empty still posts an entry, with the UPLOAD_ERR_NO_FILE error.
+            $has_file = isset($_FILES[$key]['error']) && $_FILES[$key]['error'] !== UPLOAD_ERR_NO_FILE;
+
+            // checkbox fields post "false" when unchecked.
+            if ((empty($post[$key]) || $post[$key] === 'false') && !$has_file) {
+                $reg_errors->add('required_field_empty', sprintf(__('%s field is required', 'wp-user-avatar'), sanitize_text_field($value)));
+                // stop looping if a required field is found empty.
+                break;
             }
         }
         // --------END ---------   validation for required fields ----------------------//
@@ -225,16 +262,27 @@ class RegistrationAuth
             $reg_errors->add('invalid_email', esc_html__('Email address is not valid', 'wp-user-avatar'));
         }
 
-        if (isset($password2) && ($password != $password2)) {
+        // wp_insert_user() doesn't reject an empty password, so block it when the form has a password field.
+        if (empty($password) && ! empty($segregated_userdata['reg_password_present']) && $segregated_userdata['reg_password_present'] == 'true') {
+            $reg_errors->add('empty_password', esc_html__('Password field is required', 'wp-user-avatar'));
+        }
+
+        if (isset($password2) && ($password !== $password2)) {
             $reg_errors->add('password_mismatch', esc_html__('Passwords do not match', 'wp-user-avatar'));
         }
 
-        if (isset($email2) && ($email != $email2)) {
+        if (isset($email2) && ($email !== $email2)) {
             $reg_errors->add('email_mismatch', esc_html__('Email addresses do not match', 'wp-user-avatar'));
         }
 
-        if (isset($post['pp_enforce_password_meter']) && ($post['pp_enforce_password_meter'] != '1')) {
-            $reg_errors->add('password_weak', esc_html__('Password is not strong', 'wp-user-avatar'));
+        // the meter itself runs in the browser, so when the form enforces it, also check a minimum length here.
+        if ($form_rules['password_meter'] || isset($post['pp_enforce_password_meter'])) {
+
+            $min_length = absint(apply_filters('ppress_min_password_length', 8, $form_id));
+
+            if (($post['pp_enforce_password_meter'] ?? '') != '1' || mb_strlen($password) < $min_length) {
+                $reg_errors->add('password_weak', esc_html__('Password is not strong', 'wp-user-avatar'));
+            }
         }
 
         // get the data for use by update_meta
@@ -343,7 +391,8 @@ class RegistrationAuth
 
             foreach ($custom_usermeta as $key => $value) {
 
-                if (!empty($value)) {
+                // "0" is a valid value.
+                if ('' !== $value && [] !== $value) {
 
                     update_user_meta($user_id, $key, $value);
                     // the 'edit_profile' parameter is used to distinguish it from same action hook in RegistrationAuth
@@ -435,13 +484,6 @@ class RegistrationAuth
     }
 
     /**
-     * Array list of acceptable defined roles.
-     *
-     * @param int $form_id ID of registration form
-     *
-     * @return array
-     */
-    /**
      * @param mixed $file_name
      * @param string $upload_dir
      */
@@ -454,6 +496,13 @@ class RegistrationAuth
         if (file_exists($file)) @unlink($file);
     }
 
+    /**
+     * Array list of acceptable defined roles.
+     *
+     * @param int $form_id ID of registration form
+     *
+     * @return array
+     */
     public static function acceptable_defined_roles($form_id)
     {
         if (FormRepository::is_drag_drop($form_id, FormRepository::REGISTRATION_TYPE)) {

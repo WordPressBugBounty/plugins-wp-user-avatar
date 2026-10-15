@@ -103,7 +103,7 @@ class CurrencyFormatter
      */
     private function unformat()
     {
-        $amount = $this->amount;
+        $amount = (string)$this->amount;
 
         $sep_found = strpos($amount, $this->decimal_separator);
         if (',' === $this->decimal_separator && false !== $sep_found) {

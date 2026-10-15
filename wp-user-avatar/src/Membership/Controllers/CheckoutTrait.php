@@ -4,6 +4,7 @@ namespace ProfilePress\Core\Membership\Controllers;
 
 use ProfilePress\Core\Classes\FileUploader;
 use ProfilePress\Core\Classes\PasswordReset;
+use ProfilePress\Core\Classes\RateLimiter;
 use ProfilePress\Core\Classes\RegistrationAuth;
 use ProfilePress\Core\Membership\CheckoutFields;
 use ProfilePress\Core\Membership\CheckoutFields as CF;
@@ -405,6 +406,11 @@ trait CheckoutTrait
             }
 
         } else {
+            $rate_limited = RateLimiter::check(RateLimiter::REGISTRATION);
+            if (is_wp_error($rate_limited)) return $rate_limited;
+
+            RateLimiter::hit(RateLimiter::REGISTRATION);
+
             $user_id = wp_insert_user($real_userdata);
 
             if (is_wp_error($user_id)) return $user_id;

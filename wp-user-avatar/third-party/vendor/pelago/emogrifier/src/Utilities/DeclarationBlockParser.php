@@ -14,9 +14,19 @@ namespace ProfilePressVendor\Pelago\Emogrifier\Utilities;
 final class DeclarationBlockParser
 {
     /**
-     * @var array<string, array<non-empty-string, string>>
+     * @var array<non-empty-string, array<non-empty-string, string>>
      */
     private static $cache = [];
+    /**
+     * Clears the static cache of parsed declaration blocks.
+     *
+     * This is called by {@see CssInliner::inlineCss} to prevent unbounded memory growth
+     * when processing multiple HTML documents in a single PHP process.
+     */
+    public static function clearCache(): void
+    {
+        self::$cache = [];
+    }
     /**
      * CSS custom properties (variables) have case-sensitive names, so their case must be preserved.
      * Standard CSS properties have case-insensitive names, which are converted to lowercase.
@@ -25,13 +35,12 @@ final class DeclarationBlockParser
      *
      * @return non-empty-string
      */
-    public function normalizePropertyName(string $name): string
+    public static function normalizePropertyName(string $name): string
     {
         if (\substr($name, 0, 2) === '--') {
             return $name;
-        } else {
-            return \strtolower($name);
         }
+        return \strtolower($name);
     }
     /**
      * Parses a CSS declaration block into property name/value pairs.
@@ -40,42 +49,50 @@ final class DeclarationBlockParser
      *
      * The declaration block
      *
-     *   "color: #000; font-weight: bold;"
+     * ```css
+     *   color: #000; font-weight: bold;
+     * ```
      *
      * will be parsed into the following array:
      *
-     *   "color" => "#000"
-     *   "font-weight" => "bold"
+     * ```php
+     *   [
+     *     'color' => '#000',
+     *     'font-weight' => 'bold',
+     *   ]
+     * ```
      *
-     * @param string $declarationBlock the CSS declarations block without the curly braces, may be empty
+     * @param string $declarationBlock the CSS declarations block (without the curly braces)
      *
      * @return array<non-empty-string, string>
      *         the CSS declarations with the property names as array keys and the property values as array values
      *
      * @throws \UnexpectedValueException if an empty property name is encountered (which cannot happen)
      */
-    public function parse(string $declarationBlock): array
+    public static function parse(string $declarationBlock): array
     {
-        if (isset(self::$cache[$declarationBlock])) {
-            return self::$cache[$declarationBlock];
+        $trimmedDeclarationBlock = \trim($declarationBlock, "; \n\r\t\v\x00");
+        if ($trimmedDeclarationBlock === '') {
+            return [];
+        }
+        if (isset(self::$cache[$trimmedDeclarationBlock])) {
+            return self::$cache[$trimmedDeclarationBlock];
         }
         $preg = new Preg();
-        $declarations = $preg->split('/;(?!base64|charset)/', $declarationBlock);
+        $declarations = $preg->split('/;(?!base64|charset)/', $trimmedDeclarationBlock);
         $properties = [];
         foreach ($declarations as $declaration) {
             $matches = [];
-            if ($preg->match('/^([A-Za-z\-]+)\s*:\s*(.+)$/s', \trim($declaration), $matches) === 0) {
+            if ($preg->match('/^(-?+[a-zA-Z_][a-zA-Z_0-9\-]*+|--[a-zA-Z_0-9\-]++)\s*+:\s*+(.++)$/s', \trim($declaration), $matches) === 0) {
                 continue;
             }
+            \assert(\count($matches) >= 3);
             $propertyName = $matches[1];
-            if ($propertyName === '') {
-                // This cannot happen since the regular epression matches one or more characters.
-                throw new \UnexpectedValueException('An empty property name was encountered.', 1727046409);
-            }
+            \assert($propertyName !== '');
             $propertyValue = $matches[2];
-            $properties[$this->normalizePropertyName($propertyName)] = $propertyValue;
+            $properties[self::normalizePropertyName($propertyName)] = $propertyValue;
         }
-        self::$cache[$declarationBlock] = $properties;
+        self::$cache[$trimmedDeclarationBlock] = $properties;
         return $properties;
     }
 }

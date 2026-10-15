@@ -8,7 +8,6 @@ use ProfilePressVendor\Sabberworm\CSS\OutputFormat;
 use ProfilePressVendor\Sabberworm\CSS\Parsing\ParserState;
 use ProfilePressVendor\Sabberworm\CSS\Parsing\UnexpectedTokenException;
 use ProfilePressVendor\Sabberworm\CSS\ShortClassNameProvider;
-use function ProfilePressVendor\Safe\preg_match;
 /**
  * Class representing a CSS compound selector.
  * Selectors have to be split at combinators (space, `>`, `+`, `~`) before being passed to this class.
@@ -211,7 +210,10 @@ class CompoundSelector implements Component
     }
     private static function isValid(string $value): bool
     {
-        $numberOfMatches = preg_match(self::SELECTOR_VALIDATION_RX, $value);
+        $numberOfMatches = \preg_match(self::SELECTOR_VALIDATION_RX, $value);
+        if (!\is_int($numberOfMatches)) {
+            throw new \RuntimeException('The selector is not valid UTF-8.', 1787283476);
+        }
         return $numberOfMatches === 1;
     }
 }

@@ -5,7 +5,7 @@ Tags: membership, ecommerce, user registration, user profile, memberships
 Requires at least: 6.0
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 4.17.6
+Stable tag: 4.17.7
 License: GPLv2 or later
 
 Setup paid membership, accept payment, sell subscription & digital product, paywall, create login & registration form, user profile & member directory
@@ -110,7 +110,7 @@ Extend the capabilities of ProfilePress with our powerful addons and remove the 
 
 * [Fixed Subscription Expiration](https://profilepress.com/addons/fixed-subscription-expiration/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Allows subscriptions of non-recurring plans to end at a specific date or after a specified duration of time.
 * [PayPal Checkout](https://profilepress.com/addons/paypal/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Visa, Mastercard, Venmo, Discover, iDEAL, American Express, Bancontact, BLIK, giropay, MyBank, and Przelewy24 payments via PayPal.
-* [RazorPay Checkout](https://profilepress.com/addons/razorPay/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Credit/Debit cards, Netbanking, UPI, Wallets, and more from Indian customers via RazorPay.
+* [RazorPay Checkout](https://profilepress.com/addons/razorpay/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Credit/Debit cards, Netbanking, UPI, Wallets, and more from Indian customers via RazorPay.
 * [Mollie Checkout](https://profilepress.com/addons/mollie/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept payments via Credit Card, iDEAL, SEPA Direct Debit, Apple Pay, PayPal, Klarna, Bancontact, Bank transfer & Gift Card with Mollie.
 * [Paystack Checkout](https://profilepress.com/addons/paystack/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept payments via Credit Card, Bank Transfer, Mobile Money, USSD, and more with Paystack.
 * [Paddle Checkout](https://profilepress.com/addons/paddle/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept payments via Credit Card, PayPal, Bank Transfer, iDEAL, Apple Pay, Google Pay, and more with Paddle payment platform.
@@ -118,6 +118,8 @@ Extend the capabilities of ProfilePress with our powerful addons and remove the 
 * [Custom Fields](https://profilepress.com/addons/custom-fields/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Collect additional information from users besides the standard profile data during user registration and payment checkout.
 * [Email Confirmation](https://profilepress.com/addons/email-confirmation/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Ensure registered users confirm their email addresses before they can sign in via the login form or social login.
 * [User Moderation](https://profilepress.com/addons/user-moderation/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Decide whether to approve newly registered users or not. You can also block and unblock users at any time.
+* [Subscription Pausing](https://profilepress.com/addons/subscription-pausing/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Let members pause their subscriptions and memberships instead of canceling them. Members can take a break without being billed, then resume at anytime.
+* [Content Dripping](https://profilepress.com/addons/content-dripping/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Release protected content, courses and posts in WordPress to members gradually, a specific number of days, weeks or months after they register or subscribe to a membership plan.
 * [Metered Paywall](https://profilepress.com/addons/metered-paywall/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Let guest and visitors view limited number of restricted content using the best leaky paywall plugin. Metered paywalls allows free readers to access a few articles before restricting the rest to subscribers only.
 * [Invite Codes](https://profilepress.com/addons/invite-codes/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Restrict WordPress registration to only users with invitation codes.
 * [PDF Receipt](https://profilepress.com/addons/receipt/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Allow customers to view, print and download as PDF, the receipt or invoice of their orders after payment.
@@ -200,6 +202,25 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 
 == Changelog ==
 
+= 4.17.7 =
+* Premium: Added [Content Dripping addon](https://profilepress.com/addons/content-dripping/?ref=changelog).
+* Premium: Added [Subscription Pausing addon](https://profilepress.com/addons/subscription-pausing/?ref=changelog).
+* Added rate-limit to login, registration and password reset forms for improved security.
+* Added real server-side registration form validation of required fields.
+* Added validation to no-login redirect URL after registration for ajax forms.]
+* Fixed bug with other plugin interfering with ajax login.
+* Improved: Keep generated utility pages and admins off the public site.
+* Improved: Save registration passwords as typed so they match at login.
+* Improved: If password field is in a registration form, reject registration without a password
+* Fixed PHP fatal error in Tutor LMS integration.
+* Fixed bug where LMS access was revoked on subscription cancel/expiry even when another active plan grants it.
+* Fixed PHP error "Array to string conversion" warnings and wrong avatar size bug.
+* Fixed bug where initial and recurring amount subscription editing was disabled if Tax is disabled.
+* Fixed PHP 8.3 deprecations, array logging and early textdomain load.
+* Paywall: name the required plans with Join and Log in links.
+* Improved: Land members in My Account after signup, checkout and login.
+* Improved: Surface disabled user registration before checkout fails.
+
 = 4.17.6 =
 * Fixed security issue where with shortcode execution via comment content on user profile.
 * Fixed: remove 10-per-day limit on renewal and expiration emails.
@@ -224,19 +245,5 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 * Fixed: Missing capability checks on admin notice dismissal, login redirect settings and content protection AJAX.
 * Fixed: Email content saved by users without the unfiltered_html capability is now sanitized.
 * Fixed: AcademyLMS fatal error for paid courses not mapped to a plan.
-
-= 4.17.5 =
-* Fixed: Sensitive Information Exposure via Shortcode Injection via profile fields.
-* Fixed: Reflected XSS via ppress_billing_address and filename param
-* Fixed PHP Warning: Undefined array key "login_remember".
-* Fixed bug where edit profile form was missing updated user data.
-* Made usermoderation enabled by default via checkout.
-
-= 4.17.4 =
-* Added inline validation of email address during checkout.
-* Added LoginGuard to checkout and registration autologin.
-* Fixed security issue where subscribers could obtain a paid plan without payment via plan change.
-* Improvement: Revalidate coupons at calculation time and fixed race condition bug.
-* Fixed bug with upgrade/downgrade not working after old sub got expired.
 
 See the [changelog file](https://plugins.svn.wordpress.org/wp-user-avatar/trunk/changelog.txt) for full change log information.

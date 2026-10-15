@@ -45,7 +45,7 @@ class TabbedWidgetDependency
     {
         if (isset($_POST['tabbed_reset_passkey'])) {
             /** @var \WP_Error|string $password_reset */
-            $password_reset = PasswordReset::retrieve_password_func($user_login);
+            $password_reset = PasswordReset::rate_limited_retrieve_password($user_login);
 
             if ( ! is_wp_error($password_reset)) {
                 return apply_filters('ppress_password_reset_success_text', esc_html__('Check your email for further instructions.', 'wp-user-avatar'));

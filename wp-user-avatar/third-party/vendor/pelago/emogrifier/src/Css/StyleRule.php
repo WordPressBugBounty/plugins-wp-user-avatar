@@ -22,7 +22,6 @@ final class StyleRule
      */
     private $containingAtRule;
     /**
-     * @param DeclarationBlock $declarationBlock
      * @param string $containingAtRule e.g. `@media screen and (max-width: 480px)`
      */
     public function __construct(DeclarationBlock $declarationBlock, string $containingAtRule = '')
@@ -31,38 +30,39 @@ final class StyleRule
         $this->containingAtRule = \trim($containingAtRule);
     }
     /**
-     * @return array<int, string> the selectors, e.g. `["h1", "p"]`
+     * @return list<non-empty-string> the selectors, e.g. `["h1", "p"]`
      */
     public function getSelectors(): array
     {
-        /** @var array<int, Selector> $selectors */
         $selectors = $this->declarationBlock->getSelectors();
         return \array_map(static function (Selector $selector): string {
-            return $selector->getSelector();
+            $renderedSelector = $selector->render(OutputFormat::createCompact());
+            \assert($renderedSelector !== '');
+            return $renderedSelector;
         }, $selectors);
     }
     /**
      * @return string the CSS declarations, separated and followed by a semicolon, e.g., `color: red; height: 4px;`
      */
-    public function getDeclarationAsText(): string
+    public function getDeclarationsAsText(): string
     {
-        $rules = $this->declarationBlock->getRules();
-        $renderedRules = [];
+        $declarations = $this->declarationBlock->getDeclarations();
+        $renderedDeclarations = [];
         $outputFormat = OutputFormat::create();
-        foreach ($rules as $rule) {
-            $renderedRules[] = $rule->render($outputFormat);
+        foreach ($declarations as $declaration) {
+            $renderedDeclarations[] = $declaration->render($outputFormat);
         }
-        return \implode(' ', $renderedRules);
+        return \implode(' ', $renderedDeclarations);
     }
     /**
      * Checks whether the declaration block has at least one declaration.
      */
     public function hasAtLeastOneDeclaration(): bool
     {
-        return $this->declarationBlock->getRules() !== [];
+        return $this->declarationBlock->getDeclarations() !== [];
     }
     /**
-     * @returns string e.g. `@media screen and (max-width: 480px)`, or an empty string
+     * @return string e.g. `@media screen and (max-width: 480px)`, or an empty string
      */
     public function getContainingAtRule(): string
     {

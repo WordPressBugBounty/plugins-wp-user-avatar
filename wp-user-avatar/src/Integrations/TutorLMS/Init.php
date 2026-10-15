@@ -13,6 +13,7 @@ use ProfilePress\Core\Membership\Models\Subscription\SubscriptionEntity;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionFactory;
 use ProfilePress\Core\Membership\Repositories\PlanRepository;
 use Tutor\Models\CourseModel;
+use Tutor\Models\EnrollmentModel;
 
 class Init
 {
@@ -115,7 +116,7 @@ class Init
             $course_id = get_the_ID();
             $user_id   = get_current_user_id();
 
-            $is_enrolled          = tutor_utils()->is_enrolled(get_the_ID(), $user_id);
+            $is_enrolled          = EnrollmentModel::is_enrolled(get_the_ID(), $user_id);
             $is_enabled           = tutor_utils()->has_user_course_content_access($user_id, $course_id);
             $can_user_edit_course = tutor_utils()->can_user_edit_course($user_id, get_the_ID());
 
@@ -205,7 +206,7 @@ class Init
             $global_tutorlms_courses = array_filter($global_tutorlms_courses);
             if ( ! empty($global_tutorlms_courses)) {
                 foreach ($global_tutorlms_courses as $course_id) {
-                    tutor_utils()->do_enroll($course_id, 0, $user_id);
+                    EnrollmentModel::do_enroll($course_id, 0, $user_id);
                 }
             }
         }
@@ -224,7 +225,7 @@ class Init
             $tutorlms_courses = array_filter($tutorlms_courses);
             if ( ! empty($tutorlms_courses)) {
                 foreach ($tutorlms_courses as $course_id) {
-                    tutor_utils()->do_enroll($course_id, 0, $user_id);
+                    EnrollmentModel::do_enroll($course_id, 0, $user_id);
                 }
             }
         }
@@ -253,8 +254,8 @@ class Init
             $courses = array_filter($courses);
             if ( ! empty($courses)) {
                 foreach ($courses as $course_id) {
-                    if ( ! tutor_utils()->is_enrolled($course_id, $user_id)) {
-                        tutor_utils()->do_enroll($course_id, 0, $user_id);
+                    if ( ! EnrollmentModel::is_enrolled($course_id, $user_id)) {
+                        EnrollmentModel::do_enroll($course_id, 0, $user_id);
                     }
                 }
             }
@@ -280,7 +281,13 @@ class Init
         if (is_array($courses)) {
             $courses = array_filter($courses);
             if ( ! empty($courses)) {
+
+                $courses_still_granted = ppress_get_other_active_subscriptions_plan_extras($subscription, 'tutorlms_courses');
+
                 foreach ($courses as $course_id) {
+                    // skip courses the user still has access to via another active subscription.
+                    if (in_array(absint($course_id), $courses_still_granted, true)) continue;
+
                     tutor_utils()->cancel_course_enrol($course_id, $user_id);
                 }
             }

@@ -82,9 +82,10 @@ class PaymentHelpers
             case SubscriptionTrialPeriod::THREE_WEEKS:
                 return 21;
             case SubscriptionTrialPeriod::ONE_MONTH:
-                return CarbonImmutable::now('UTC')->diffInDays(
-                    CarbonImmutable::now('UTC')->addMonth()
-                );
+                // no overflow, matching the trial end ProfilePress stores (SubscriptionService::get_plan_expiration_datetime()).
+                $now = CarbonImmutable::now(wp_timezone());
+
+                return (int)$now->diffInDays($now->addMonthNoOverflow());
         }
 
         return 0;

@@ -23,6 +23,54 @@ class Miscellaneous
         add_action('admin_init', [$this, 'register_privacy_policy_template']);
 
         add_filter('display_post_states', [$this, 'add_display_page_states'], 10, 2);
+
+        // keep utility pages (checkout, order confirmation, etc.) out of auto-generated page menus.
+        add_filter('wp_list_pages_excludes', [$this, 'exclude_utility_pages']);
+        add_filter('register_block_type_args', [$this, 'filter_page_list_block'], 10, 2);
+    }
+
+    /**
+     * Wrap core/page-list rendering so get_pages() skips utility pages. The navigation block renders its
+     * page-list fallback directly, bypassing render_block_data, hence wrapping the callback.
+     */
+    public function filter_page_list_block($args, $block_type)
+    {
+        if ('core/page-list' != $block_type || ! isset($args['render_callback']) || ! is_callable($args['render_callback'])) return $args;
+
+        $callback = $args['render_callback'];
+
+        $args['render_callback'] = function () use ($callback) {
+            add_filter('get_pages', [$this, 'remove_utility_pages']);
+            $content = call_user_func_array($callback, func_get_args());
+            remove_filter('get_pages', [$this, 'remove_utility_pages']);
+
+            return $content;
+        };
+
+        return $args;
+    }
+
+    public static function utility_page_ids()
+    {
+        $ids = array_map(function ($key) {
+            return absint(ppress_settings_by_key($key));
+        }, ['checkout_page_id', 'payment_success_page_id', 'payment_failure_page_id', 'set_lost_password_url']);
+
+        return array_filter(apply_filters('ppress_page_list_excluded_page_ids', $ids));
+    }
+
+    public function exclude_utility_pages($exclude)
+    {
+        return array_merge((array)$exclude, self::utility_page_ids());
+    }
+
+    public function remove_utility_pages($pages)
+    {
+        $excluded = self::utility_page_ids();
+
+        return array_values(array_filter((array)$pages, function ($page) use ($excluded) {
+            return ! in_array((int)$page->ID, $excluded, true);
+        }));
     }
 
     /**

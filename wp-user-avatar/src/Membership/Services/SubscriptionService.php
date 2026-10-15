@@ -36,7 +36,12 @@ class SubscriptionService
             if ($plan->has_free_trial()) {
 
                 $duration = explode('_', $plan->get_free_trial());
-                $period   = $carbon->add($duration[0], $duration[1]);
+
+                // no overflow, so a 1 month trial starting Jan 31 ends Feb 28, not Mar 3. Must match
+                // Stripe\PaymentHelpers::free_trial_days_count().
+                $period = $duration[1] == 'month' ?
+                    $carbon->addMonthsNoOverflow((int)$duration[0]) :
+                    $carbon->add($duration[0], $duration[1]);
 
             } else {
 
@@ -49,17 +54,18 @@ class SubscriptionService
                     case SubscriptionBillingFrequency::WEEKLY :
                         $period = $carbon->addWeek();
                         break;
+                    // no overflow so a subscription starting Jan 31 first expires Feb 28 like gateways bill, not Mar 3.
                     case SubscriptionBillingFrequency::QUARTERLY :
-                        $period = $carbon->addMonths(3);
+                        $period = $carbon->addMonthsNoOverflow(3);
                         break;
                     case SubscriptionBillingFrequency::EVERY_6_MONTHS :
-                        $period = $carbon->addMonths(6);
+                        $period = $carbon->addMonthsNoOverflow(6);
                         break;
                     case SubscriptionBillingFrequency::YEARLY :
-                        $period = $carbon->addYear();
+                        $period = $carbon->addYearNoOverflow();
                         break;
                     default:
-                        $period = $carbon->addMonth();
+                        $period = $carbon->addMonthNoOverflow();
                         break;
                 }
             }

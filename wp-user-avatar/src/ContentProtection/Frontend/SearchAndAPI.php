@@ -60,7 +60,7 @@ class SearchAndAPI
 
                     $access_membership_plans = ppress_var($access_condition, 'access_membership_plans', []);
 
-                    if (Checker::is_blocked($who_can_access, $access_roles, $access_wp_users, $access_membership_plans)) {
+                    if (Checker::is_blocked($who_can_access, $access_roles, $access_wp_users, $access_membership_plans, $meta, 'search')) {
 
                         $restricted_content = $this->get_restricted_post_ids_for_user($meta['content']);
 

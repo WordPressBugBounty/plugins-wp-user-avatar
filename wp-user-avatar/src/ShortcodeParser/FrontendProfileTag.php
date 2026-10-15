@@ -38,6 +38,15 @@ class FrontendProfileTag
                     wp_safe_redirect(home_url());
                     exit;
                 }
+
+                // "My Profile" page has no user to show to logged-out visitors; send them to log in.
+                $profile_page_id = absint(ppress_settings_by_key('set_user_profile_shortcode'));
+
+                if ($profile_page_id && is_page($profile_page_id)) {
+                    nocache_headers();
+                    wp_safe_redirect(ppress_login_url(get_permalink($profile_page_id)));
+                    exit;
+                }
             }
         } else {
 

@@ -135,7 +135,8 @@ class GeneralSettings extends AbstractSettingsPage
                 'label'    => esc_html__('Previous/Referrer page (Pro feature)', 'wp-user-avatar'),
                 'disabled' => true
             ],
-            ['key' => 'dashboard', 'label' => esc_html__('WordPress Dashboard', 'wp-user-avatar')]
+            ['key' => 'dashboard', 'label' => esc_html__('WordPress Dashboard', 'wp-user-avatar')],
+            ['key' => 'my_account', 'label' => esc_html__('My Account Page', 'wp-user-avatar')]
         ];
 
         if (ExtensionManager::is_premium()) {
@@ -339,6 +340,12 @@ class GeneralSettings extends AbstractSettingsPage
                         'checkbox_label' => esc_html__('Check to Disable', 'wp-user-avatar'),
                         'label'          => esc_html__('Disable Concurrent Logins', 'wp-user-avatar'),
                         'description'    => esc_html__('Prevent users from being logged into the same account from multiple computers at the same time.', 'wp-user-avatar')
+                    ],
+                    'disable_auth_rate_limiting'    => [
+                        'type'           => 'checkbox',
+                        'checkbox_label' => esc_html__('Check to Disable', 'wp-user-avatar'),
+                        'label'          => esc_html__('Disable Rate Limiting', 'wp-user-avatar'),
+                        'description'    => esc_html__('By default, ProfilePress limits repeated failed logins, registrations and password reset requests from the same IP address to slow down brute-force and spam attacks. Disable it if another security plugin already does this.', 'wp-user-avatar')
                     ],
                 ]
             ]),

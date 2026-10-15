@@ -3,6 +3,7 @@
 namespace ProfilePress\Core\ShortcodeParser;
 
 use ProfilePress\Core\Classes\FormRepository as FR;
+use ProfilePress\Core\ShortcodeParser\Builder\RegistrationFormBuilder;
 
 class RegistrationFormTag extends FormProcessor
 {
@@ -77,6 +78,9 @@ class RegistrationFormTag extends FormProcessor
             return apply_filters('ppress_registration_disabled_text', esc_html__('Registration is disabled in this site.', 'wp-user-avatar'));
         }
 
+        // rules recorded while the fields render are signed below. See ppress_registration_rules_signature().
+        RegistrationFormBuilder::reset_rendered_rules();
+
         if (FR::is_drag_drop($id, FR::REGISTRATION_TYPE)) {
             $form_instance = FR::dnd_class_instance($id, FR::REGISTRATION_TYPE);
             if ( ! $form_instance) return esc_html__('Form class not found. Please check if this ProfilePress form actually exist.', 'wp-user-avatar');
@@ -104,6 +108,7 @@ class RegistrationFormTag extends FormProcessor
         $registration_structure .= '<input type="hidden" name="pp_current_url" value="' . esc_attr(ppress_get_current_url_query_string()) . '">';
         $registration_structure .= "<input type='hidden' name='signup_form_id' value='$id'>";
         $registration_structure .= ppress_form_signature_field($id, FR::REGISTRATION_TYPE);
+        $registration_structure .= ppress_registration_rules_field($id, FR::REGISTRATION_TYPE);
         $registration_structure .= sprintf("<input type='hidden' name='signup_referrer_page' value='%s'>", ! empty($referrer_url) ? $referrer_url : '');
 
 

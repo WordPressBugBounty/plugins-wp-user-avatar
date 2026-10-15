@@ -36,6 +36,9 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
             $subscription->cancel();
         }
 
+        // lets addons (e.g. Subscription Pausing) process the update. Return true to skip the status sync below.
+        if (apply_filters('ppress_stripe_subscription_updated_pre_handle', false, $event_data, $subscription)) return;
+
         switch ($event_data['status']) {
             case 'active':
                 if ( ! $subscription->is_active()) {

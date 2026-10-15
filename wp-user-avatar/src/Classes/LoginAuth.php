@@ -31,6 +31,9 @@ class LoginAuth
     {
         do_action('ppress_before_login_validation', $username, $password, $login_form_id);
 
+        $rate_limited = RateLimiter::check(RateLimiter::LOGIN, $username);
+        if (is_wp_error($rate_limited)) return $rate_limited;
+
         /* start filter Hook */
         $login_errors = new WP_Error();
 
@@ -67,14 +70,13 @@ class LoginAuth
         }
 
         add_filter('wp_redirect', [__CLASS__, 'wp_redirect_intercept'], 999999999, 2);
+        // plugins that redirect inside wp_login_failed callbacks break the ajax login form. This also stops
+        // security plugins counting these failures, which is why RateLimiter counts them instead.
+        remove_all_actions('wp_login_failed');
 
-        // Don't call remove_all_actions('wp_login_failed') here. It was used to stop callbacks that redirect after a
-        // failed login from being caught by wp_redirect_intercept() and treated as a successful login, but it also
-        // removed brute-force protection plugins (Limit Login Attempts etc.), which record failures on that hook.
-        // With them gone, ProfilePress logins allowed unlimited password guessing. record_login_failure() runs first
-        // instead, so wp_redirect_intercept() can tell a failed login from a successful one.
         self::$login_failed_error = null;
         add_action('wp_login_failed', [__CLASS__, 'record_login_failure'], -999999999, 2);
+        add_action('wp_login', [__CLASS__, 'record_login_success'], -999999999);
 
         self::$redirect      = $redirect;
         self::$secure_cookie = $secure_cookie;
@@ -159,16 +161,22 @@ class LoginAuth
      */
     public static function record_login_failure($username, $error = null)
     {
+        RateLimiter::hit(RateLimiter::LOGIN, $username);
+
         self::$login_failed_error = is_wp_error($error) ? $error : new \WP_Error('authentication_failed', esc_html__('Invalid username or password.', 'wp-user-avatar'));
     }
 
     /**
-     * Hooked on wp_redirect during wp_signon(). Plugins that redirect on wp_login (2FA, login redirect plugins
-     * etc.) are sent to ProfilePress's own login redirect instead, so AJAX logins get a JSON response.
+     * Runs before any other wp_login callback, as those may redirect and exit.
      *
-     * A redirect from a wp_login_failed callback is left alone for normal requests, the same as on wp-login.php.
-     * For AJAX, the failure is returned as an error, never as a successful login.
-     *
+     * @param string $user_login
+     */
+    public static function record_login_success($user_login)
+    {
+        RateLimiter::clear(RateLimiter::LOGIN, self::$username);
+    }
+
+    /**
      * @param string $location
      * @param int $status
      *

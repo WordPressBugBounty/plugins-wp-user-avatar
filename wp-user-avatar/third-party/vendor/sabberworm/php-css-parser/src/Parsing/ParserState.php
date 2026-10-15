@@ -10,9 +10,6 @@ use ProfilePressVendor\Sabberworm\CSS\Settings;
  */
 class ParserState
 {
-    /**
-     * @var null
-     */
     public const EOF = null;
     /**
      * @var Settings
@@ -53,8 +50,6 @@ class ParserState
     }
     /**
      * Sets the charset to be used if the CSS does not contain an `@charset` declaration.
-     *
-     * @throws SourceException if the charset is UTF-8 and the content has invalid byte sequences
      */
     public function setCharset(string $charset): void
     {
@@ -104,9 +99,12 @@ class ParserState
         if ($result === null) {
             throw new UnexpectedTokenException('', $this->peek(5), 'identifier', $this->lineNumber);
         }
-        $character = null;
         while (!$this->isEnd() && ($character = $this->parseCharacter(\true)) !== null) {
-            if (\preg_match('/[a-zA-Z0-9\x{00A0}-\x{FFFF}_-]/Sux', $character)) {
+            $matchResult = \preg_match('/[a-zA-Z0-9\x{00A0}-\x{FFFF}_-]/Sux', $character);
+            if (!\is_int($matchResult)) {
+                throw new \RuntimeException('The CSS is not valid UTF-8.', 1787112617);
+            }
+            if ($matchResult !== 0) {
                 $result .= $character;
             } else {
                 $result .= '\\' . $character;
@@ -128,13 +126,21 @@ class ParserState
             if ($this->comes('\n') || $this->comes('\r')) {
                 return '';
             }
-            if (\preg_match('/[0-9a-fA-F]/Su', $this->peek()) === 0) {
+            $matchResult = \preg_match('/[0-9a-fA-F]/Su', $this->peek());
+            if (!\is_int($matchResult)) {
+                throw new \RuntimeException('The CSS is not valid UTF-8.', 1787112618);
+            }
+            if ($matchResult === 0) {
                 return $this->consume(1);
             }
             $hexCodePoint = $this->consumeExpression('/^[0-9a-fA-F]{1,6}/u', 6);
             if ($this->strlen($hexCodePoint) < 6) {
                 // Consume whitespace after incomplete unicode escape
-                if (\preg_match('/\s/isSu', $this->peek())) {
+                $matchResult = \preg_match('/\s/isSu', $this->peek());
+                if (!\is_int($matchResult)) {
+                    throw new \RuntimeException('The CSS is not valid UTF-8.', 1787112619);
+                }
+                if ($matchResult !== 0) {
                     if ($this->comes('ProfilePressVendor\r\n')) {
                         $this->consume(2);
                     } else {
@@ -148,7 +154,12 @@ class ParserState
                 $utf32EncodedCharacter .= \chr($codePoint & 0xff);
                 $codePoint = $codePoint >> 8;
             }
-            return \iconv('utf-32le', $this->charset, $utf32EncodedCharacter);
+            // The suppression is needed because `\iconv` emits a notice, as well as returning `false`, on failure.
+            $convertedCharacter = @\iconv('utf-32le', $this->charset, $utf32EncodedCharacter);
+            if (!\is_string($convertedCharacter)) {
+                throw new \RuntimeException('The Unicode escape sequence could not be converted to the target character set.', 1787112620);
+            }
+            return $convertedCharacter;
         }
         if ($isForIdentifier) {
             $peek = \ord($this->peek());
@@ -162,17 +173,32 @@ class ParserState
         return null;
     }
     /**
-     * @return list<Comment>
+     * Consumes whitespace and/or comments until the next non-whitespace character that isn't a slash opening a comment.
+     *
+     * @param list<Comment> $comments Any comments consumed will be appended to this array.
+     *
+     * @return string the whitespace consumed, without the comments
      *
      * @throws UnexpectedEOFException
      * @throws UnexpectedTokenException
+     *
+     * @phpstan-impure
+     * This method may change the state of the object by advancing the internal position;
+     * it does not simply 'get' a value.
      */
-    public function consumeWhiteSpace(): array
+    public function consumeWhiteSpace(array &$comments = []): string
     {
-        $comments = [];
+        $consumed = '';
         do {
-            while (\preg_match('/\s/isSu', $this->peek()) === 1) {
-                $this->consume(1);
+            while (\true) {
+                $matchResult = \preg_match('/\s/isSu', $this->peek());
+                if (!\is_int($matchResult)) {
+                    throw new \RuntimeException('The CSS is not valid UTF-8.', 1787112621);
+                }
+                if ($matchResult !== 1) {
+                    break;
+                }
+                $consumed .= $this->consume(1);
             }
             if ($this->parserSettings->usesLenientParsing()) {
                 try {
@@ -188,7 +214,7 @@ class ParserState
                 $comments[] = $comment;
             }
         } while ($comment instanceof Comment);
-        return $comments;
+        return $consumed;
     }
     /**
      * @param non-empty-string $string
@@ -239,6 +265,24 @@ class ParserState
         return $result;
     }
     /**
+     * If the possibly-expected next content is next, consume it.
+     *
+     * @param non-empty-string $nextContent
+     *
+     * @return bool whether the possibly-expected content was found and consumed
+     */
+    public function consumeIfComes(string $nextContent): bool
+    {
+        $length = $this->strlen($nextContent);
+        if (!$this->streql($this->substr($this->currentPosition, $length), $nextContent)) {
+            return \false;
+        }
+        $numberOfLines = \substr_count($nextContent, "\n");
+        $this->lineNumber += $numberOfLines;
+        $this->currentPosition += $this->strlen($nextContent);
+        return \true;
+    }
+    /**
      * @param string $expression
      * @param int<1, max>|null $maximumLength
      *
@@ -249,7 +293,11 @@ class ParserState
     {
         $matches = null;
         $input = $maximumLength !== null ? $this->peek($maximumLength) : $this->inputLeft();
-        if (\preg_match($expression, $input, $matches, \PREG_OFFSET_CAPTURE) !== 1) {
+        $matchResult = \preg_match($expression, $input, $matches, \PREG_OFFSET_CAPTURE);
+        if (!\is_int($matchResult)) {
+            throw new \RuntimeException('The CSS is not valid UTF-8.', 1787112622);
+        }
+        if ($matchResult !== 1) {
             throw new UnexpectedTokenException($expression, $this->peek(5), 'expression', $this->lineNumber);
         }
         return $this->consume($matches[0][0]);
@@ -281,7 +329,7 @@ class ParserState
     }
     /**
      * @param list<string|self::EOF>|string|self::EOF $stopCharacters
-     * @param array<int, Comment> $comments
+     * @param list<Comment> $comments
      *
      * @throws UnexpectedEOFException
      * @throws UnexpectedTokenException
@@ -291,6 +339,7 @@ class ParserState
         $stopCharacters = \is_array($stopCharacters) ? $stopCharacters : [$stopCharacters];
         $consumedCharacters = '';
         $start = $this->currentPosition;
+        $comments = \array_merge($comments, $this->consumeComments());
         while (!$this->isEnd()) {
             $character = $this->consume(1);
             if (\in_array($character, $stopCharacters, \true)) {
@@ -302,10 +351,7 @@ class ParserState
                 return $consumedCharacters;
             }
             $consumedCharacters .= $character;
-            $comment = $this->consumeComment();
-            if ($comment instanceof Comment) {
-                $comments[] = $comment;
-            }
+            $comments = \array_merge($comments, $this->consumeComments());
         }
         if (\in_array(self::EOF, $stopCharacters, \true)) {
             return $consumedCharacters;
@@ -363,8 +409,6 @@ class ParserState
     }
     /**
      * @return list<string>
-     *
-     * @throws SourceException if the charset is UTF-8 and the string contains invalid byte sequences
      */
     private function strsplit(string $string): array
     {
@@ -372,7 +416,7 @@ class ParserState
             if ($this->streql($this->charset, 'utf-8')) {
                 $result = \preg_split('//u', $string, -1, \PREG_SPLIT_NO_EMPTY);
                 if (!\is_array($result)) {
-                    throw new SourceException('`preg_split` failed with error ' . \preg_last_error());
+                    throw new \RuntimeException('The CSS is not valid UTF-8.', 1787112623);
                 }
             } else {
                 $length = \mb_strlen($string, $this->charset);
@@ -385,5 +429,20 @@ class ParserState
             $result = $string !== '' ? \str_split($string) : [];
         }
         return $result;
+    }
+    /**
+     * @return list<Comment>
+     */
+    private function consumeComments(): array
+    {
+        $comments = [];
+        while (\true) {
+            $comment = $this->consumeComment();
+            if ($comment instanceof Comment) {
+                $comments[] = $comment;
+            } else {
+                return $comments;
+            }
+        }
     }
 }

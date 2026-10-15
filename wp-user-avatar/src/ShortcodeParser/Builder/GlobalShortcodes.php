@@ -102,7 +102,15 @@ class GlobalShortcodes
 
         $tag = sprintf('<form method="post" enctype="multipart/form-data" data-pp-form-submit="signup"%s>', $novalidate);
         $tag .= self::melange_hidden_fields();
+
+        // rules recorded while the fields render are signed below. See ppress_registration_rules_signature().
+        RegistrationFormBuilder::reset_rendered_rules();
         $tag .= do_shortcode($content);
+
+        if (isset($GLOBALS['pp_melange_form_id'])) {
+            $tag .= ppress_registration_rules_field($GLOBALS['pp_melange_form_id'], \ProfilePress\Core\Classes\FormRepository::MELANGE_TYPE);
+        }
+
         $tag .= '</form>';
 
         return $tag;

@@ -2,6 +2,7 @@
 
 namespace ProfilePress\Core\ShortcodeParser;
 
+use ProfilePress\Core\Classes\AdminNotices;
 use ProfilePress\Core\Membership\Controllers\CheckoutSessionData;
 use ProfilePress\Core\Membership\Models\Coupon\CouponFactory;
 use ProfilePress\Core\Membership\Models\Customer\CustomerFactory;
@@ -61,10 +62,30 @@ class MembershipShortcodes
         ob_start();
 
         echo '<div class="ppress-checkout__form">';
+        $this->registration_disabled_admin_notice();
         $this->checkout_page();
         echo '</div>';
 
         return ob_get_clean();
+    }
+
+    /**
+     * Warn admins that guests cannot check out while "Anyone can register" is off.
+     */
+    private function registration_disabled_admin_notice()
+    {
+        if (
+            ! current_user_can('manage_options') ||
+            get_option('users_can_register') ||
+            ! apply_filters('ppress_checkout_is_registration_checked_enabled', true)
+        ) return;
+
+        printf(
+            '<div class="ppress-alert ppress-warning ppress-checkout-admin-notice"><p>%s <a href="%s">%s</a></p></div>',
+            esc_html__('Admin notice: user registration is disabled, so logged-out visitors cannot complete checkout.', 'wp-user-avatar'),
+            esc_url(AdminNotices::enable_registration_url()),
+            esc_html__('Enable registration', 'wp-user-avatar')
+        );
     }
 
     public function checkout_page()
@@ -191,6 +212,12 @@ class MembershipShortcodes
     {
         ob_start();
         require apply_filters('ppress_order_receipt_template', dirname(__FILE__) . '/MyAccount/view-order.tmpl.php');
+
+        printf(
+            '<p class="ppress-receipt-account-link"><a href="%s">%s</a></p>',
+            esc_url(is_user_logged_in() ? ppress_my_account_url() : ppress_login_url(ppress_my_account_url())),
+            is_user_logged_in() ? esc_html__('Go to My Account', 'wp-user-avatar') : esc_html__('Log in to your account', 'wp-user-avatar')
+        );
 
         return ob_get_clean();
     }

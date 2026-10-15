@@ -27,6 +27,9 @@ abstract class AbstractPaymentMethod implements PaymentMethodInterface
 
     const SUBSCRIPTION_CANCELLATION = 'subscription_cancellation_support';
 
+    /** Payment methods with this flag can pause and resume subscriptions at the gateway. Used by the Subscription Pausing addon. */
+    const SUBSCRIPTION_PAUSE = 'subscription_pause_support';
+
     const TITLE_DB_OPTION_NAME = 'title';
 
     const DESCRIPTION_DB_OPTION_NAME = 'description';
@@ -462,6 +465,61 @@ abstract class AbstractPaymentMethod implements PaymentMethodInterface
     public function cancel($subscription)
     {
 
+    }
+
+    /**
+     * Whether the subscription can be paused at the gateway.
+     *
+     * @param SubscriptionEntity $subscription
+     *
+     * @return bool
+     */
+    public function can_pause($subscription)
+    {
+        return $this->supports(self::SUBSCRIPTION_PAUSE) &&
+               $subscription->get_payment_method() === $this->id &&
+               ! empty($subscription->profile_id);
+    }
+
+    /**
+     * Pauses billing of a subscription at the gateway. Payment methods supporting SUBSCRIPTION_PAUSE override this.
+     *
+     * The customer has already paid for the current billing period, so it must not be charged again before $pause_ends_at.
+     *
+     * @param SubscriptionEntity $subscription
+     * @param int|null $pause_ends_at timestamp the pause ends and the customer is billed again, or null to pause until
+     *                                resumed manually.
+     *
+     * @return bool
+     */
+    public function pause($subscription, $pause_ends_at = null)
+    {
+        return false;
+    }
+
+    /**
+     * Whether the gateway resumes a paused subscription by itself at the pause end passed to pause(). If not, the
+     * Subscription Pausing addon calls resume() when the pause is about to end.
+     *
+     * @return bool
+     */
+    public function pause_resumes_automatically()
+    {
+        return false;
+    }
+
+    /**
+     * Resumes billing of a paused subscription at the gateway. Payment methods supporting SUBSCRIPTION_PAUSE override this.
+     *
+     * @param SubscriptionEntity $subscription
+     *
+     * @return int|bool timestamp the customer's access is paid up to, when the gateway confirms payment (or the current
+     *                  paid period hasn't ended). true if billing restarted but payment isn't confirmed yet: access then
+     *                  returns with the gateway's renewal webhook. false on failure.
+     */
+    public function resume($subscription)
+    {
+        return false;
     }
 
     /**

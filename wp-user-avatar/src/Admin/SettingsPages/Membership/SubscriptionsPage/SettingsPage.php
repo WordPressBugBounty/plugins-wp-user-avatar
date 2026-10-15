@@ -109,22 +109,27 @@ class SettingsPage extends AbstractSettingsPage
         // doing this so transition from old to new status via update_status() becomes accurate.
         $cloned_subscription->status = $subscription_old_status;
 
-        switch ($subscription->status) {
-            case SubscriptionStatus::ACTIVE :
-                $cloned_subscription->activate_subscription();
-                break;
-            case SubscriptionStatus::TRIALLING :
-                $cloned_subscription->enable_subscription_trial();
-                break;
-            case SubscriptionStatus::EXPIRED :
-                $cloned_subscription->expire(true);
-                break;
-            case SubscriptionStatus::CANCELLED :
-                $cloned_subscription->cancel(true);
-                break;
-            case SubscriptionStatus::COMPLETED :
-                $cloned_subscription->complete();
-                break;
+        // lets addons handle status transitions they own (e.g. pausing at the payment gateway). Return true if handled.
+        $transition_handled = apply_filters('ppress_admin_subscription_status_transition', false, $subscription->status, $subscription_old_status, $cloned_subscription, $subscription);
+
+        if ( ! $transition_handled) {
+            switch ($subscription->status) {
+                case SubscriptionStatus::ACTIVE :
+                    $cloned_subscription->activate_subscription();
+                    break;
+                case SubscriptionStatus::TRIALLING :
+                    $cloned_subscription->enable_subscription_trial();
+                    break;
+                case SubscriptionStatus::EXPIRED :
+                    $cloned_subscription->expire(true);
+                    break;
+                case SubscriptionStatus::CANCELLED :
+                    $cloned_subscription->cancel(true);
+                    break;
+                case SubscriptionStatus::COMPLETED :
+                    $cloned_subscription->complete();
+                    break;
+            }
         }
 
         wp_safe_redirect(add_query_arg(['ppress_subscription_action' => 'edit', 'id' => $subscription_id, 'saved' => 'true'], PPRESS_MEMBERSHIP_SUBSCRIPTIONS_SETTINGS_PAGE));

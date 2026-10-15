@@ -137,6 +137,23 @@ class PasswordReset
     }
 
     /**
+     * retrieve_password_func() for password reset requests made from a form, throttled by RateLimiter.
+     *
+     * @param string $user_login username or email
+     *
+     * @return bool|WP_Error
+     */
+    public static function rate_limited_retrieve_password($user_login)
+    {
+        $rate_limited = RateLimiter::check(RateLimiter::PASSWORD_RESET, $user_login);
+        if (is_wp_error($rate_limited)) return $rate_limited;
+
+        RateLimiter::hit(RateLimiter::PASSWORD_RESET, $user_login);
+
+        return self::retrieve_password_func($user_login);
+    }
+
+    /**
      * The error or success message received from the retrieve_password_func
      *
      * @param string $user_login username/email
@@ -163,7 +180,7 @@ class PasswordReset
         if (is_wp_error($password_reset_validation) && $password_reset_validation->get_error_code() != '') {
             $password_reset_response = $password_reset_validation;
         } else {
-            $password_reset_response = self::retrieve_password_func($user_login);
+            $password_reset_response = self::rate_limited_retrieve_password($user_login);
         }
 
         /**
@@ -270,7 +287,8 @@ class PasswordReset
                 exit;
             }
 
-            if (isset($_POST['pp_enforce_password_meter']) && ($_POST['pp_enforce_password_meter'] != '1')) {
+            // the meter runs in the browser, so also check a minimum length here.
+            if (isset($_POST['pp_enforce_password_meter']) && ($_POST['pp_enforce_password_meter'] != '1' || mb_strlen($_POST['password1']) < absint(apply_filters('ppress_min_password_length', 8, 0)))) {
 
                 if (wp_doing_ajax()) return self::do_password_reset_status_messages('weak_password');
 

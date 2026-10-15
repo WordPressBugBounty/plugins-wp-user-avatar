@@ -10,7 +10,7 @@ class DBUpdates
 {
     public static $instance;
 
-    const DB_VER = 15;
+    const DB_VER = 16;
 
     public function init_options()
     {
@@ -134,10 +134,15 @@ class DBUpdates
 
     public function update_routine_7()
     {
-        ppress_update_settings('wordpresscom_button_label', esc_html__('Sign in with WordPress.com', 'wp-user-avatar'));
-        ppress_update_settings('yahoo_button_label', esc_html__('Sign in with Yahoo', 'wp-user-avatar'));
-        ppress_update_settings('microsoft_button_label', esc_html__('Sign in with Microsoft', 'wp-user-avatar'));
-        ppress_update_settings('amazon_button_label', esc_html__('Sign in with Amazon', 'wp-user-avatar'));
+        // updates run on plugins_loaded; translating before init triggers _load_textdomain_just_in_time notice.
+        $callback = function () {
+            ppress_update_settings('wordpresscom_button_label', esc_html__('Sign in with WordPress.com', 'wp-user-avatar'));
+            ppress_update_settings('yahoo_button_label', esc_html__('Sign in with Yahoo', 'wp-user-avatar'));
+            ppress_update_settings('microsoft_button_label', esc_html__('Sign in with Microsoft', 'wp-user-avatar'));
+            ppress_update_settings('amazon_button_label', esc_html__('Sign in with Amazon', 'wp-user-avatar'));
+        };
+
+        did_action('init') ? $callback() : add_action('init', $callback);
     }
 
     public function update_routine_8()
@@ -215,6 +220,23 @@ class DBUpdates
     {
         // registers the new My Account "login-activity" endpoint. Deferred because updates run before rewrite rules and endpoints are set up.
         add_action('init', 'flush_rewrite_rules', 99999);
+    }
+
+    /**
+     * SubscriptionEntity::update_meta() used to insert a duplicate row when the stored value was empty or "0", and
+     * get_meta() kept returning the oldest row. Keep only the newest row per subscription and meta key.
+     */
+    public function update_routine_16()
+    {
+        global $wpdb;
+
+        $table = Base::meta_data_db_table();
+
+        $wpdb->query(
+            "DELETE older FROM $table older
+            INNER JOIN $table newer ON older.flag = newer.flag AND older.meta_key = newer.meta_key AND older.id < newer.id
+            WHERE older.flag LIKE 'sbmeta\\_%'"
+        );
     }
 
     public static function get_instance()

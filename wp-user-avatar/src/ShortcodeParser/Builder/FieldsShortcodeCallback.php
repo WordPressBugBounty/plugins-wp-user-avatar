@@ -73,6 +73,21 @@ class FieldsShortcodeCallback
     }
 
     /**
+     * Hidden input naming a required registration field, which is also recorded for the signed form rules.
+     *
+     * @param string $field_name
+     * @param string $label shown in the "field is required" error.
+     *
+     * @return string
+     */
+    public function required_field_input($field_name, $label)
+    {
+        RegistrationFormBuilder::add_required_field($field_name, $label);
+
+        return sprintf("<input name='required-fields[%s]' type='hidden' value='%s'>", esc_attr($field_name), esc_attr($label));
+    }
+
+    /**
      * Rewrite custom field key to something more human readable.
      *
      * @param string $key field key
@@ -312,7 +327,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_website_required_field', esc_html__('Website', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_website_field', $html, $atts);
@@ -345,7 +360,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_nickname_required_field', esc_html__('Nickname', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_nickname_field', $html, $atts);
@@ -377,7 +392,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_display_name_required_field', esc_html__('Display name', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_display_name_field', $html, $atts);
@@ -409,7 +424,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_first_name_required_field', esc_html__('First name', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_first_name_field', $html, $atts);
@@ -442,7 +457,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_last_name_required_field', esc_html__('Last name', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_last_name_field', $html, $atts);
@@ -474,7 +489,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_bio_required_field', esc_html__('Bio description', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_bio_field', $html, $atts);
@@ -495,7 +510,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_avatar_required_field', esc_html__('Profile picture', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_avatar_field', $html, $atts);
@@ -516,7 +531,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_cover_image_required_field', esc_html__('Cover photo', 'wp-user-avatar'));
-            $html  .= "<input name='required-fields[$field_name]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($field_name, $value);
         }
 
         return apply_filters('ppress_' . $this->form_name . '_cover_image_field', $html, $atts);
@@ -552,7 +567,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_custom_required_field', $this->human_readable_field_key($key), $key);
-            $html  .= "<input name='required-fields[$key]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($key, $value);
         }
 
         return $html;
@@ -700,7 +715,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_custom_required_field', $this->human_readable_field_key($key), $key);
-            $html  .= "<input name='required-fields[$key]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($key, $value);
         }
 
         $dateFormat = ! empty($atts['date_format']) ? $atts['date_format'] : 'Y-m-d';
@@ -745,7 +760,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_custom_required_field', $this->human_readable_field_key($key), $key);
-            $html  .= "<input name='required-fields[$key]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($key, $value);
         }
 
         return $html;
@@ -829,7 +844,7 @@ class FieldsShortcodeCallback
         // if field is required, add an hidden field
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_custom_required_field', $this->human_readable_field_key($key), $key);
-            $html  .= "<input name='required-fields[$key]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($key, $value);
         }
 
         if ($is_multiple) {
@@ -891,7 +906,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_custom_required_field', $this->human_readable_field_key($key), $key);
-            $html  .= "<input name='required-fields[$key]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($key, $value);
         }
 
         return $html;
@@ -948,7 +963,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_custom_required_field', $this->human_readable_field_key($key), $key);
-            $html  .= "<input name='required-fields[$key]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($key, $value);
         }
 
         return $html;
@@ -995,7 +1010,7 @@ class FieldsShortcodeCallback
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
             $value = apply_filters('ppress_custom_required_field', $this->human_readable_field_key($key), $key);
-            $html  .= "<input name='required-fields[$key]' type='hidden' value='$value'>";
+            $html  .= $this->required_field_input($key, $value);
         }
 
         return $html;
@@ -1106,6 +1121,7 @@ class FieldsShortcodeCallback
             // if field is required, add an hidden field
             if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {
                 $html .= "<input name='required-" . esc_attr($key) . "' type='hidden' value='true' style='display:none'>";
+                RegistrationFormBuilder::add_required_field($key, $this->human_readable_field_key($key));
             }
         }
 

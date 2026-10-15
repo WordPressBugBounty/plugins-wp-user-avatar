@@ -260,12 +260,17 @@ class WP_User_Avatar_Functions
     {
         global $all_sizes, $_wp_additional_image_sizes;
 
+        // Support array( width, height ) sizes as used by wp_get_attachment_image_src()
+        if (is_array($size)) {
+            $size = isset($size[0]) ? absint($size[0]) : 96;
+        }
+
         // Check for custom image sizes
-        if (in_array($size, $all_sizes)) {
-            if (in_array($size, array('original', 'large', 'medium', 'thumbnail'))) {
+        if (in_array($size, (array)$all_sizes, true)) {
+            if (in_array($size, array('original', 'large', 'medium', 'thumbnail'), true)) {
                 $get_size = ($size == 'original') ? get_option('large_size_w') : get_option($size . '_size_w');
             } else {
-                $get_size = $_wp_additional_image_sizes[$size]['width'];
+                $get_size = isset($_wp_additional_image_sizes[$size]['width']) ? $_wp_additional_image_sizes[$size]['width'] : 96;
             }
         } else {
             // Numeric sizes leave as-is

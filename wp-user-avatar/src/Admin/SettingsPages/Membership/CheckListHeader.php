@@ -2,6 +2,7 @@
 
 namespace ProfilePress\Core\Admin\SettingsPages\Membership;
 
+use ProfilePress\Core\Classes\AdminNotices;
 use ProfilePress\Core\Membership\PaymentMethods\PaymentMethods as PaymentGateways;
 use ProfilePress\Core\Membership\Repositories\PlanRepository;
 
@@ -52,6 +53,11 @@ class CheckListHeader
         return ppress_is_any_active_plan();
     }
 
+    private function is_registration_enabled_done()
+    {
+        return (bool)get_option('users_can_register');
+    }
+
     private function is_payment_method_done()
     {
         return ppress_is_any_enabled_payment_method();
@@ -74,6 +80,7 @@ class CheckListHeader
             $this->is_currency_set_done() &&
             $this->is_business_info_done() &&
             $this->is_required_page_done() &&
+            $this->is_registration_enabled_done() &&
             $this->is_payment_method_done()) {
             return;
         }
@@ -105,6 +112,18 @@ class CheckListHeader
                                 </g>
                             </svg>
                             <span><?php esc_html_e('Create the Required Pages', 'wp-user-avatar') ?></span>
+                        </a>
+                    </li>
+                    <li<?php echo $this->is_registration_enabled_done() ? ' class="ppress-checklist-done"' : '' ?>>
+                        <a href="<?= esc_url(AdminNotices::enable_registration_url()) ?>">
+                            <svg version="1.1" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+                                <g class="svg-color" fill="#97A3B4" fill-rule="nonzero">
+                                    <circle cx="20" cy="14" r="10"></circle>
+                                    <path d="m20 27c-10 0-18 5-18 12v6h36v-6c0-7-8-12-18-12z"></path>
+                                    <path d="m42 12v-6h-4v6h-6v4h6v6h4v-6h6v-4z"></path>
+                                </g>
+                            </svg>
+                            <span><?php esc_html_e('Enable User Registration', 'wp-user-avatar') ?></span>
                         </a>
                     </li>
                     <li<?php echo $this->is_payment_method_done() ? ' class="ppress-checklist-done"' : '' ?>>

@@ -304,6 +304,8 @@ function ppress_login_redirect()
             $redirect = $custom_url_login_redirect;
         } elseif ($login_redirect == 'dashboard') {
             $redirect = network_site_url('/wp-admin');
+        } elseif ($login_redirect == 'my_account') {
+            $redirect = ppress_my_account_url();
         } elseif ($login_redirect == 'previous_page' && ! empty($referrer_url)) {
             $reset_url = untrailingslashit(ppress_password_reset_url());
             $redirect  = strstr($referrer_url, $reset_url) ? ppress_my_account_url() : $referrer_url;
@@ -1271,7 +1273,7 @@ function ppress_get_error_log($type = 'debug')
 
 function ppress_log_error($message, $type = 'debug')
 {
-    if (is_array($message)) wp_json_encode($message);
+    if (is_array($message) || is_object($message)) $message = wp_json_encode($message);
 
     $log_folder = PPRESS_ERROR_LOG_FOLDER;
 
@@ -1972,6 +1974,84 @@ function ppress_invalid_form_submission_message()
 }
 
 /**
+ * Signature over the validation rules of a registration form: its required fields and whether the password
+ * meter is enforced.
+ *
+ * Both used to be hidden inputs the server trusted as posted, so a client could drop them to skip the checks.
+ * The rules are recorded while the form's fields render (RegistrationFormBuilder::get_rendered_rules()) and
+ * output, signed, by ppress_registration_rules_field(). Like ppress_form_signature(), it's deterministic so
+ * cached pages keep working, and it's bound to the form ID so another form's (weaker) rules can't be reused.
+ *
+ * @param int|string $form_id
+ * @param string $form_type FormRepository::REGISTRATION_TYPE or MELANGE_TYPE.
+ * @param array $required_fields field keys.
+ * @param bool $password_meter
+ *
+ * @return string
+ */
+function ppress_registration_rules_signature($form_id, $form_type, $required_fields, $password_meter)
+{
+    $required_fields = array_unique(array_map('strval', $required_fields));
+    sort($required_fields);
+
+    return wp_hash(
+        sprintf('ppress_reg_rules|%s|%d|%s|%d', $form_type, absint($form_id), implode(',', $required_fields), $password_meter ? 1 : 0),
+        'nonce'
+    );
+}
+
+/**
+ * Output the rules recorded while the registration form's fields rendered, then reset them for the next form.
+ *
+ * @param int|string $form_id
+ * @param string $form_type
+ *
+ * @return string
+ */
+function ppress_registration_rules_field($form_id, $form_type)
+{
+    $rules = \ProfilePress\Core\ShortcodeParser\Builder\RegistrationFormBuilder::get_rendered_rules();
+    \ProfilePress\Core\ShortcodeParser\Builder\RegistrationFormBuilder::reset_rendered_rules();
+
+    $required_fields = array_keys($rules['required']);
+
+    return sprintf(
+        '<input type="hidden" name="ppress_required_fields" value="%s"><input type="hidden" name="ppress_password_meter" value="%s"><input type="hidden" name="ppress_rules_sig" value="%s">',
+        esc_attr(implode(',', $required_fields)),
+        $rules['password_meter'] ? '1' : '0',
+        esc_attr(ppress_registration_rules_signature($form_id, $form_type, $required_fields, $rules['password_meter']))
+    );
+}
+
+/**
+ * Verify the posted registration rules and return them.
+ *
+ * Custom registration forms that ProfilePress didn't render fail this check. Sites that need them can return
+ * the rules to apply from the ppress_verify_registration_rules filter.
+ *
+ * @param int|string $form_id
+ * @param string $form_type
+ * @param array $post submitted form data.
+ *
+ * @return array|false ['required' => field keys, 'password_meter' => bool], or false if the signature is invalid.
+ */
+function ppress_verify_registration_rules($form_id, $form_type, $post)
+{
+    $required_fields = isset($post['ppress_required_fields']) && is_string($post['ppress_required_fields']) ? $post['ppress_required_fields'] : '';
+    $required_fields = array_values(array_filter(explode(',', $required_fields), 'strlen'));
+    $password_meter  = isset($post['ppress_password_meter']) && '1' === $post['ppress_password_meter'];
+    $signature       = isset($post['ppress_rules_sig']) && is_string($post['ppress_rules_sig']) ? $post['ppress_rules_sig'] : '';
+
+    $rules = false;
+
+    if ('' !== $signature && hash_equals(ppress_registration_rules_signature($form_id, $form_type, $required_fields, $password_meter), $signature)) {
+        $rules = ['required' => $required_fields, 'password_meter' => $password_meter];
+    }
+
+    return apply_filters('ppress_verify_registration_rules', $rules, $form_id, $form_type, $post);
+}
+
+/**
  * Strip shortcode tag and sanitize data
  *
  * @param $var
@@ -2148,4 +2228,38 @@ function ppress_custom_profile_field_search_replace($message, $user)
     }
 
     return $message;
+}
+
+/**
+ * IDs saved under a plan extras key (e.g. tutorlms_courses, learndash_groups) across the customer's
+ * active subscriptions other than the given one.
+ *
+ * Used by LMS and community integrations when a subscription is cancelled or expired so courses,
+ * groups etc. still granted by another active subscription aren't revoked.
+ *
+ * @param \ProfilePress\Core\Membership\Models\Subscription\SubscriptionEntity $subscription
+ * @param string $plan_extras_key
+ *
+ * @return int[]
+ */
+function ppress_get_other_active_subscriptions_plan_extras($subscription, $plan_extras_key)
+{
+    $ids = [];
+
+    $customer = $subscription->get_customer();
+
+    if ( ! $customer->exists()) return $ids;
+
+    foreach ($customer->get_active_subscriptions() as $active_sub) {
+
+        if ((int)$active_sub->id === (int)$subscription->id) continue;
+
+        $items = $active_sub->get_plan()->get_plan_extras($plan_extras_key);
+
+        if (is_array($items)) {
+            $ids = array_merge($ids, array_map('absint', array_filter($items)));
+        }
+    }
+
+    return array_unique($ids);
 }

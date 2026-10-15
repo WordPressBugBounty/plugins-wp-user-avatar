@@ -273,7 +273,7 @@ class WPListTable extends \WP_List_Table
             }
         }
 
-        return $html;
+        return apply_filters('ppress_content_protection_access_column', $html, $item);
     }
 
     public function get_rules($per_page, $current_page = 1)

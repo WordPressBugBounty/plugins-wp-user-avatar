@@ -3,163 +3,120 @@
 declare (strict_types=1);
 namespace ProfilePressVendor\Pelago\Emogrifier\Utilities;
 
+use ProfilePressVendor\Pelago\Emogrifier\Css\RuleSet;
+use ProfilePressVendor\Pelago\Emogrifier\Css\RuleSetList;
 /**
- * Facilitates building a CSS string by appending rule blocks one at a time, checking whether the media query,
- * selectors, or declarations block are the same as those from the preceding block and combining blocks in such cases.
+ * Facilitates building a CSS string by appending rulesets one at a time,
+ * checking whether the enclosing at-rule (if any), selectors, or declaration block
+ * are the same as those from the preceding rule and combining rules in such cases.
  *
  * Example:
- *  $concatenator = new CssConcatenator();
- *  $concatenator->append(['body'], 'color: blue;');
- *  $concatenator->append(['body'], 'font-size: 16px;');
- *  $concatenator->append(['p'], 'margin: 1em 0;');
- *  $concatenator->append(['ul', 'ol'], 'margin: 1em 0;');
- *  $concatenator->append(['body'], 'font-size: 14px;', '@media screen and (max-width: 400px)');
- *  $concatenator->append(['ul', 'ol'], 'margin: 0.75em 0;', '@media screen and (max-width: 400px)');
- *  $css = $concatenator->getCss();
+ *
+ * ```php
+ * $concatenator = new CssConcatenator();
+ * $concatenator->append(['body'], 'color: blue;');
+ * $concatenator->append(['body'], 'font-size: 16px;');
+ * $concatenator->append(['p'], 'margin: 1em 0;');
+ * $concatenator->append(['ul', 'ol'], 'margin: 1em 0;');
+ * $concatenator->append(['body'], 'font-size: 14px;', '@media screen and (max-width: 400px)');
+ * $concatenator->append(['ul', 'ol'], 'margin: 0.75em 0;', '@media screen and (max-width: 400px)');
+ * $css = $concatenator->getCss();
+ * ```
  *
  * `$css` (if unminified) would contain the following CSS:
- * ` body {
- * `   color: blue;
- * `   font-size: 16px;
- * ` }
- * ` p, ul, ol {
- * `   margin: 1em 0;
- * ` }
- * ` @media screen and (max-width: 400px) {
- * `   body {
- * `     font-size: 14px;
- * `   }
- * `   ul, ol {
- * `     margin: 0.75em 0;
- * `   }
- * ` }
+ *
+ * ```css
+ * body {
+ *   color: blue;
+ *   font-size: 16px;
+ * }
+ * p, ul, ol {
+ *   margin: 1em 0;
+ * }
+ *
+ * @media screen and (max-width: 400px) {
+ *   body {
+ *     font-size: 14px;
+ *   }
+ *   ul, ol {
+ *     margin: 0.75em 0;
+ *   }
+ * }
+ * ```
  *
  * @internal
  */
 final class CssConcatenator
 {
     /**
-     * Array of media rules in order.  Each element is an object with the following properties:
-     * - string `media` - The media query string, e.g. "@media screen and (max-width:639px)", or an empty string for
-     *   rules not within a media query block;
-     * - object[] `ruleBlocks` - Array of rule blocks in order, where each element is an object with the following
-     *   properties:
-     *   - mixed[] `selectorsAsKeys` - Array whose keys are selectors for the rule block (values are of no
-     *     significance);
-     *   - string `declarationsBlock` - The property declarations, e.g. "margin-top: 0.5em; padding: 0".
+     * Each ruleset list will have a different at-rule.
+     * Within each list will be rulesets with different selectors or declaration blocks.
      *
-     * @var array<int, object{
-     *   media: string,
-     *   ruleBlocks: array<int, object{
-     *     selectorsAsKeys: array<string, array-key>,
-     *     declarationsBlock: string
-     *   }>
-     * }>
+     * @var list<RuleSetList>
      */
-    private $mediaRules = [];
+    private $ruleSetLists = [];
     /**
-     * Appends a declaration block to the CSS.
+     * Appends a ruleset to the CSS.
      *
-     * @param array<array-key, string> $selectors
-     *        array of selectors for the rule, e.g. ["ul", "ol", "p:first-child"]
-     * @param string $declarationsBlock
-     *        the property declarations, e.g. "margin-top: 0.5em; padding: 0"
-     * @param string $media
-     *        the media query for the rule, e.g. "@media screen and (max-width:639px)", or an empty string if none
+     * @param non-empty-list<non-empty-string> $selectors
+     *        array of selectors for the rule, e.g. `["ul", "ol", "p:first-child"]`
+     * @param string $declarationBlock
+     *        the property declarations, e.g. `margin-top: 0.5em; padding: 0`
+     * @param string $atRule
+     *        optional name and parameter of an enclosing at-rule, e.g. `@media screen and (max-width:639px)`;
+     *        an empty string if the ruleset is not within an at-rule
      */
-    public function append(array $selectors, string $declarationsBlock, string $media = ''): void
+    public function append(array $selectors, string $declarationBlock, string $atRule = ''): void
     {
-        $selectorsAsKeys = \array_flip($selectors);
-        $mediaRule = $this->getOrCreateMediaRuleToAppendTo($media);
-        $ruleBlocks = $mediaRule->ruleBlocks;
-        $lastRuleBlock = \end($ruleBlocks);
-        $hasSameDeclarationsAsLastRule = \is_object($lastRuleBlock) && $declarationsBlock === $lastRuleBlock->declarationsBlock;
+        $ruleSetList = $this->getOrCreateRuleSetListToAppendTo($atRule);
+        $ruleSets = $ruleSetList->getRuleSets();
+        $lastRuleSet = \end($ruleSets);
+        $hasSameDeclarationsAsLastRule = $lastRuleSet instanceof RuleSet && $declarationBlock === $lastRuleSet->getDeclarationBlock();
         if ($hasSameDeclarationsAsLastRule) {
-            $lastRuleBlock->selectorsAsKeys += $selectorsAsKeys;
+            $lastRuleSet->addSelectors($selectors);
         } else {
-            $lastRuleBlockSelectors = \is_object($lastRuleBlock) ? $lastRuleBlock->selectorsAsKeys : [];
-            $hasSameSelectorsAsLastRule = \is_object($lastRuleBlock) && self::hasEquivalentSelectors($selectorsAsKeys, $lastRuleBlockSelectors);
+            $hasSameSelectorsAsLastRule = $lastRuleSet instanceof RuleSet && $lastRuleSet->hasEquivalentSelectors($selectors);
             if ($hasSameSelectorsAsLastRule) {
-                $lastDeclarationsBlockWithoutSemicolon = \rtrim(\rtrim($lastRuleBlock->declarationsBlock), ';');
-                $lastRuleBlock->declarationsBlock = $lastDeclarationsBlockWithoutSemicolon . ';' . $declarationsBlock;
+                $lastDeclarationBlockWithoutSemicolon = \rtrim(\rtrim($lastRuleSet->getDeclarationBlock()), ';');
+                $lastRuleSet->setDeclarationBlock($lastDeclarationBlockWithoutSemicolon . ';' . $declarationBlock);
             } else {
-                $mediaRule->ruleBlocks[] = (object) \compact('selectorsAsKeys', 'declarationsBlock');
+                $ruleSetList->appendRuleSet(new RuleSet($selectors, $declarationBlock));
             }
         }
     }
-    /**
-     * @return string
-     */
     public function getCss(): string
     {
-        return \implode('', \array_map([self::class, 'getMediaRuleCss'], $this->mediaRules));
+        return \implode('', \array_map([self::class, 'getRuleSetListCss'], $this->ruleSetLists));
     }
     /**
-     * @param string $media The media query for rules to be appended, e.g. "@media screen and (max-width:639px)",
-     *        or an empty string if none.
-     *
-     * @return object{
-     *           media: string,
-     *           ruleBlocks: array<int, object{
-     *             selectorsAsKeys: array<string, array-key>,
-     *             declarationsBlock: string
-     *           }>
-     *         }
+     * @param string $atRule
+     *        optional name and parameter of an enclosing at-rule, e.g. `@media screen and (max-width:639px)`;
+     *        an empty string if the rulesets to be appended are not within an at-rule
      */
-    private function getOrCreateMediaRuleToAppendTo(string $media): object
+    private function getOrCreateRuleSetListToAppendTo(string $atRule): RuleSetList
     {
-        $lastMediaRule = \end($this->mediaRules);
-        if (\is_object($lastMediaRule) && $media === $lastMediaRule->media) {
-            return $lastMediaRule;
+        $lastRuleSetList = \end($this->ruleSetLists);
+        if ($lastRuleSetList instanceof RuleSetList && $atRule === $lastRuleSetList->getAtRule()) {
+            return $lastRuleSetList;
         }
-        $newMediaRule = (object) ['media' => $media, 'ruleBlocks' => []];
-        $this->mediaRules[] = $newMediaRule;
-        return $newMediaRule;
+        $newRuleSetList = new RuleSetList($atRule);
+        $this->ruleSetLists[] = $newRuleSetList;
+        return $newRuleSetList;
     }
-    /**
-     * Tests if two sets of selectors are equivalent (i.e. the same selectors, possibly in a different order).
-     *
-     * @param array<string, array-key> $selectorsAsKeys1
-     *        array in which the selectors are the keys, and the values are of no significance
-     * @param array<string, array-key> $selectorsAsKeys2 another such array
-     *
-     * @return bool
-     */
-    private static function hasEquivalentSelectors(array $selectorsAsKeys1, array $selectorsAsKeys2): bool
+    private static function getRuleSetListCss(RuleSetList $ruleSetList): string
     {
-        return \count($selectorsAsKeys1) === \count($selectorsAsKeys2) && \count($selectorsAsKeys1) === \count($selectorsAsKeys1 + $selectorsAsKeys2);
-    }
-    /**
-     * @param object{
-     *          media: string,
-     *          ruleBlocks: array<int, object{
-     *            selectorsAsKeys: array<string, array-key>,
-     *            declarationsBlock: string
-     *          }>
-     *        } $mediaRule
-     *
-     * @return string CSS for the media rule.
-     */
-    private static function getMediaRuleCss(object $mediaRule): string
-    {
-        $ruleBlocks = $mediaRule->ruleBlocks;
-        $css = \implode('', \array_map([self::class, 'getRuleBlockCss'], $ruleBlocks));
-        $media = $mediaRule->media;
-        if ($media !== '') {
-            $css = $media . '{' . $css . '}';
+        $ruleSets = $ruleSetList->getRuleSets();
+        $css = \implode('', \array_map([self::class, 'getRuleSetCss'], $ruleSets));
+        $atRule = $ruleSetList->getAtRule();
+        if ($atRule !== '') {
+            $css = $atRule . '{' . $css . '}';
         }
         return $css;
     }
-    /**
-     * @param object{selectorsAsKeys: array<string, array-key>, declarationsBlock: string} $ruleBlock
-     *
-     * @return string CSS for the rule block.
-     */
-    private static function getRuleBlockCss(object $ruleBlock): string
+    private static function getRuleSetCss(RuleSet $ruleSet): string
     {
-        $selectorsAsKeys = $ruleBlock->selectorsAsKeys;
-        $selectors = \array_keys($selectorsAsKeys);
-        $declarationsBlock = $ruleBlock->declarationsBlock;
-        return \implode(',', $selectors) . '{' . $declarationsBlock . '}';
+        $selectors = $ruleSet->getSelectors();
+        $declarationBlock = $ruleSet->getDeclarationBlock();
+        return \implode(',', $selectors) . '{' . $declarationBlock . '}';
     }
 }

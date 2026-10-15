@@ -15,10 +15,8 @@ $content = $args['noaccess_action_message_custom'] ?? '';
 
 if (empty($content)) {
 
-    $content = ppress_settings_by_key(
-        'global_restricted_access_message',
-        esc_html__('You are unauthorized to view this page.', 'wp-user-avatar'),
-        true
+    $content = \ProfilePress\Core\ContentProtection\Frontend\PostContent::global_message(
+        \ProfilePress\Core\ContentProtection\Frontend\PostContent::restricting_plan_ids($args)
     );
 }
 

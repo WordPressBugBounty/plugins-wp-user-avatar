@@ -462,6 +462,9 @@ class EmailSettingsPage
             ];
         }
 
+        // lets addons add fields to their own emails' settings screen, e.g. reminder days.
+        $email_settings = apply_filters('ppress_email_edit_screen_settings', $email_settings, $key, $data);
+
         return [
             'page_header'    => $page_header,
             'email_settings' => $email_settings

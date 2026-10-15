@@ -7,6 +7,7 @@ use ProfilePressVendor\Sabberworm\CSS\Comment\CommentContainer;
 use ProfilePressVendor\Sabberworm\CSS\OutputFormat;
 use ProfilePressVendor\Sabberworm\CSS\Position\Position;
 use ProfilePressVendor\Sabberworm\CSS\Position\Positionable;
+use ProfilePressVendor\Sabberworm\CSS\ShortClassNameProvider;
 use ProfilePressVendor\Sabberworm\CSS\Value\CSSString;
 use ProfilePressVendor\Sabberworm\CSS\Value\URL;
 /**
@@ -16,6 +17,7 @@ class CSSNamespace implements AtRule, Positionable
 {
     use CommentContainer;
     use Position;
+    use ShortClassNameProvider;
     /**
      * @var CSSString|URL
      */
@@ -80,5 +82,19 @@ class CSSNamespace implements AtRule, Positionable
             \array_unshift($result, $this->prefix);
         }
         return $result;
+    }
+    /**
+     * @return array<string, bool|int|float|string|array<mixed>|null>
+     *
+     * @internal
+     */
+    public function getArrayRepresentation(): array
+    {
+        return [
+            'class' => $this->getShortClassName(),
+            // We're using `uri` here instead of `url` to better match the spec.
+            'uri' => $this->url->getArrayRepresentation(),
+            'prefix' => $this->prefix,
+        ];
     }
 }

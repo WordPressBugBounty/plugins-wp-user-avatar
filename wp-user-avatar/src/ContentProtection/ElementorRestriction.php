@@ -5,6 +5,7 @@ namespace ProfilePress\Core\ContentProtection;
 use Elementor\Controls_Manager;
 use Elementor\Element_Base;
 use Elementor\Widget_Base as Widget_Base;
+use ProfilePress\Core\ContentProtection\Frontend\PostContent;
 use ProfilePress\Core\Membership\Models\Customer\CustomerFactory;
 use ProfilePress\Core\Membership\Repositories\PlanRepository;
 
@@ -248,11 +249,9 @@ class ElementorRestriction
 
             if ('global' == $widget->get_settings('ppress_alternate_content')) {
 
-                $message = ppress_settings_by_key(
-                    'global_restricted_access_message',
-                    esc_html__('You are unauthorized to view this page.', 'wp-user-avatar'),
-                    true
-                );
+                $plan_ids = 'loggedin' == $widget->get_settings('ppress_visibility') ? array_map('absint', (array)$widget->get_settings('ppress_membership_plans')) : [];
+
+                $message = PostContent::global_message(array_filter($plan_ids));
             }
 
             return do_shortcode(wpautop($message));

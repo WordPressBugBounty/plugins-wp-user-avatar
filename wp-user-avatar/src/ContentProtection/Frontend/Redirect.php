@@ -71,7 +71,7 @@ class Redirect
                     $access_wp_users         = ppress_var($access_condition, 'access_wp_users', []);
                     $access_membership_plans = ppress_var($access_condition, 'access_membership_plans', []);
 
-                    if (Checker::is_blocked($who_can_access, $access_roles, $access_wp_users, $access_membership_plans)) {
+                    if (Checker::is_blocked($who_can_access, $access_roles, $access_wp_users, $access_membership_plans, $meta_value, 'redirect')) {
                         nocache_headers();
                         wp_safe_redirect(esc_url_raw($redirect_url));
                         exit;

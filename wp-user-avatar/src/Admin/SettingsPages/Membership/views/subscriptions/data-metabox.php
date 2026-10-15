@@ -96,12 +96,12 @@ if ( ! empty($payment_method_string)) {
                 </p>
             <?php endif; ?>
 
-            <?php if (TaxService::init()->is_tax_enabled()) : ?>
-                <p class="mb-form-field sub_initial_amount">
-                    <label for="sub_initial_amount"><?php printf(esc_html__('Initial Amount (%s):', 'wp-user-avatar'), $parent_order_data_currency_symbol); ?></label>
-                    <input id="sub_initial_amount" type="text" name="sub_initial_amount" value="<?php echo esc_attr(ppress_sanitize_amount($subscription_data->initial_amount)); ?>"/>
-                </p>
+            <p class="mb-form-field sub_initial_amount">
+                <label for="sub_initial_amount"><?php printf(esc_html__('Initial Amount (%s):', 'wp-user-avatar'), $parent_order_data_currency_symbol); ?></label>
+                <input id="sub_initial_amount" type="text" name="sub_initial_amount" value="<?php echo esc_attr(ppress_sanitize_amount($subscription_data->initial_amount)); ?>"/>
+            </p>
 
+            <?php if (TaxService::init()->is_tax_enabled()) : ?>
                 <p class="mb-form-field sub_initial_tax">
                     <label for="sub_initial_tax"><?php printf(esc_html__('Initial Tax Amount (%s):', 'wp-user-avatar'), $parent_order_data_currency_symbol); ?></label>
                     <input id="sub_initial_tax" type="text" name="sub_initial_tax" value="<?php echo esc_attr(ppress_sanitize_amount($subscription_data->initial_tax)); ?>"/>
@@ -111,12 +111,14 @@ if ( ! empty($payment_method_string)) {
                     <label for="sub_initial_tax_rate"><?php printf(esc_html__('Initial Tax Rate (%s):', 'wp-user-avatar'), '%'); ?></label>
                     <input id="sub_initial_tax_rate" type="text" name="sub_initial_tax_rate" value="<?php echo esc_attr($subscription_data->initial_tax_rate); ?>"/>
                 </p>
+            <?php endif; ?>
 
-                <p class="mb-form-field sub_recurring_amount">
-                    <label for="sub_recurring_amount"><?php printf(esc_html__('Recurring Amount (%s):', 'wp-user-avatar'), $parent_order_data_currency_symbol); ?></label>
-                    <input id="sub_recurring_amount" type="text" name="sub_recurring_amount" value="<?php echo esc_attr(ppress_sanitize_amount($subscription_data->recurring_amount)); ?>"/>
-                </p>
+            <p class="mb-form-field sub_recurring_amount">
+                <label for="sub_recurring_amount"><?php printf(esc_html__('Recurring Amount (%s):', 'wp-user-avatar'), $parent_order_data_currency_symbol); ?></label>
+                <input id="sub_recurring_amount" type="text" name="sub_recurring_amount" value="<?php echo esc_attr(ppress_sanitize_amount($subscription_data->recurring_amount)); ?>"/>
+            </p>
 
+            <?php if (TaxService::init()->is_tax_enabled()) : ?>
                 <p class="mb-form-field sub_recurring_tax">
                     <label for="sub_recurring_tax"><?php printf(esc_html__('Recurring Tax Amount (%s):', 'wp-user-avatar'), $parent_order_data_currency_symbol); ?></label>
                     <input id="sub_recurring_tax" type="text" name="sub_recurring_tax" value="<?php echo esc_attr(ppress_sanitize_amount($subscription_data->recurring_tax)); ?>"/>
@@ -127,6 +129,7 @@ if ( ! empty($payment_method_string)) {
                     <input id="sub_recurring_tax_rate" type="text" name="sub_recurring_tax_rate" value="<?php echo esc_attr($subscription_data->recurring_tax_rate); ?>"/>
                 </p>
             <?php endif; ?>
+
         </div>
         <div class="ppress-metabox-data-column">
 

@@ -1,5 +1,24 @@
 ﻿== Changelog ==
 
+= 4.17.7 =
+* Premium: Added [Content Dripping addon](https://profilepress.com/addons/content-dripping/?ref=changelog).
+* Premium: Added [Subscription Pausing addon](https://profilepress.com/addons/subscription-pausing/?ref=changelog).
+* Added rate-limit to login, registration and password reset forms for improved security.
+* Added real server-side registration form validation of required fields.
+* Added validation to no-login redirect URL after registration for ajax forms.]
+* Fixed bug with other plugin interfering with ajax login.
+* Improved: Keep generated utility pages and admins off the public site.
+* Improved: Save registration passwords as typed so they match at login.
+* Improved: If password field is in a registration form, reject registration without a password
+* Fixed PHP fatal error in Tutor LMS integration.
+* Fixed bug where LMS access was revoked on subscription cancel/expiry even when another active plan grants it.
+* Fixed PHP error "Array to string conversion" warnings and wrong avatar size bug.
+* Fixed bug where initial and recurring amount subscription editing was disabled if Tax is disabled.
+* Fixed PHP 8.3 deprecations, array logging and early textdomain load.
+* Paywall: name the required plans with Join and Log in links.
+* Improved: Land members in My Account after signup, checkout and login.
+* Improved: Surface disabled user registration before checkout fails.
+
 = 4.17.6 =
 * Fixed security issue where with shortcode execution via comment content on user profile.
 * Fixed: remove 10-per-day limit on renewal and expiration emails.

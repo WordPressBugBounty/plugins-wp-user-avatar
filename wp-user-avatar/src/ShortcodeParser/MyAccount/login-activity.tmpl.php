@@ -13,7 +13,14 @@ $login_activity = LoginActivity::get_login_activity(get_current_user_id());
 
 $date_time_format = get_option('date_format') . ' ' . get_option('time_format');
 
+$other_sessions = LoginActivity::other_sessions_count();
+
 echo '<div class="profilepress-myaccount-orders-subs">';
+
+if (isset($_GET['sessions-ended']) && $_GET['sessions-ended'] == 'true') {
+    MyAccountTag::alert_message(esc_html__('You have been signed out of all other devices.', 'wp-user-avatar'));
+}
+
 printf('<h2>%s</h2>', esc_html__('Login Activity', 'wp-user-avatar'));
 
 if (empty($login_activity)) {
@@ -60,4 +67,22 @@ if (empty($login_activity)) {
     </div>
     <?php
 }
+
+if ($other_sessions > 0) : ?>
+    <form method="post" class="ppress-logout-other-sessions">
+        <p>
+            <?php printf(
+                esc_html(_n('You are also signed in on %d other device or browser.', 'You are also signed in on %d other devices or browsers.', $other_sessions, 'wp-user-avatar')),
+                $other_sessions
+            ); ?>
+        </p>
+        <?php wp_nonce_field('ppress_logout_other_sessions', 'ppress_logout_other_sessions_nonce'); ?>
+        <div class="profilepress-myaccount-form-wrap">
+            <div class="profilepress-myaccount-form-field">
+                <input type="submit" name="ppress_logout_other_sessions" value="<?php esc_attr_e('Sign out of all other devices', 'wp-user-avatar') ?>">
+            </div>
+        </div>
+    </form>
+<?php endif;
+
 echo '</div>';

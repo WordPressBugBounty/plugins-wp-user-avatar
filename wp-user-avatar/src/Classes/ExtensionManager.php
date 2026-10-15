@@ -30,6 +30,8 @@ class ExtensionManager
     const CUSTOM_FIELDS = 'custom_fields';
     const TWOFA = 'TWOFA';
     const METERED_PAYWALL = 'metered_paywall';
+    const CONTENT_DRIPPING = 'content_dripping';
+    const SUBSCRIPTION_PAUSING = 'subscription_pausing';
     const LEARNDASH = 'learndash';
     const TUTORLMS = 'tutorlms';
     const ACADEMYLMS = 'academylms';
@@ -79,6 +81,8 @@ class ExtensionManager
             self::CUSTOM_FIELDS                 => 'ProfilePress\Libsodium\CustomProfileFields\Init',
             self::TWOFA                         => 'ProfilePress\Libsodium\TWOFA\Init',
             self::METERED_PAYWALL               => 'ProfilePress\Libsodium\MeteredPaywall\Init',
+            self::CONTENT_DRIPPING              => 'ProfilePress\Libsodium\ContentDripping\Init',
+            self::SUBSCRIPTION_PAUSING          => 'ProfilePress\Libsodium\SubscriptionPausing\Init',
             self::LEARNDASH                     => 'ProfilePress\Libsodium\Learndash\Init',
             self::TUTORLMS                      => 'ProfilePress\Core\Integrations\TutorLMS\Init',
             self::ACADEMYLMS                    => 'ProfilePress\Core\Integrations\AcademyLMS\Init',
@@ -214,6 +218,20 @@ class ExtensionManager
                 'setting_url' => add_query_arg('view', 'metered-paywall', PPRESS_CONTENT_PROTECTION_SETTINGS_PAGE),
                 'description' => esc_html__('Let guest and visitors view limited number of restricted content.', 'wp-user-avatar'),
                 'icon'        => '<span class="dashicons dashicons-welcome-view-site"></span>'
+            ],
+            self::CONTENT_DRIPPING              => [
+                'title'       => esc_html__('Content Dripping', 'wp-user-avatar'),
+                'url'         => 'https://profilepress.com/addons/content-dripping/?utm_source=liteplugin&utm_medium=extension-page&utm_campaign=learn-more',
+                'setting_url' => PPRESS_CONTENT_PROTECTION_SETTINGS_PAGE,
+                'description' => esc_html__('Release protected content to members gradually, a set number of days after they subscribe or register.', 'wp-user-avatar'),
+                'icon'        => '<span class="dashicons dashicons-clock"></span>'
+            ],
+            self::SUBSCRIPTION_PAUSING          => [
+                'title'       => esc_html__('Subscription Pausing', 'wp-user-avatar'),
+                'url'         => 'https://profilepress.com/addons/subscription-pausing/?utm_source=liteplugin&utm_medium=extension-page&utm_campaign=learn-more',
+                'setting_url' => add_query_arg(['view' => 'payments', 'section' => 'settings'], PPRESS_SETTINGS_SETTING_PAGE) . '#subscription_pausing_row',
+                'description' => esc_html__('Let customers pause their subscription for a few billing periods instead of cancelling.', 'wp-user-avatar'),
+                'icon'        => '<span class="dashicons dashicons-controls-pause"></span>'
             ],
             self::MULTISITE                     => [
                 'title'        => esc_html__('Site Creation', 'wp-user-avatar'),
