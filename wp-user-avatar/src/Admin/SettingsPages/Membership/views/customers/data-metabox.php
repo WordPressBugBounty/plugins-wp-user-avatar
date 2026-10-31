@@ -127,7 +127,7 @@ echo '<div class="ppress-membership-customer-details">';
                             sprintf(
                                 '[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s"]',
                                 CF::BILLING_ADDRESS,
-                                strip_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_ADDRESS, true)))
+                                ppress_neutralize_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_ADDRESS, true)))
                             ),
                             true
                         );
@@ -142,7 +142,7 @@ echo '<div class="ppress-membership-customer-details">';
                             sprintf(
                                 '[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s"]',
                                 CF::BILLING_CITY,
-                                    strip_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_CITY, true)))
+                                    ppress_neutralize_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_CITY, true)))
                             ),
                             true
                         );
@@ -157,7 +157,7 @@ echo '<div class="ppress-membership-customer-details">';
                             sprintf(
                                 '[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s"]',
                                 CF::BILLING_COUNTRY,
-                                    strip_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_COUNTRY, true)))
+                                    ppress_neutralize_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_COUNTRY, true)))
                             ),
                             true
                         );
@@ -172,7 +172,7 @@ echo '<div class="ppress-membership-customer-details">';
                             sprintf(
                                 '[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s"]',
                                 CF::BILLING_STATE,
-                                    strip_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_STATE, true)))
+                                    ppress_neutralize_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_STATE, true)))
                             ),
                             true
                         );
@@ -187,7 +187,7 @@ echo '<div class="ppress-membership-customer-details">';
                             sprintf(
                                 '[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s"]',
                                 CF::BILLING_POST_CODE,
-                                    strip_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_POST_CODE, true)))
+                                    ppress_neutralize_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_POST_CODE, true)))
                             ),
                             true
                         );
@@ -202,7 +202,7 @@ echo '<div class="ppress-membership-customer-details">';
                             sprintf(
                                 '[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s"]',
                                 CF::BILLING_PHONE_NUMBER,
-                                    strip_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_PHONE_NUMBER, true)))
+                                    ppress_neutralize_shortcodes(esc_attr(get_user_meta($user_id, CF::BILLING_PHONE_NUMBER, true)))
                             ),
                             true
                         );
@@ -218,7 +218,7 @@ echo '<div class="ppress-membership-customer-details">';
                                 sprintf(
                                     '[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s"]',
                                     $field_id,
-                                        strip_shortcodes(esc_attr(get_user_meta($user_id, $field_id, true)))
+                                        ppress_neutralize_shortcodes(esc_attr(get_user_meta($user_id, $field_id, true)))
                                 ),
                                 true
                             );

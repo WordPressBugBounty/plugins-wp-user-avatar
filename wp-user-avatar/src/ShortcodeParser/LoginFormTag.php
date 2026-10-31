@@ -88,6 +88,8 @@ class LoginFormTag extends FormProcessor
 
         if ( ! empty($_REQUEST['redirect_to'])) {
             $redirect = rawurldecode($_REQUEST['redirect_to']);
+            // tells Login Redirect rules that the link asked for this page. See LoginRedirect::requested_redirect().
+            $login_structure .= '<input type="hidden" name="redirect_to" value="' . esc_attr($redirect) . '">';
         }
 
         if ( ! empty($redirect)) {

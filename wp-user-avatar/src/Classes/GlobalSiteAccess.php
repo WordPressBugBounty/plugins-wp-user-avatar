@@ -73,6 +73,12 @@ class GlobalSiteAccess
 
         if ( ! empty($excluded_pages) && is_page($excluded_pages)) return;
 
+        /**
+         * Let visitors see a request despite "logged-in users only", e.g. a course's sales page or a certificate's
+         * verification link.
+         */
+        if (apply_filters('ppress_global_site_access_allowed', false)) return;
+
         if ( ! is_user_logged_in()) {
             nocache_headers();
             wp_safe_redirect($redirect_url);

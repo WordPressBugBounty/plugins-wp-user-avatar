@@ -77,6 +77,7 @@ foreach (PlanRepository::init()->retrieveAll() as $plan) {
                 </select>
             </td>
         </tr>
+        <?php do_action('ppress_content_protection_access_condition_rows', $accessConditionData, $postedData); ?>
         <tr id="pp-cc-access-noaccess-action-row">
             <th>
                 <label for="pp-cc-access-noaccess-action">
@@ -184,6 +185,7 @@ foreach (PlanRepository::init()->retrieveAll() as $plan) {
 
                 switch (val) {
                     case 'everyone':
+                        $('.pp-cc-login-only-row').hide();
                         $('#pp-cc-access-membership-plans-row').hide();
                         $('#pp-cc-access-role-row').hide();
                         $('#pp-cc-access-wp-users-row').hide();
@@ -204,9 +206,11 @@ foreach (PlanRepository::init()->retrieveAll() as $plan) {
                         $('#pp-cc-access-membership-plans-row').show();
                         $('#pp-cc-access-role-row').show();
                         $('#pp-cc-access-wp-users-row').show();
+                        $('.pp-cc-login-only-row').show();
                         $('#pp-cc-access-noaccess-action-row').show().find('select').trigger('change');
                         break;
                     case 'logout':
+                        $('.pp-cc-login-only-row').hide();
                         $('#pp-cc-access-membership-plans-row').hide();
                         $('#pp-cc-access-role-row').hide();
                         $('#pp-cc-access-wp-users-row').hide();

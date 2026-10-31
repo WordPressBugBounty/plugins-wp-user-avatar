@@ -661,12 +661,12 @@ class CheckoutController extends BaseController
 
             $groupObj = GroupFactory::fromId(absint(ppress_var($post_data, 'group_id', 0)));
 
-            $changePlanSubId = false;
+            // a plan change prices the order with proration. checkout_order_calculation() only applies it to the
+            // customer's own subscription when can_switch_to_plan() allows the switch.
+            $changePlanSubId = absint(ppress_var($post_data, 'change_plan_sub_id', 0));
 
             // if group selector input is changed/ticked/checked/toggled
             if (ppressPOST_var('isChangePlanUpdate') == 'true') {
-
-                $changePlanSubId = absint(ppress_var($post_data, 'change_plan_sub_id', 0));
 
                 $selectedGroupPlanId = absint($post_data['group_selector']);
 

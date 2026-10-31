@@ -98,7 +98,13 @@ class MelangeTag extends FormProcessor
         $GLOBALS['pp_melange_form_id']       = $id;
         $GLOBALS['pp_melange_form_redirect'] = $redirect;
 
-        return do_shortcode($structure);
+        $html = do_shortcode($structure);
+
+        // only this melange form's fields read these: a registration or login form
+        // shown later on the same page is not part of it.
+        unset($GLOBALS['pp_melange_form_id'], $GLOBALS['pp_melange_form_redirect']);
+
+        return $html;
     }
 
 

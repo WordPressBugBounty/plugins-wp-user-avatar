@@ -66,6 +66,8 @@ abstract class AbstractSettingsPage
                 <div class="ppress-admin-banner__logo">
                     <img src="<?= $logo_url ?>" alt="">
                 </div>
+                <?php // users who only manage their courses (course instructors) can't use the addons and upgrade pages. ?>
+                <?php if (current_user_can('manage_options')) : ?>
                 <div class="ppress-admin-banner__helplinks">
                 <span><a rel="noopener" href="<?= PPRESS_EXTENSIONS_SETTINGS_PAGE ?>">
                     <span class="dashicons dashicons-star-filled"></span> <?= __('Addons', 'wp-user-avatar'); ?>
@@ -83,6 +85,7 @@ abstract class AbstractSettingsPage
                     <span class="dashicons dashicons-book"></span> <?= __('Docs', 'wp-user-avatar'); ?>
                 </a></span>
                 </div>
+                <?php endif; ?>
                 <div class="clear"></div>
                 <?php $this->settings_page_header_menus($active_menu); ?>
             </div>
@@ -128,6 +131,9 @@ abstract class AbstractSettingsPage
         $submenus = $this->header_submenu_tabs();
 
         if (count($submenus) < 2) return;
+
+        // e.g. an unknown ?view= in the URL.
+        if ( ! isset(self::$parent_menu_url_map[$active_menu])) return;
 
         $active_menu_url = self::$parent_menu_url_map[$active_menu];
 

@@ -1,7 +1,6 @@
 <?php
 
 use ProfilePress\Core\Membership\Controllers\CheckoutSessionData;
-use ProfilePress\Core\Membership\Models\Customer\CustomerFactory;
 use ProfilePress\Core\Membership\Models\Group\GroupEntity;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionFactory;
 use ProfilePress\Core\Membership\Services\OrderService;
@@ -11,10 +10,15 @@ use ProfilePress\Core\Membership\Models\Plan\PlanEntity;
 /** @var GroupEntity $groupObj */
 /** @var int $changePlanSubId */
 
-$changePlanId = SubscriptionFactory::fromId($changePlanSubId)->get_plan_id();
+$changePlanSub = SubscriptionFactory::fromId($changePlanSubId);
+$changePlanId  = $changePlanSub->get_plan_id();
+
+// on a change plan checkout, switching to the same plan is only possible when allowed
+// (ppress_subscription_can_switch_to_same_plan), e.g. Team Memberships changing the seat count.
+$isSameChangePlanAllowed = $changePlanId > 0 && $changePlanId == $planObj->id && $changePlanSub->can_switch_to_plan($planObj->id);
 
 // if we on change plan checkout and selected plan is same as plan to switch from */
-$isChangePlanIdSelected = $changePlanId == $planObj->id;
+$isChangePlanIdSelected = $changePlanId == $planObj->id && ! $isSameChangePlanAllowed;
 
 $cart_vars = OrderService::init()->checkout_order_calculation([
     'plan_id'            => $planObj->id,
@@ -45,11 +49,11 @@ $cart_vars = OrderService::init()->checkout_order_calculation([
 
         <div class="ppress-main-checkout-form__block">
 
-            <?php if ($changePlanId > 0 || $groupObj->exists()) : ?>
+            <?php if (($changePlanId > 0 && $planObj->get_group_id()) || $groupObj->exists()) : ?>
                 <?php ppress_render_view('checkout/group-selector', ['plan' => $planObj]); ?>
             <?php endif; ?>
 
-            <?php if (CustomerFactory::fromUserId(get_current_user_id())->has_active_subscription($planObj->id)) : ?>
+            <?php if ( ! $isSameChangePlanAllowed && ppress_is_plan_repurchase_blocked($planObj, get_current_user_id())) : ?>
                 <div class="ppress-alert ppress-error">
                     <p><?php esc_html_e('You have an active subscription to this plan.', 'wp-user-avatar') ?></p>
                 </div>

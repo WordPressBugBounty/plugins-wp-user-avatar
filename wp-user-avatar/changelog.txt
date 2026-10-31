@@ -1,11 +1,25 @@
 ﻿== Changelog ==
 
+= 4.18.0 =
+* New: Online courses (LMS). Build courses with video, text and quiz lessons, certificates, drip, prerequisites, reviews, lesson Q&A, course emails and reports, and sell them through membership plans.
+* New: Course catalog and My Courses blocks, Elementor widgets and shortcodes.
+* New: Course bundles.
+* Premium: Added [Advanced Courses addon](https://profilepress.com/addons/advanced-courses/?ref=changelog).
+* Premium: Added [Team Memberships addon](https://profilepress.com/addons/team-memberships/?ref=changelog).
+* New: The checkout page shows your plans to choose from when it's opened without a plan.
+* New: `[profilepress-plans]` shortcode to show plans or a plan group as a pricing section on any page.
+* Added ppress_registration_form_before_submit_button action hook.
+* Security fix: Prevent shortcode execution in the My Account display-name dropdown.
+* Security fix: Neutralize brackets in admin billing fields to prevent shortcode injection.
+* Fixed proration crediting the first payment instead of the plan price.
+* Removed setting to enable receipt sending on manual order so order completed action can trigger.
+
 = 4.17.7 =
 * Premium: Added [Content Dripping addon](https://profilepress.com/addons/content-dripping/?ref=changelog).
 * Premium: Added [Subscription Pausing addon](https://profilepress.com/addons/subscription-pausing/?ref=changelog).
 * Added rate-limit to login, registration and password reset forms for improved security.
 * Added real server-side registration form validation of required fields.
-* Added validation to no-login redirect URL after registration for ajax forms.]
+* Added validation to no-login redirect URL after registration for ajax forms.
 * Fixed bug with other plugin interfering with ajax login.
 * Improved: Keep generated utility pages and admins off the public site.
 * Improved: Save registration passwords as typed so they match at login.

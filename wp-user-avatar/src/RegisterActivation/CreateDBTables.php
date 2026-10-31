@@ -82,6 +82,8 @@ class CreateDBTables
         $order_meta_table    = CoreBase::order_meta_db_table();
         $coupons_table       = CoreBase::coupons_db_table();
         $customers_table     = CoreBase::customers_db_table();
+        $lms_enrollments_table = CoreBase::lms_enrollments_db_table();
+        $lms_progress_table    = CoreBase::lms_progress_db_table();
 
         //Not using CURRENT_TIMESTAMP because it uses mysql session/server timezone which always isn’t UTC
 
@@ -205,6 +207,36 @@ class CreateDBTables
                       PRIMARY KEY (id),
                       UNIQUE KEY user_id (user_id),
                       KEY date_created (date_created)
+                    ) $collate;
+				";
+
+        $sqls[] = "CREATE TABLE IF NOT EXISTS $lms_enrollments_table (
+                      id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                      user_id bigint(20) unsigned NOT NULL,
+                      course_id bigint(20) unsigned NOT NULL,
+                      status varchar(20) NOT NULL DEFAULT 'active',
+                      source varchar(20) NOT NULL DEFAULT '',
+                      enrolled_at datetime NOT NULL,
+                      completed_at datetime DEFAULT NULL,
+                      last_activity datetime DEFAULT NULL,
+                      PRIMARY KEY (id),
+                      UNIQUE KEY user_course (user_id,course_id),
+                      KEY course_id (course_id)
+                    ) $collate;
+				";
+
+        $sqls[] = "CREATE TABLE IF NOT EXISTS $lms_progress_table (
+                      id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+                      user_id bigint(20) unsigned NOT NULL,
+                      course_id bigint(20) unsigned NOT NULL,
+                      lesson_id bigint(20) unsigned NOT NULL,
+                      status varchar(20) NOT NULL DEFAULT 'completed',
+                      score decimal(5,2) DEFAULT NULL,
+                      data longtext,
+                      completed_at datetime NOT NULL,
+                      PRIMARY KEY (id),
+                      UNIQUE KEY user_lesson (user_id,lesson_id),
+                      KEY user_course (user_id,course_id)
                     ) $collate;
 				";
 

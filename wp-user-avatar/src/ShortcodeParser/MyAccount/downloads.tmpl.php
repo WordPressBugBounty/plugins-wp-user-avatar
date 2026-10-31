@@ -22,6 +22,10 @@ $found = [];
 
 foreach ($subs as $sub) {
 
+    // only the customer's own subscriptions: downloads belong to the buyer, and access granted through someone else's
+    // subscription (e.g. a seat on a team plan) would fail the download's ownership check.
+    if ((int)$sub->customer_id !== $customer->get_id()) continue;
+
     if ($sub->get_plan()->has_downloads()) {
         $found[] = $sub;
     }

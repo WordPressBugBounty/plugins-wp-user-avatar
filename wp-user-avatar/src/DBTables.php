@@ -80,4 +80,18 @@ class DBTables
 
         return $wpdb->prefix . 'ppress_coupons';
     }
+
+    public static function lms_enrollments_db_table()
+    {
+        global $wpdb;
+
+        return $wpdb->prefix . 'ppress_lms_enrollments';
+    }
+
+    public static function lms_progress_db_table()
+    {
+        global $wpdb;
+
+        return $wpdb->prefix . 'ppress_lms_progress';
+    }
 }

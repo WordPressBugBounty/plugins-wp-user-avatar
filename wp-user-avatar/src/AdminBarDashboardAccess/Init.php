@@ -158,6 +158,14 @@ class Init
 
         if (is_super_admin($current_user->ID)) return;
 
+        /**
+         * Let a user through to a screen they need despite the block, e.g. course instructors to the course builder.
+         *
+         * @param bool $allowed
+         * @param \WP_User $current_user
+         */
+        if (apply_filters('ppress_dashboard_access_allowed', false, $current_user)) return;
+
         // if no role is selected, disable for everyone by return false.
         if (empty($disable_dashboard_access_roles)) return $this->disable_dashboard_access();
 

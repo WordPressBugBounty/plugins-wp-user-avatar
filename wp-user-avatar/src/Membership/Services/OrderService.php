@@ -218,7 +218,14 @@ class OrderService
             return Calculator::init($toPlan->get_price())->isNegativeOrZero() ? '0' : $toPlan->get_price();
         }
 
-        $old_price = Calculator::init($fromSub->get_initial_amount())->minus($fromSub->get_initial_tax())->val();
+        // The credit is what the customer pays for each period: the recurring price (without tax). The first payment
+        // isn't, because it can include a signup fee, or be just the prorated difference when this subscription itself
+        // came from a plan change. One-time purchases have no recurring price, so what they paid is the credit.
+        if (Calculator::init($fromSub->get_recurring_amount())->isGreaterThan('0')) {
+            $old_price = Calculator::init($fromSub->get_recurring_amount())->minus($fromSub->get_recurring_tax())->val();
+        } else {
+            $old_price = Calculator::init($fromSub->get_initial_amount())->minus($fromSub->get_initial_tax())->val();
+        }
         $new_price = $toPlan->get_price();
 
         $order_type = Calculator::init($old_price)->isGreaterThan($new_price) ? OrderType::DOWNGRADE : OrderType::UPGRADE;
@@ -233,6 +240,9 @@ class OrderService
         } else {
             $prorated = $this->get_time_based_pro_rated_upgrade_cost($from_sub_id, $to_plan_id, $old_price, $new_price);
         }
+
+        // lets add-ons price their own kinds of plan change, e.g. Team Memberships seat changes.
+        $prorated = apply_filters('ppress_pro_rated_upgrade_cost', $prorated, $fromSub, $toPlan, $old_price, $new_price, $order_type);
 
         return Calculator::init($prorated)->isNegativeOrZero() ? '0' : $prorated;
     }
@@ -392,7 +402,8 @@ class OrderService
         $cart                      = new CartEntity();
         $cart->prorated_price      = $prorated_price;
         $cart->plan_id             = $planObj->id;
-        $cart->change_plan_sub_id  = $change_plan_sub_id;
+        // only a plan change that was actually prorated (the customer's own subscription, an allowed switch).
+        $cart->change_plan_sub_id  = $prorated_price_flag ? $change_plan_sub_id : 0;
         $cart->sub_total           = $sub_total;
         $cart->coupon_code         = $coupon_code;
         $cart->discount_amount     = $discount_amount;

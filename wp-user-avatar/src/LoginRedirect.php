@@ -47,6 +47,10 @@ class LoginRedirect
     {
         if (isset($user->ID)) {
 
+            // a link that says where to return, e.g. "Sign in to start" on a course page, wins over the rules.
+            $requested = self::requested_redirect();
+            if ( ! empty($requested)) return $requested;
+
             $user_id = $user->ID;
 
             $saved_rules = get_option(self::DB_OPTION_NAME, []);
@@ -79,6 +83,26 @@ class LoginRedirect
         }
 
         return $default_url;
+    }
+
+    /**
+     * The front-end URL the login link asked to return to, if any. wp-login.php always posts one (the dashboard by
+     * default), so wp-admin URLs don't count.
+     *
+     * @return string
+     */
+    public static function requested_redirect()
+    {
+        // ProfilePress login forms submit over ajax, which puts the form's fields in $_POST only.
+        $requested = $_REQUEST['redirect_to'] ?? ($_POST['redirect_to'] ?? '');
+
+        if (empty($requested) || ! is_string($requested)) return '';
+
+        $url = wp_validate_redirect(esc_url_raw(rawurldecode(wp_unslash($requested))), '');
+
+        if (empty($url) || strpos($url, admin_url()) === 0 || $url == 'previous_page') $url = '';
+
+        return apply_filters('ppress_login_redirect_rules_requested_url', $url);
     }
 
     private function cleanup_redirect_slug($slug)

@@ -50,7 +50,8 @@ $customer_id = CustomerFactory::fromUserId(get_current_user_id())->id;
                         <tr>
                             <td><?php esc_html_e('Order Item', 'wp-user-avatar'); ?></td>
                             <td><?= $plan->name ?>
-                                <span class="ppress-sub-info"><?= ppress_display_amount($plan->price) ?></span></td>
+                                <span class="ppress-sub-info"><?= ppress_display_amount($plan->price) ?></span>
+                                <?php do_action('ppress_order_item_details', $order); ?></td>
                         </tr>
                         <?php if ( ! empty($plan->description)) : ?>
                             <tr>

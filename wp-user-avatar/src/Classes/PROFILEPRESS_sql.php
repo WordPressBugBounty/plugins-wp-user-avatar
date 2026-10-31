@@ -16,6 +16,9 @@ class PROFILEPRESS_sql
     {
         global $wpdb;
 
+        // rules read with get_meta_data_by_key() earlier in the request must see this change.
+        ppress_cache_transform_flush('meta_data_by_key_');
+
         $insert = $wpdb->insert(
             Base::meta_data_db_table(),
             [
@@ -43,6 +46,8 @@ class PROFILEPRESS_sql
     public static function update_meta_data($id, $meta_key, $meta_value, $flag = '')
     {
         global $wpdb;
+
+        ppress_cache_transform_flush('meta_data_by_key_');
 
         $insert = $wpdb->update(
             Base::meta_data_db_table(),
@@ -73,6 +78,8 @@ class PROFILEPRESS_sql
     public static function update_meta_value($meta_id, $meta_key, $meta_value)
     {
         global $wpdb;
+
+        ppress_cache_transform_flush('meta_data_by_key_');
 
         return $wpdb->update(
             Base::meta_data_db_table(),
@@ -187,6 +194,8 @@ class PROFILEPRESS_sql
     {
         global $wpdb;
 
+        ppress_cache_transform_flush('meta_data_by_key_');
+
         $result = $wpdb->delete(Base::meta_data_db_table(), ['id' => $meta_id], ['%d']);
 
         return $result !== false;
@@ -196,6 +205,8 @@ class PROFILEPRESS_sql
     {
         global $wpdb;
 
+        ppress_cache_transform_flush('meta_data_by_key_');
+
         $result = $wpdb->delete(Base::meta_data_db_table(), ['flag' => $flag], ['%s']);
 
         return $result !== false;
@@ -204,6 +215,8 @@ class PROFILEPRESS_sql
     public static function delete_meta_data_by_meta_key($meta_key)
     {
         global $wpdb;
+
+        ppress_cache_transform_flush('meta_data_by_key_');
 
         $result = $wpdb->delete(Base::meta_data_db_table(), ['meta_key' => $meta_key], ['%s']);
 

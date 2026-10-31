@@ -24,6 +24,14 @@ class RegistrationFormTag extends FormProcessor
 
         $redirect               = sanitize_text_field($atts['redirect']);
         $no_login_redirect      = sanitize_text_field($atts['no-login-redirect']);
+
+        // e.g. "Create a free account" on a course page: send the new user back there, when they're logged in on signup.
+        if (empty($redirect) && empty($no_login_redirect) && ! empty($_GET['redirect_to']) && is_string($_GET['redirect_to'])) {
+            if (apply_filters('ppress_activate_auto_login_after_signup', ppress_get_setting('set_auto_login_after_reg', ''), $id, 0) == 'on') {
+                $redirect = wp_validate_redirect(esc_url_raw(wp_unslash($_GET['redirect_to'])), '');
+            }
+        }
+
         $registration_structure = self::get_registration_structure($id, $redirect, $no_login_redirect);
 
         $registration_status = '';

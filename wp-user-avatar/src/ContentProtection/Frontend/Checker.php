@@ -26,6 +26,14 @@ class Checker
 
             if ( ! is_user_logged_in()) return self::fr(true, ...$function_args);
 
+            /**
+             * Access granted by criteria other modules add to rules, e.g. students of selected courses.
+             * Return null when the rule doesn't use such criteria, true to grant access and false otherwise.
+             */
+            $extra_access = apply_filters('ppress_content_protection_extra_access', null, $rule, get_current_user_id());
+
+            if (true === $extra_access) return self::fr(false, ...$function_args);
+
             if ( ! empty($membership_plans)) {
 
                 $customer = CustomerFactory::fromUserId(get_current_user_id());
@@ -57,7 +65,7 @@ class Checker
                 if (in_array(get_current_user_id(), $users)) return self::fr(false, ...$function_args);
             }
 
-            if (empty($roles) && empty($wp_users) && empty($membership_plans)) return self::fr(false, ...$function_args);
+            if (empty($roles) && empty($wp_users) && empty($membership_plans) && is_null($extra_access)) return self::fr(false, ...$function_args);
 
             // returning true to make users and user role combined rule OR instead of AND
             return self::fr(true, ...$function_args);

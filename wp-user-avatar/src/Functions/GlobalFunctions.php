@@ -456,9 +456,11 @@ function ppress_login_url($redirect = '')
 }
 
 /**
- * Get ProfilePress login page URL or WP default login url if it isn't set.
+ * Get ProfilePress registration page URL or WP default registration url if it isn't set.
+ *
+ * @param string $redirect where to send the new user after signing up, when auto-login after registration is on.
  */
-function ppress_registration_url()
+function ppress_registration_url($redirect = '')
 {
     $page_id = ppress_get_setting('set_registration_url');
 
@@ -466,6 +468,10 @@ function ppress_registration_url()
         $reg_url = get_permalink($page_id);
     } else {
         $reg_url = wp_registration_url();
+    }
+
+    if ( ! empty($redirect)) {
+        $reg_url = add_query_arg('redirect_to', rawurlencode(wp_validate_redirect($redirect)), $reg_url);
     }
 
     return apply_filters('ppress_registration_url', $reg_url);
@@ -595,6 +601,7 @@ function ppress_is_admin_page()
             PPRESS_CONTENT_PROTECTION_SETTINGS_SLUG,
             PPRESS_EXTENSIONS_SETTINGS_SLUG,
             PPRESS_DASHBOARD_SETTINGS_SLUG,
+            PPRESS_LMS_COURSES_SETTINGS_SLUG,
             MailOptin::SLUG
     ];
 
@@ -2159,15 +2166,51 @@ function ppress_upgrade_urls_affilify($url)
 
 function ppress_cache_transform($cache_key, $callback)
 {
-    static $cache = [];
-
     // If the cache key does not exist, compute the value and cache it.
-    if ( ! isset($cache[$cache_key])) {
-        $cache[$cache_key] = $callback();
+    if ( ! isset($GLOBALS['ppress_cache_transform'][$cache_key])) {
+        $GLOBALS['ppress_cache_transform'][$cache_key] = $callback();
     }
 
     // Return the cached result.
-    return $cache[$cache_key];
+    return $GLOBALS['ppress_cache_transform'][$cache_key];
+}
+
+/**
+ * Removes values cached by ppress_cache_transform() for the rest of the request.
+ *
+ * @param string $prefix only remove keys starting with this. Empty removes everything.
+ */
+function ppress_cache_transform_flush($prefix = '')
+{
+    if (empty($GLOBALS['ppress_cache_transform'])) return;
+
+    if ($prefix === '') {
+        $GLOBALS['ppress_cache_transform'] = [];
+
+        return;
+    }
+
+    foreach (array_keys($GLOBALS['ppress_cache_transform']) as $key) {
+        if (strpos($key, $prefix) === 0) unset($GLOBALS['ppress_cache_transform'][$key]);
+    }
+}
+
+/**
+ * Whether checkout should refuse a plan because the customer already has an active subscription to it.
+ *
+ * @param \ProfilePress\Core\Membership\Models\Plan\PlanEntity $plan
+ * @param int $user_id
+ *
+ * @return bool
+ */
+function ppress_is_plan_repurchase_blocked($plan, $user_id)
+{
+    if ( ! $user_id || ! \ProfilePress\Core\Membership\Models\Customer\CustomerFactory::fromUserId($user_id)->has_active_subscription($plan->id)) {
+        return false;
+    }
+
+    // e.g. buying a one-time plan again to renew time-limited course access.
+    return ! apply_filters('ppress_checkout_allow_repurchase', false, $plan, $user_id);
 }
 
 function ppress_form_has_field($form_id, $form_type, $field_shortcode_tag)
@@ -2244,15 +2287,44 @@ function ppress_custom_profile_field_search_replace($message, $user)
  */
 function ppress_get_other_active_subscriptions_plan_extras($subscription, $plan_extras_key)
 {
-    $ids = [];
-
     $customer = $subscription->get_customer();
 
-    if ( ! $customer->exists()) return $ids;
+    if ( ! $customer->exists()) return [];
 
-    foreach ($customer->get_active_subscriptions() as $active_sub) {
+    return ppress_get_user_active_plan_extras($customer->user_id, $plan_extras_key, $subscription->id);
+}
 
-        if ((int)$active_sub->id === (int)$subscription->id) continue;
+/**
+ * IDs saved under a plan extras key across a user's active subscriptions, optionally leaving one out.
+ *
+ * Counts subscriptions add-ons grant through ppress_customer_active_subscriptions (e.g. a seat on a team plan), and
+ * works for users who aren't customers, e.g. a team member whose seat is being removed. Seats count in wp-admin too
+ * (ppress_team_seats_in_admin), where the add-on hides them from lists: an admin cancelling one subscription mustn't take
+ * away what the user still has through a team.
+ *
+ * @param int $user_id
+ * @param string $plan_extras_key
+ * @param int $exclude_subscription_id
+ *
+ * @return int[]
+ */
+function ppress_get_user_active_plan_extras($user_id, $plan_extras_key, $exclude_subscription_id = 0)
+{
+    $ids = [];
+
+    $customer = \ProfilePress\Core\Membership\Models\Customer\CustomerFactory::fromUserId($user_id);
+
+    if ( ! $customer->user_exists()) return $ids;
+
+    add_filter('ppress_team_seats_in_admin', '__return_true', 999);
+
+    $active_subs = $customer->get_active_subscriptions();
+
+    remove_filter('ppress_team_seats_in_admin', '__return_true', 999);
+
+    foreach ($active_subs as $active_sub) {
+
+        if ((int)$active_sub->id === (int)$exclude_subscription_id) continue;
 
         $items = $active_sub->get_plan()->get_plan_extras($plan_extras_key);
 
@@ -2261,5 +2333,5 @@ function ppress_get_other_active_subscriptions_plan_extras($subscription, $plan_
         }
     }
 
-    return array_unique($ids);
+    return array_values(array_unique($ids));
 }

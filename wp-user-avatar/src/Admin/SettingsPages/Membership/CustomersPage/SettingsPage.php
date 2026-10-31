@@ -242,8 +242,7 @@ class SettingsPage extends AbstractSettingsPage
                 'payment_method' => ppress_var($customer_data, 'order_payment_method', ''),
                 'transaction_id' => ppress_var($customer_data, 'order_transaction_id', ''),
                 'date_created'   => $date_created
-            ],
-            ppress_var($customer_data, 'order_send_receipt') == 'true'
+            ]
         );
 
         if (is_wp_error($response)) {
@@ -443,12 +442,6 @@ class SettingsPage extends AbstractSettingsPage
                                     'type'        => 'text',
                                     'class'       => 'ppress_datepicker',
                                     'description' => esc_html__("Enter the purchase date, or leave blank for today's date.", 'wp-user-avatar')
-                            ],
-                            'order_send_receipt'     => [
-                                    'label'          => __('Send Receipt', 'wp-user-avatar'),
-                                    'checkbox_label' => __('Check to send the order receipt to the customer.', 'wp-user-avatar'),
-                                    'type'           => 'checkbox',
-                                    'default_value'  => 'true'
                             ]
             ]);
 
@@ -594,7 +587,7 @@ class SettingsPage extends AbstractSettingsPage
                     }
                 }).trigger('change');
 
-                var orderRows = "#order_plan_row, #order_amount_row, #order_status_row, #order_payment_method_row, #order_transaction_id_row, #order_date_row, #order_send_receipt_row";
+                var orderRows = "#order_plan_row, #order_amount_row, #order_status_row, #order_payment_method_row, #order_transaction_id_row, #order_date_row";
                 $("#create_order").on("change", function () {
                     $(this).is(":checked") ? $(orderRows).show() : $(orderRows).hide();
                 }).trigger('change');

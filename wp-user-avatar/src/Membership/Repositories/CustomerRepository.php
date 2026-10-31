@@ -149,7 +149,9 @@ class CustomerRepository extends BaseRepository
             ARRAY_A
         );
 
-        if ( ! $result) $result = [];
+        // users who aren't customers yet still say who they are, so filters such as
+        // ppress_customer_active_subscriptions can grant them access (e.g. a seat on someone else's team plan).
+        if ( ! $result) $result = ['user_id' => absint($user_id)];
 
         return CustomerFactory::make($result);
     }

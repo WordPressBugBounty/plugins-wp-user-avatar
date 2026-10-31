@@ -65,6 +65,7 @@ define('PPRESS_MEMBERSHIP_ORDERS_SETTINGS_SLUG', 'ppress-orders');
 define('PPRESS_MEMBERSHIP_CUSTOMERS_SETTINGS_SLUG', 'ppress-customers');
 define('PPRESS_MEMBERSHIP_SUBSCRIPTIONS_SETTINGS_SLUG', 'ppress-subscriptions');
 define('PPRESS_EXTENSIONS_SETTINGS_SLUG', 'ppress-extensions');
+define('PPRESS_LMS_COURSES_SETTINGS_SLUG', 'ppress-courses');
 
 define('PPRESS_SETTINGS_SETTING_PAGE', admin_url('admin.php?page=' . PPRESS_SETTINGS_SLUG));
 define('PPRESS_SETTINGS_SETTING_GENERAL_PAGE', add_query_arg(['section' => 'general'], admin_url('admin.php?page=' . PPRESS_SETTINGS_SLUG)));
@@ -85,6 +86,8 @@ define('PPRESS_MEMBERSHIP_GROUPS_SETTINGS_PAGE', add_query_arg('view', 'groups',
 define('PPRESS_MEMBERSHIP_ORDERS_SETTINGS_PAGE', admin_url('admin.php?page=' . PPRESS_MEMBERSHIP_ORDERS_SETTINGS_SLUG));
 define('PPRESS_MEMBERSHIP_SUBSCRIPTIONS_SETTINGS_PAGE', admin_url('admin.php?page=' . PPRESS_MEMBERSHIP_SUBSCRIPTIONS_SETTINGS_SLUG));
 define('PPRESS_MEMBERSHIP_CUSTOMERS_SETTINGS_PAGE', admin_url('admin.php?page=' . PPRESS_MEMBERSHIP_CUSTOMERS_SETTINGS_SLUG));
+
+define('PPRESS_LMS_COURSES_SETTINGS_PAGE', admin_url('admin.php?page=' . PPRESS_LMS_COURSES_SETTINGS_SLUG));
 
 define('PPRESS_LICENSE_SETTINGS_PAGE', add_query_arg('view', 'license', PPRESS_SETTINGS_SETTING_PAGE));
 
@@ -184,6 +187,7 @@ class Base extends DBTables
         ContentProtection\Init::get_instance();
         NavigationMenuLinks\Init::init();
         Membership\Init::init();
+        LMS\Init::get_instance();
 
         LoginRedirect::get_instance();
 
@@ -284,6 +288,8 @@ class Base extends DBTables
         $tables[] = Base::passwordless_login_db_table();
         $tables[] = Base::profile_fields_db_table();
         $tables[] = Base::subscription_plans_db_table();
+        $tables[] = Base::lms_enrollments_db_table();
+        $tables[] = Base::lms_progress_db_table();
 
         $tables = apply_filters('ppress_drop_mu_database_tables', $tables);
 

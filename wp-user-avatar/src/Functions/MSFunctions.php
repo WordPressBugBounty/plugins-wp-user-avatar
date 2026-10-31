@@ -901,11 +901,10 @@ function ppress_create_customer($user_id)
  * @param int $plan_id
  * @param int $customer_id
  * @param array $order_data
- * @param bool $send_receipt
  *
  * @return array|WP_Error
  */
-function ppress_subscribe_user_to_plan($plan_id, $customer_id, $order_data = [], $send_receipt = false)
+function ppress_subscribe_user_to_plan($plan_id, $customer_id, $order_data = [])
 {
     global $wpdb;
 
@@ -983,7 +982,7 @@ function ppress_subscribe_user_to_plan($plan_id, $customer_id, $order_data = [],
 
     $order->save();
 
-    if ($send_receipt && $order->is_completed()) {
+    if ($order->is_completed()) {
         // important we call complete_order with synced/updated order object.
         OrderFactory::fromId($order_id)->complete_order();
     }

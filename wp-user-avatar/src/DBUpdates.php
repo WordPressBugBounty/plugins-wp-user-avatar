@@ -4,13 +4,14 @@ namespace ProfilePress\Core;
 
 use ProfilePress\Core\Classes\ExtensionManager;
 use ProfilePress\Core\Membership\DigitalProducts\UploadHandler;
+use ProfilePress\Core\RegisterActivation\CreateDBTables;
 use ProfilePress\Libsodium\Licensing\Licensing;
 
 class DBUpdates
 {
     public static $instance;
 
-    const DB_VER = 16;
+    const DB_VER = 17;
 
     public function init_options()
     {
@@ -237,6 +238,16 @@ class DBUpdates
             INNER JOIN $table newer ON older.flag = newer.flag AND older.meta_key = newer.meta_key AND older.id < newer.id
             WHERE older.flag LIKE 'sbmeta\\_%'"
         );
+    }
+
+    /**
+     * Creates the LMS (course builder) tables and registers the course/lesson permalinks.
+     */
+    public function update_routine_17()
+    {
+        CreateDBTables::membership_db_make();
+
+        add_action('init', 'flush_rewrite_rules', 99999);
     }
 
     public static function get_instance()

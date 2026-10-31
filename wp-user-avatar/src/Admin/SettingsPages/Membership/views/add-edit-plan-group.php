@@ -79,9 +79,55 @@ add_action('add_meta_boxes', function () use ($group_details, $group_data) {
                         <input type="text" id="ppress-group-checkout-url" onfocus="this.select();" readonly="readonly" value="<?= esc_url($group_data->get_checkout_url()) ?>" style="width: 100%;"/>
                     </p>
                     <p style="display: flex; align-items: center; gap: 10px;">
-                        <button type="button" class="button" id="ppress-copy-url-btn"><?php esc_html_e('Copy URL', 'wp-user-avatar'); ?></button>
-                        <span id="ppress-copy-msg" style="color: green; display: none;"></span>
+                        <button type="button" class="button ppress-copy-btn" data-copy="#ppress-group-checkout-url"><?php esc_html_e('Copy URL', 'wp-user-avatar'); ?></button>
+                        <span class="ppress-copy-msg" style="color: green; display: none;"></span>
                     </p>
+                </div>
+                <?php
+            },
+            'ppmembershipgroup',
+            'sidebar'
+        );
+
+        add_meta_box(
+            'ppress-plan-group-shortcode',
+            __('Pricing Section Shortcode', 'wp-user-avatar'),
+            function () use ($group_data) {
+                ?>
+                <div class="ppress-subscription-plan-payment-links">
+                    <p><?php esc_html_e("Shows this group's plans side by side on any page, each with a button to its checkout.", 'wp-user-avatar'); ?></p>
+                    <p>
+                        <input type="text" id="ppress-group-shortcode" onfocus="this.select();" readonly="readonly" value="<?= esc_attr(sprintf('[profilepress-plans group="%d"]', $group_data->get_id())) ?>" style="width: 100%;"/>
+                    </p>
+                    <p style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="button ppress-copy-btn" data-copy="#ppress-group-shortcode"><?php esc_html_e('Copy Shortcode', 'wp-user-avatar'); ?></button>
+                        <span class="ppress-copy-msg" style="color: green; display: none;"></span>
+                    </p>
+                    <div class="description ppress-shortcode-options">
+                        <p><?php esc_html_e('Options you can add to it:', 'wp-user-avatar'); ?></p>
+                        <ul style="list-style: disc; margin-left: 18px;">
+                            <li><?php printf(
+                                /* translators: 1: layout="grid", 2: layout="list", 3: name of the Plans Layout setting */
+                                    esc_html__('%1$s shows cards side by side; %2$s shows one row per plan. Without it, the shortcode uses the %3$s setting (Settings → General → Payment Pages), which is Grid unless you changed it. So if the plans come out as a list, add %1$s.', 'wp-user-avatar'),
+                                    '<code>layout="grid"</code>', '<code>layout="list"</code>', '<strong>' . esc_html__('Plans Layout', 'wp-user-avatar') . '</strong>'
+                                ); ?></li>
+                            <li><?php printf(
+                                /* translators: %s: columns="3" */
+                                    esc_html__('%s sets how many cards sit in a row, from 1 to 4. It only applies to the grid; without it, as many fit as there is room for. On phones the cards always stack.', 'wp-user-avatar'),
+                                    '<code>columns="3"</code>'
+                                ); ?></li>
+                            <li><?php printf(
+                                /* translators: %s: heading="yes" */
+                                    esc_html__('%s adds a "Choose a plan" heading and a short intro above the plans.', 'wp-user-avatar'),
+                                    '<code>heading="yes"</code>'
+                                ); ?></li>
+                        </ul>
+                        <p><?php printf(
+                            /* translators: %s: example shortcode */
+                                esc_html__('Example: %s', 'wp-user-avatar'),
+                                '<code>' . esc_html(sprintf('[profilepress-plans group="%d" layout="grid" columns="3" heading="yes"]', $group_data->get_id())) . '</code>'
+                            ); ?></p>
+                    </div>
                 </div>
                 <?php
             },
@@ -111,9 +157,9 @@ do_action('add_meta_boxes', 'ppmembershipgroup', new WP_Post(new stdClass()));
     <script type="text/javascript">
         (function ($) {
 
-            $('#ppress-copy-url-btn').on('click', function () {
-                var input = $('#ppress-group-checkout-url')[0];
-                var msg = $('#ppress-copy-msg');
+            $('.ppress-copy-btn').on('click', function () {
+                var input = $($(this).data('copy'))[0];
+                var msg = $(this).siblings('.ppress-copy-msg');
 
                 input.select();
                 input.setSelectionRange(0, 99999); // For mobile

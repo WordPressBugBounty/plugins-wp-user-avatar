@@ -1169,7 +1169,25 @@ class FieldsShortcodeCallback
 
         $attributes = $this->field_attributes($field_name, $atts);
 
-        $html = sprintf(
+        $html = '';
+
+        // a registration submit button, in a registration form or a melange form.
+        if ($this->form_type == FormRepository::REGISTRATION_TYPE) {
+            /**
+             * Fires inside a registration form, just before its submit button. Echo
+             * markup to add it there, eg. an opt-in checkbox. Fires for drag & drop
+             * and shortcode-builder registration forms alike, and for the
+             * registration part of a melange form.
+             *
+             * @param int $form_id the registration form ID, or the melange form ID.
+             * @param string $form_type 'registration', or 'melange' for a melange form.
+             */
+            ob_start();
+            do_action('ppress_registration_form_before_submit_button', $form_id, $form_type);
+            $html .= ob_get_clean();
+        }
+
+        $html .= sprintf(
             '<input data-pp-submit-label="%1$s" data-pp-processing-label="%2$s" name="%3$s" type="submit" %4$s>',
             $atts['value'],
             esc_attr($processing_label),

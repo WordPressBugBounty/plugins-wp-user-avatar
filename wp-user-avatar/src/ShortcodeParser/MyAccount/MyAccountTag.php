@@ -146,16 +146,17 @@ class MyAccountTag extends FormProcessor
                 ];
             }
 
+            $tabs = apply_filters('ppress_myaccount_tabs', $tabs);
+
+            // after the filter, so tabs added by add-ons and integrations (e.g. My Courses) can be disabled too.
             if ( ! is_admin()) {
-                $disabled_tabs = ppress_settings_by_key('myac_account_disabled_tabs', [], true);
+                $disabled_tabs = (array)ppress_settings_by_key('myac_account_disabled_tabs', [], true);
                 foreach ($tabs as $tab_id => $tab) {
                     if (in_array($tab_id, $disabled_tabs)) {
                         unset($tabs[$tab_id]);
                     }
                 }
             }
-
-            $tabs = apply_filters('ppress_myaccount_tabs', $tabs);
 
             $cache = wp_list_sort($tabs, 'priority', 'ASC', true);
         }
@@ -242,9 +243,14 @@ class MyAccountTag extends FormProcessor
             $public_display = array_map('trim', $public_display);
             $public_display = array_unique($public_display);
 
+            // This markup is later passed through do_shortcode(). Escape first, then neutralize
+            // brackets. Reversing that order would encode &#x5B; and show the entity literally.
+            $current_display_name = ppress_neutralize_shortcodes(esc_html((string) $profileuser->display_name));
+
             foreach ($public_display as $id => $item) {
+                $item = ppress_neutralize_shortcodes(esc_html((string) $item));
                 ?>
-                <option <?php selected($profileuser->display_name, $item); ?>><?php echo $item; ?></option>
+                <option <?php selected($current_display_name, $item); ?>><?php echo $item; ?></option>
                 <?php
             }
             ?>
@@ -619,6 +625,8 @@ class MyAccountTag extends FormProcessor
 
                     <div class="profilepress-myaccount-nav">
                         <?php foreach ($tabs as $key => $tab) :
+                            // a tab can stay reachable at its URL but only be listed for some users.
+                            if (isset($tab['visible']) && is_callable($tab['visible']) && ! call_user_func($tab['visible'])) continue;
                             $href = ! empty($tab['url']) ? $tab['url'] : $this->get_endpoint_url($key);
                             ?>
                             <a class="ppmyac-dashboard-item <?= $key ?><?= self::is_endpoint($key) ? ' isactive' : ''; ?>" href="<?= esc_url($href); ?>">

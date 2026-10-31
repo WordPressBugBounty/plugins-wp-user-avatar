@@ -32,6 +32,8 @@ class ExtensionManager
     const METERED_PAYWALL = 'metered_paywall';
     const CONTENT_DRIPPING = 'content_dripping';
     const SUBSCRIPTION_PAUSING = 'subscription_pausing';
+    const TEAM_MEMBERSHIPS = 'team_memberships';
+    const ADVANCED_COURSES = 'advanced_courses';
     const LEARNDASH = 'learndash';
     const TUTORLMS = 'tutorlms';
     const ACADEMYLMS = 'academylms';
@@ -83,6 +85,8 @@ class ExtensionManager
             self::METERED_PAYWALL               => 'ProfilePress\Libsodium\MeteredPaywall\Init',
             self::CONTENT_DRIPPING              => 'ProfilePress\Libsodium\ContentDripping\Init',
             self::SUBSCRIPTION_PAUSING          => 'ProfilePress\Libsodium\SubscriptionPausing\Init',
+            self::TEAM_MEMBERSHIPS              => 'ProfilePress\Libsodium\TeamMemberships\Init',
+            self::ADVANCED_COURSES              => 'ProfilePress\Libsodium\AdvancedCourses\Init',
             self::LEARNDASH                     => 'ProfilePress\Libsodium\Learndash\Init',
             self::TUTORLMS                      => 'ProfilePress\Core\Integrations\TutorLMS\Init',
             self::ACADEMYLMS                    => 'ProfilePress\Core\Integrations\AcademyLMS\Init',
@@ -232,6 +236,23 @@ class ExtensionManager
                 'setting_url' => add_query_arg(['view' => 'payments', 'section' => 'settings'], PPRESS_SETTINGS_SETTING_PAGE) . '#subscription_pausing_row',
                 'description' => esc_html__('Let customers pause their subscription for a few billing periods instead of cancelling.', 'wp-user-avatar'),
                 'icon'        => '<span class="dashicons dashicons-controls-pause"></span>'
+            ],
+            self::TEAM_MEMBERSHIPS              => [
+                'title'       => esc_html__('Team Memberships', 'wp-user-avatar'),
+                'url'         => 'https://profilepress.com/addons/team-memberships/?utm_source=liteplugin&utm_medium=extension-page&utm_campaign=learn-more',
+                'setting_url' => PPRESS_MEMBERSHIP_SUBSCRIPTION_PLANS_SETTINGS_PAGE,
+                'description' => esc_html__("Sell membership plans with seats: one person buys for their team, invites colleagues, and everyone gets the plan's access.", 'wp-user-avatar'),
+                'icon'        => '<span class="dashicons dashicons-groups"></span>'
+            ],
+            self::ADVANCED_COURSES              => [
+                'title'        => esc_html__('Advanced Courses', 'wp-user-avatar'),
+                'url'          => 'https://profilepress.com/addons/advanced-courses/?utm_source=liteplugin&utm_medium=extension-page&utm_campaign=learn-more',
+                'setting_url'  => PPRESS_LMS_COURSES_SETTINGS_PAGE,
+                'description'  => esc_html__('More for your courses: instructors who create and teach their own courses, assignments, quiz questions you grade by hand, actions when a student completes a course, and course announcements.', 'wp-user-avatar'),
+                'icon'         => '<span class="dashicons dashicons-welcome-learn-more"></span>',
+                'is_available' => function () {
+                    return \ProfilePress\Core\LMS\Init::is_enabled() ? true : esc_html__('The course builder is turned off', 'wp-user-avatar');
+                }
             ],
             self::MULTISITE                     => [
                 'title'        => esc_html__('Site Creation', 'wp-user-avatar'),

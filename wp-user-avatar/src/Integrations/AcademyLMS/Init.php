@@ -34,6 +34,10 @@ class Init
                 add_action('ppress_subscription_cancelled', [$this, 'on_subscription_cancelled']);
                 add_action('ppress_subscription_expired', [$this, 'on_subscription_cancelled']);
 
+                // members of a team plan (Team Memberships add-on) get the plan's courses as if they'd bought it.
+                add_action('ppress_team_member_access_granted', [$this, 'on_team_member_access_granted'], 10, 2);
+                add_action('ppress_team_member_access_revoked', [$this, 'on_team_member_access_revoked'], 10, 2);
+
                 add_action('ppress_after_registration', [$this, 'after_user_registration'], 10, 4);
 
                 add_filter('ppress_shortcode_builder_registration_meta', [$this, 'save_shortcode_builder_settings']);
@@ -96,22 +100,7 @@ class Init
             $order = $order_or_sub;
         }
 
-        $plan = $order->get_plan();
-
-        $courses = $plan->get_plan_extras('academylms_courses');
-
-        $user_id = $order->get_customer()->user_id;
-
-        if (is_array($courses)) {
-            $courses = array_filter($courses);
-            if ( ! empty($courses)) {
-                foreach ($courses as $course_id) {
-                    if ( ! Helper::is_enrolled($course_id, $user_id)) {
-                        Helper::do_enroll($course_id, $user_id);
-                    }
-                }
-            }
-        }
+        $this->grant_plan_courses($order->get_customer()->user_id, $order->get_plan());
     }
 
     /**
@@ -124,26 +113,67 @@ class Init
         // doing SubscriptionFactory call because we want to re-fetch from DB.
         if (SubscriptionFactory::fromId($subscription->id)->is_active()) return;
 
-        $plan = $subscription->get_plan();
+        $this->revoke_plan_courses($subscription->get_customer()->user_id, $subscription->get_plan(), $subscription->id);
+    }
 
-        $user_id = $subscription->get_customer()->user_id;
+    /**
+     * @param int $user_id
+     * @param SubscriptionEntity $subscription the team's subscription.
+     */
+    public function on_team_member_access_granted($user_id, $subscription)
+    {
+        if ($subscription instanceof SubscriptionEntity) $this->grant_plan_courses($user_id, $subscription->get_plan());
+    }
 
+    /**
+     * @param int $user_id
+     * @param SubscriptionEntity $subscription the team's subscription.
+     */
+    public function on_team_member_access_revoked($user_id, $subscription)
+    {
+        if ($subscription instanceof SubscriptionEntity) $this->revoke_plan_courses($user_id, $subscription->get_plan(), $subscription->id);
+    }
+
+    /**
+     * Enrolls the user in the plan's courses.
+     *
+     * @param int $user_id
+     * @param \ProfilePress\Core\Membership\Models\Plan\PlanEntity $plan
+     */
+    private function grant_plan_courses($user_id, $plan)
+    {
         $courses = $plan->get_plan_extras('academylms_courses');
 
-        if (is_array($courses)) {
-            $courses = array_filter($courses);
-            if ( ! empty($courses)) {
+        if ( ! $user_id || ! is_array($courses)) return;
 
-                $courses_still_granted = ppress_get_other_active_subscriptions_plan_extras($subscription, 'academylms_courses');
+        foreach (array_filter($courses) as $course_id) {
+            if ( ! Helper::is_enrolled($course_id, $user_id)) {
+                Helper::do_enroll($course_id, $user_id);
+            }
+        }
+    }
 
-                foreach ($courses as $course_id) {
-                    // skip courses the user still has access to via another active subscription.
-                    if (in_array(absint($course_id), $courses_still_granted, true)) continue;
+    /**
+     * Unenrolls the user from the plan's courses, except those another of their active subscriptions still grants.
+     *
+     * @param int $user_id
+     * @param \ProfilePress\Core\Membership\Models\Plan\PlanEntity $plan
+     * @param int $subscription_id the subscription that no longer gives access.
+     */
+    private function revoke_plan_courses($user_id, $plan, $subscription_id)
+    {
+        $courses = $plan->get_plan_extras('academylms_courses');
 
-                    if (class_exists('\AcademyProEnrollment\Helper') && method_exists('\AcademyProEnrollment\Helper', 'cancel_enroll')) {
-                        \AcademyProEnrollment\Helper::cancel_enroll($course_id, $user_id);
-                    }
-                }
+        if ( ! $user_id || ! is_array($courses)) return;
+
+        $courses_still_granted = ppress_get_user_active_plan_extras($user_id, 'academylms_courses', $subscription_id);
+
+        foreach (array_filter($courses) as $course_id) {
+            // skip courses the user still has access to via another active subscription.
+            if (in_array(absint($course_id), $courses_still_granted, true)) continue;
+
+            if (class_exists('\AcademyProEnrollment\Helper') && method_exists('\AcademyProEnrollment\Helper', 'cancel_enroll')) {
+                \AcademyProEnrollment\Helper::cancel_enroll($course_id, $user_id);
             }
         }
     }
@@ -344,7 +374,7 @@ class Init
 
                 $customer = CustomerFactory::fromUserId(get_current_user_id());
 
-                if ( ! $customer->exists() || ! $this->is_customer_plans_has_course_access($course_id)) {
+                if ( ! $customer->user_exists() || ! $this->is_customer_plans_has_course_access($course_id)) {
 
                     return $plan_ids[0];
                 }
@@ -372,7 +402,7 @@ class Init
 
         $plan_checks = array_map(function ($plan_id) use ($customer) {
 
-            if ( ! $customer->exists()) return false;
+            if ( ! $customer->user_exists()) return false;
 
             return $customer->has_active_subscription($plan_id);
 

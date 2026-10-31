@@ -1,6 +1,7 @@
 <?php
 //if uninstall not called from WordPress exit
 use ProfilePress\Core\Base;
+use ProfilePress\Core\LMS\UserMeta;
 
 if ( ! defined('WP_UNINSTALL_PLUGIN')) {
     exit();
@@ -78,7 +79,36 @@ function ppress_mo_uninstall_function()
         $drop_tables[] = Base::order_meta_db_table();
         $drop_tables[] = Base::subscriptions_db_table();
         $drop_tables[] = Base::coupons_db_table();
+        $drop_tables[] = Base::lms_enrollments_db_table();
+        $drop_tables[] = Base::lms_progress_db_table();
         $drop_tables[] = $wpdb->prefix . 'ppress_sessions';
+        // Advanced Courses add-on (ExtensionManager::ADVANCED_COURSES): assignments. Premium add-ons aren't loaded while this
+        // plugin is uninstalled, so their data is removed here.
+        $drop_tables[] = $wpdb->prefix . 'ppress_lms_assignment_submissions';
+
+        delete_option('ppress_lms_rewrite_signature');
+        delete_option('ppress_lms_default_slugs');
+        delete_option('ppress_lms_assignments_db_version');
+        // Advanced Courses add-on: written quiz answers.
+        $drop_tables[] = $wpdb->prefix . 'ppress_lms_quiz_reviews';
+        delete_option('ppress_lms_written_answers_db_version');
+        // Advanced Courses add-on: the Course Instructor role.
+        remove_role('ppress_lms_instructor');
+        // per-student course data in user meta, this site's keys only (see LMS\UserMeta): quiz attempts, video positions,
+        // certificates, renewals, student previews, and the Advanced Courses add-on's completion actions.
+        foreach (['_ppress_lms_quiz_', '_ppress_lms_video_', '_ppress_lms_certificate_', '_ppress_lms_renewed_', '_ppress_lms_completion_ran_', '_ppress_lms_enrolled_by_'] as $meta_prefix) {
+            $wpdb->query($wpdb->prepare("DELETE FROM $wpdb->usermeta WHERE meta_key LIKE %s", $wpdb->esc_like(UserMeta::key($meta_prefix)) . '%'));
+        }
+        foreach (['_ppress_lms_student_preview', '_ppress_lms_completion_log', '_ppress_lms_completion_held'] as $meta_key) {
+            delete_metadata('user', 0, UserMeta::key($meta_key), '', true);
+        }
+
+        // Team Memberships add-on (ExtensionManager::TEAM_MEMBERSHIPS). Premium add-ons aren't loaded while this plugin
+        // is uninstalled, so their data is removed here.
+        $drop_tables[] = $wpdb->prefix . 'ppress_teams';
+        $drop_tables[] = $wpdb->prefix . 'ppress_team_members';
+        delete_option('ppress_team_memberships_db_version');
+        delete_metadata('user', 0, UserMeta::key('_ppress_team_roles'), '', true);
 
         $drop_tables = apply_filters('ppress_drop_database_tables', $drop_tables);
 

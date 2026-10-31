@@ -1,0 +1,170 @@
+<?php
+
+use ProfilePress\Core\Membership\CheckoutPlanGrid;
+use ProfilePress\Core\Membership\Models\Group\GroupEntity;
+use ProfilePress\Core\Membership\Models\Plan\PlanEntity;
+
+/**
+ * Plans to choose from (CheckoutPlanGrid), as cards (grid) or as one row per plan (list): the checkout page opened
+ * without a plan, and the [profilepress-plans] shortcode.
+ *
+ * @var array $items
+ * @var string $layout
+ * @var string $checkout_url
+ * @var int $columns cards per row in the grid; 0 fits as many as there's room for.
+ * @var bool $heading whether to show "Choose a plan" and the intro.
+ */
+
+$is_list = $layout == CheckoutPlanGrid::LAYOUT_LIST;
+$columns = isset($columns) ? (int)$columns : 0;
+$heading = isset($heading) ? (bool)$heading : true;
+
+$classes = ['ppress-plan-grid'];
+if ($is_list) $classes[] = 'is-list';
+if ( ! $is_list && $columns) $classes[] = 'has-columns-' . $columns;
+
+// a GET form drops the query string of its action (plain permalinks), so it's sent as fields.
+$checkout_query = [];
+wp_parse_str((string)wp_parse_url($checkout_url, PHP_URL_QUERY), $checkout_query);
+
+$plan_button = function ($item) {
+    $plan = $item['plan'];
+
+    if ($item['current']) {
+        printf('<span class="ppress-plan-grid__button is-disabled">%s</span>', esc_html__('Your current plan', 'wp-user-avatar'));
+
+        return;
+    }
+
+    if ( ! empty($item['switch_blocked'])) {
+        printf(
+            '<span class="ppress-plan-grid__button is-disabled" title="%s">%s</span>',
+            esc_attr__('You can switch plans once your current subscription is active and paid.', 'wp-user-avatar'),
+            /* translators: %s: plan name */
+            esc_html(sprintf(__('Switch to %s', 'wp-user-avatar'), $plan->get_name()))
+        );
+
+        return;
+    }
+
+    if ( ! empty($item['switch_url'])) {
+        printf(
+            '<a class="ppress-plan-grid__button" href="%s">%s</a>',
+            esc_url($item['switch_url']),
+            /* translators: %s: plan name */
+            esc_html(sprintf(__('Switch to %s', 'wp-user-avatar'), $plan->get_name()))
+        );
+
+        return;
+    }
+
+    printf(
+        '<a class="ppress-plan-grid__button" href="%s" aria-label="%s">%s</a>',
+        esc_url($item['url']),
+        esc_attr(CheckoutPlanGrid::button_label($plan) . ': ' . $plan->get_name()),
+        esc_html(CheckoutPlanGrid::button_label($plan))
+    );
+};
+
+// the list cuts a description to one line; the full text shows on hover.
+$short_description = function (PlanEntity $plan) {
+    $text = CheckoutPlanGrid::plain_description($plan);
+
+    if ($text !== '') {
+        printf('<p class="ppress-plan-grid__desc is-short" title="%1$s">%1$s</p>', esc_attr($text));
+    }
+};
+
+$group_fields = function ($item) use ($checkout_query) {
+    foreach ($checkout_query as $name => $value) {
+        if ( ! is_array($value)) printf('<input type="hidden" name="%s" value="%s">', esc_attr($name), esc_attr($value));
+    }
+    // a member of the group is taken to the plan change checkout, with the chosen plan selected (FrontendController::change_plan_shim).
+    printf('<input type="hidden" name="group" value="%s">', esc_attr($item['group']->get_id()));
+};
+
+$group_status = function ($item) {
+    if ( ! $item['current_plan_id']) {
+        esc_html_e('Choose a plan. You can switch later.', 'wp-user-avatar');
+    } elseif ($item['can_switch']) {
+        esc_html_e('Choose the plan to switch to.', 'wp-user-avatar');
+    } else {
+        esc_html_e('You can switch plans once your current subscription is active and paid.', 'wp-user-avatar');
+    }
+};
+
+$group_button = function ($item) {
+    if ($item['current_plan_id'] && ! $item['can_switch']) {
+        printf('<span class="ppress-plan-grid__button is-disabled">%s</span>', esc_html__('Switch plan', 'wp-user-avatar'));
+
+        return;
+    }
+
+    printf(
+        '<button type="submit" class="ppress-plan-grid__button">%s</button>',
+        $item['current_plan_id'] ? esc_html__('Switch plan', 'wp-user-avatar') : esc_html__('Continue', 'wp-user-avatar')
+    );
+};
+
+$current_badge = function () {
+    printf('<span class="ppress-plan-grid__badge">%s</span>', esc_html__('Your current plan', 'wp-user-avatar'));
+};
+?>
+<div class="<?php echo esc_attr(implode(' ', $classes)); ?>">
+    <?php if ($heading) : ?>
+        <h2 class="ppress-plan-grid__title"><?php esc_html_e('Choose a plan', 'wp-user-avatar'); ?></h2>
+        <p class="ppress-plan-grid__intro"><?php echo esc_html(apply_filters('ppress_checkout_plan_grid_intro', __('Pick the plan that suits you. You can change or cancel it later from your account.', 'wp-user-avatar'))); ?></p>
+    <?php endif; ?>
+
+    <div class="ppress-plan-grid__cards">
+        <?php foreach ($items as $item) : ?>
+            <?php if ($item['type'] == 'plan') : /** @var PlanEntity $plan */ $plan = $item['plan']; $terms = CheckoutPlanGrid::terms($plan); ?>
+                <?php if ($is_list) : ?>
+                    <div class="ppress-plan-grid__card is-row<?php echo $item['current'] ? ' is-current' : ''; ?>">
+                        <div class="ppress-plan-grid__info">
+                            <h3 class="ppress-plan-grid__name"><?php echo esc_html($plan->get_name()); ?><?php if ($item['current']) $current_badge(); ?></h3>
+                            <?php $short_description($plan); ?>
+                        </div>
+                        <div class="ppress-plan-grid__pricing">
+                            <div class="ppress-plan-grid__price"><?php echo CheckoutPlanGrid::price_html($plan); ?></div>
+                            <?php if ($terms) : ?><p class="ppress-plan-grid__terms"><?php echo esc_html($terms); ?></p><?php endif; ?>
+                        </div>
+                        <?php $plan_button($item); ?>
+                    </div>
+                <?php else : ?>
+                    <div class="ppress-plan-grid__card<?php echo $item['current'] ? ' is-current' : ''; ?>">
+                        <?php if ($item['current']) $current_badge(); ?>
+                        <h3 class="ppress-plan-grid__name"><?php echo esc_html($plan->get_name()); ?></h3>
+                        <div class="ppress-plan-grid__price"><?php echo CheckoutPlanGrid::price_html($plan); ?></div>
+                        <?php if ($terms) : ?><p class="ppress-plan-grid__terms"><?php echo esc_html($terms); ?></p><?php endif; ?>
+                        <div class="ppress-plan-grid__desc"><?php echo wp_kses_post(wpautop($plan->get_description())); ?></div>
+                        <?php $plan_button($item); ?>
+                    </div>
+                <?php endif; ?>
+            <?php else : /** @var GroupEntity $group */ $group = $item['group']; ?>
+                <form class="ppress-plan-grid__card is-group" method="get" action="<?php echo esc_url($checkout_url); ?>">
+                    <?php $group_fields($item); ?>
+                    <div class="ppress-plan-grid__group-head">
+                        <h3 class="ppress-plan-grid__name"><?php echo esc_html($group->get_name()); ?></h3>
+                        <p class="ppress-plan-grid__terms"><?php $group_status($item); ?></p>
+                    </div>
+                    <div class="ppress-plan-grid__options">
+                        <?php foreach ($item['plans'] as $plan) : $terms = CheckoutPlanGrid::terms($plan); ?>
+                            <label class="ppress-plan-grid__option">
+                                <input type="radio" name="default" value="<?php echo esc_attr($plan->get_id()); ?>" <?php checked($item['selected'], (int)$plan->get_id()); ?>>
+                                <span class="ppress-plan-grid__option-name">
+                                    <?php echo esc_html($plan->get_name()); ?>
+                                    <?php if ((int)$plan->get_id() === $item['current_plan_id']) $current_badge(); ?>
+                                    <?php if ($is_list) $short_description($plan); ?>
+                                    <?php if ($terms) : ?><small><?php echo esc_html($terms); ?></small><?php endif; ?>
+                                </span>
+                                <span class="ppress-plan-grid__option-price"><?php echo CheckoutPlanGrid::price_html($plan); ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="ppress-plan-grid__group-foot"><?php $group_button($item); ?></div>
+                </form>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
+</div>

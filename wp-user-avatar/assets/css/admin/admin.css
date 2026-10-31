@@ -2897,3 +2897,5 @@ textarea.wp-editor-area {
     padding: 0;
     line-height: normal;
 }
+/* subheadings that group a settings section, e.g. Courses: General, Certificates, Instructors, Reviews */
+.ppress-settings-subheading-row td{padding:30px 10px 5px}.ppress-settings-subheading-row:first-child td{padding-top:10px}.ppress-settings-subheading{background:#f6f7f7;border-left:4px solid #2271b1;padding:10px 14px;font-size:14px;font-weight:600;color:#1d2327}.ppress-settings-subheading-row .description{margin:8px 0 0 18px}

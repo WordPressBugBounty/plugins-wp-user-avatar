@@ -282,6 +282,40 @@ class GeneralSettings extends AbstractSettingsPage
                             '<code>[profilepress-checkout]</code>', '<br>'
                         ),
                     ],
+                    \ProfilePress\Core\Membership\CheckoutPlanGrid::SETTING       => [
+                        'type'        => 'select',
+                        'label'       => esc_html__('Checkout Without a Plan', 'wp-user-avatar'),
+                        'options'     => [
+                            \ProfilePress\Core\Membership\CheckoutPlanGrid::SHOW_ALL      => esc_html__('Show all active plans', 'wp-user-avatar'),
+                            \ProfilePress\Core\Membership\CheckoutPlanGrid::SHOW_SELECTED => esc_html__('Show only the plans selected below', 'wp-user-avatar'),
+                            \ProfilePress\Core\Membership\CheckoutPlanGrid::SHOW_MESSAGE  => esc_html__('Show the "Your cart is empty" message', 'wp-user-avatar'),
+                        ],
+                        'value'       => \ProfilePress\Core\Membership\CheckoutPlanGrid::SHOW_ALL,
+                        'description' => esc_html__('What visitors see when they open the checkout page without choosing a plan first. Plans in a plan group share one card.', 'wp-user-avatar'),
+                    ],
+                    \ProfilePress\Core\Membership\CheckoutPlanGrid::SETTING_LAYOUT => [
+                        'type'        => 'select',
+                        'label'       => esc_html__('Plans Layout', 'wp-user-avatar'),
+                        'options'     => [
+                            \ProfilePress\Core\Membership\CheckoutPlanGrid::LAYOUT_GRID => esc_html__('Grid', 'wp-user-avatar'),
+                            \ProfilePress\Core\Membership\CheckoutPlanGrid::LAYOUT_LIST => esc_html__('List', 'wp-user-avatar'),
+                        ],
+                        'value'       => \ProfilePress\Core\Membership\CheckoutPlanGrid::LAYOUT_GRID,
+                        'description' => esc_html__('How the plans are laid out: Grid (cards side by side) or List (one row per plan, easier to compare when there are many).', 'wp-user-avatar'),
+                    ],
+                    \ProfilePress\Core\Membership\CheckoutPlanGrid::SETTING_PLANS => [
+                        'type'        => 'select2',
+                        'label'       => esc_html__('Plans to Show', 'wp-user-avatar'),
+                        'options'     => (function () {
+                            $bucket = [];
+                            foreach (\ProfilePress\Core\Membership\Repositories\PlanRepository::init()->retrieveAll(0, 1, 'true') as $plan) {
+                                $bucket[$plan->get_id()] = $plan->get_name();
+                            }
+
+                            return $bucket;
+                        })(),
+                        'description' => esc_html__('Used when Checkout Without a Plan is set to show only the selected plans.', 'wp-user-avatar'),
+                    ],
                     'payment_success_page_id' => [
                         'type'        => 'custom_field_block',
                         'label'       => esc_html__('Order Success Page', 'wp-user-avatar'),

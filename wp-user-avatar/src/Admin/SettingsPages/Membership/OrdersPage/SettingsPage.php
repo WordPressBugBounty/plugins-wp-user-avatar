@@ -402,8 +402,7 @@ class SettingsPage extends AbstractSettingsPage
                 'payment_method' => $order_data['payment_method'],
                 'transaction_id' => $order_data['transaction_id'],
                 'date_created'   => $date_created
-            ],
-            $order_data['send_receipt'] == 'true'
+            ]
         );
 
         if (is_wp_error($response)) {
@@ -542,12 +541,6 @@ class SettingsPage extends AbstractSettingsPage
                         'type'        => 'text',
                         'class'       => 'ppress_datepicker',
                         'description' => esc_html__("Enter the purchase date, or leave blank for today's date.", 'wp-user-avatar')
-                    ],
-                    'send_receipt'   => [
-                        'label'          => __('Send Receipt', 'wp-user-avatar'),
-                        'checkbox_label' => __('Check to send the order receipt to the customer.', 'wp-user-avatar'),
-                        'type'           => 'checkbox',
-                        'default_value'  => 'true'
                     ]
                 ]
             ]);

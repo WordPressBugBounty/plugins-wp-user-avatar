@@ -1,20 +1,22 @@
-=== Paid Membership Plugin, Ecommerce, User Registration Form, Login Form, User Profile & Restrict Content – ProfilePress ===
+=== ProfilePress - Paid Membership, Online Courses (LMS), Ecommerce, User Registration & Login Form, User Profile & Restrict Content ===
 Contributors: properfraction, collizo4sky
 Donate link: https://profilepress.com/pricing/
-Tags: membership, ecommerce, user registration, user profile, memberships
-Requires at least: 6.0
-Requires PHP: 7.4
+Tags: membership, lms, ecommerce, user registration, course
+Requires at least: 6.9
+Requires PHP: 8.0
 Tested up to: 7.1
-Stable tag: 4.17.7
+Stable tag: 4.18.0
 License: GPLv2 or later
 
-Setup paid membership, accept payment, sell subscription & digital product, paywall, create login & registration form, user profile & member directory
+Paid membership & LMS plugin. Sell courses, subscriptions & digital products, paywall content, and add login & registration forms and user profiles.
 
 == Description ==
 
-= Modern WordPress Membership Plugin for Ecommerce, Digital Downloads, User Profile, Registration & Login Form =
+= Modern WordPress Membership & LMS Plugin for Online Courses, Ecommerce, Digital Downloads, User Profile, Registration & Login Form =
 
 [ProfilePress](https://profilepress.com/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) is a powerful ecommerce and paid membership plugin for accepting one-time and recurring payments, selling subscriptions and digital products or digital downloads (downloadable files) via Bank Transfer, Stripe, PayPal, RazorPay, Mollie, Paddle & Paystack, paywall & restrict content and control user access.
+
+ProfilePress is also a complete LMS (learning management system). Build online courses with video, text and quiz lessons, then give them away or sell them through your membership plans, with no separate LMS plugin to install or connect.
 
 ProfilePress is the best Stripe (Credit Card), PayPal, RazorPay, Paddle, Paystack & Mollie payment forms and WooCommerce membership plugin for to quickly accept payments, sell memberships, and provide your users the ultimate member experience.
 
@@ -25,6 +27,27 @@ Our Drag-and-Drop form builder makes building forms easy. It is the perfect solu
 [Website](https://profilepress.com/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) | [Addons](https://profilepress.com/addons/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) | [Documentation](https://profilepress.com/docs/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) | [Support](https://profilepress.com/support/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
 
 https://www.youtube.com/watch?v=OXkWVm53Xzo&rel=0
+
+### Online Courses (LMS)
+
+Create and sell online courses right inside ProfilePress. Courses are included in the free plugin. [Get started with ProfilePress Courses](https://profilepress.com/article/lms-getting-started/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion).
+
+* **Course Builder** – Organize courses into sections and lessons with drag and drop. Add video, text and quiz lessons, mark lessons as free previews, and bulk-add lessons from a list of titles. [Learn more](https://profilepress.com/article/create-course/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Sell Courses With Your Plans** – A course lists the membership plans that unlock it. One plan can unlock one course, a bundle of courses or your whole library. Sell courses with one-time or recurring payments, free trials and coupons, or give them away free. [Learn more](https://profilepress.com/article/sell-courses/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Course Bundles** – Sell several courses together for one price, and show buyers how much they save. [Learn more](https://profilepress.com/article/course-bundles/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Distraction-Free Lessons** – Students learn in a focused lesson view with the course outline, progress bar and a dark mode. They pick up where they stopped, including in YouTube, Vimeo and self-hosted videos. [Learn more](https://profilepress.com/article/course-lessons/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Quizzes** – Test students with single and multiple choice, true/false, fill in the blank, matching and ordering questions. Set a pass mark and allow or limit retakes. [Learn more](https://profilepress.com/article/course-quizzes/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Certificates** – Award a certificate when a student completes a course. Students can download it as a PDF and share a verification link. [Learn more](https://profilepress.com/article/course-certificates/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Drip, Prerequisites & Start Dates** – Release lessons a number of days after enrollment, require other courses to be completed first, or start a course on a set date for cohorts. [Learn more](https://profilepress.com/article/course-access-rules/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Course Reviews & Lesson Q&A** – Let students rate courses and ask questions on lessons. [Learn more](https://profilepress.com/article/course-reviews-qa/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Course Catalog & My Courses** – A searchable course catalog with category and level filters, and a My Courses tab in My Account with each student's progress. [Learn more](https://profilepress.com/article/course-pages-shortcodes-blocks/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Course Emails & Reports** – Email students when they enroll, when a drip lesson unlocks, when they complete a course and when they've gone quiet, and see enrollments, completion rates, progress and quiz scores per course and per student. Learn more about [course emails](https://profilepress.com/article/course-emails/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) and [course reports](https://profilepress.com/article/course-reports/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion).
+* **Protected Lesson Downloads** – Attach files to lessons that only students who can open the lesson can download. [Learn more](https://profilepress.com/article/course-lessons/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Blocks, Elementor Widgets & Shortcodes** – Show the course catalog, My Courses, enroll buttons, progress and course outlines anywhere on your site. [Learn more](https://profilepress.com/article/course-pages-shortcodes-blocks/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Content Protection for Students** – Open bonus pages, posts and downloads only to students enrolled in a course, or only to those who completed it. [Learn more](https://profilepress.com/article/courses-content-protection/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+* **Time Savers** – Duplicate courses, export and import them between sites, and preview a course as a student. [Learn more](https://profilepress.com/article/duplicate-export-import-courses/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
+
+Already use another LMS? ProfilePress also integrates with Tutor LMS, Academy LMS, LearnDash, LifterLMS, Sensei LMS and MasterStudy LMS (see below).
 
 ### Excellent Membership Features
 
@@ -46,7 +69,8 @@ Because we use the Stripe payment element, our integration gives your users the 
 
 Create checkout page, member login form, user registration form, password reset and edit profile forms with our drag-and-drop builder.
 
-* **Conversion Optimized Checkout Form** – Let users make payments to you and subscribe to your membership plans.
+* **Conversion Optimized Checkout Form** – Let users make payments to you and subscribe to your membership plans. When the checkout page is opened without a plan, it shows your plans to choose from, as cards or a list.
+* **Pricing Sections** – Show your plans or a plan group side by side on any page with the `[profilepress-plans]` shortcode. Members see their current plan and can switch to another plan in the group.
 * **User Registration Forms** – Let users signup via a custom registration form.
 * **Login & Password Reset Forms** – Allow users to log in and reset their passwords via custom frontent forms.
 * **User Dashboard** – My Account page and edit profile forms for users to manage their profile details, account settings, change password, view recent login activities and delete their account account.
@@ -108,6 +132,8 @@ The [Academy LMS integration](https://profilepress.com/addons/academy-lms/?utm_s
 
 Extend the capabilities of ProfilePress with our powerful addons and remove the additional 2% Stripe processing fee.
 
+* [Advanced Courses](https://profilepress.com/addons/advanced-courses/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Add instructors, assignments, written-answer quiz questions, course completion actions and course announcements to your online courses.
+* [Team Memberships](https://profilepress.com/addons/team-memberships/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Sell plans with seats, so a company or group can buy access for its whole team and manage its members.
 * [Fixed Subscription Expiration](https://profilepress.com/addons/fixed-subscription-expiration/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Allows subscriptions of non-recurring plans to end at a specific date or after a specified duration of time.
 * [PayPal Checkout](https://profilepress.com/addons/paypal/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Visa, Mastercard, Venmo, Discover, iDEAL, American Express, Bancontact, BLIK, giropay, MyBank, and Przelewy24 payments via PayPal.
 * [RazorPay Checkout](https://profilepress.com/addons/razorpay/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Credit/Debit cards, Netbanking, UPI, Wallets, and more from Indian customers via RazorPay.
@@ -146,19 +172,6 @@ Extend the capabilities of ProfilePress with our powerful addons and remove the 
 * [Akismet](https://profilepress.com/addons/akismet/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Block spam and bot user registrations with Akismet and keep your membership site safe and secured.
 * [Polylang](https://profilepress.com/addons/polylang/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Build multilingual login, registration, password reset, and edit profile forms.
 
-ProfilePress is the Ecommerce platform and WooCommerce memberships plugin of your dreams. It delivers a complete experience with everything needed for selling digital products online.
-
-If you're looking to build a business out of your membership site by creating paid memberships, there's no better way than to use ProfilePress membership plugin which provide the ultimate member experience and will help you start and profit from your WordPress membership sites.
-
-= What's Next =
-
-If you like this plugin, then consider checking out our other products:
-
-* <a href="https://mailoptin.io/">MailOptin</a> - Create popups and optin forms for capturing email newsletter subscribers. Integrates with Mailchimp, ConvertKit, Infusionsoft, ActiveCampaign, Campaign Monitor, Constant Contact & more.
-* <a href="https://fusewp.com/">FuseWP</a> - Connect wordPress to marketing platforms and sync users to your email list.
-* <a href="https://crawlwp.com/">CrawlWP SEO</a> - WordPress SEO plugin that improves website visibility on search results with instant indexing and SEO insights to boost rankings.
-* <a href="https://feedbackwp.com/">FeedbackWP</a> - Add star rating to WordPress posts and collect user feedbacks.
-
 == Installation ==
 
 Installing ProfilePress is just like any other WordPress plugin.
@@ -183,31 +196,54 @@ Yes. Stripe, PayPal, RazorPay, Paystack, Paddle, and Mollie Checkout are optimiz
 = Does ProfilePress require WooCommerce? =
 No. ProfilePress is a standalone ecommerce, payments & membership plugin and does not require other payment or ecommerce plugins, such as WooCommerce or Easy Digital Downloads to work.
 
+= Can I create and sell online courses with ProfilePress? =
+Yes. ProfilePress includes a course builder (LMS) in the free plugin. Build courses with video, text and quiz lessons, award certificates, drip lessons and track student progress, then sell courses through your membership plans or give them away free.
+
+= Do I need a separate LMS plugin? =
+No. ProfilePress handles your courses, membership plans, checkout and content protection in one plugin. If you already use Tutor LMS, Academy LMS, LearnDash, LifterLMS, Sensei LMS or MasterStudy LMS, you can keep it and sell its courses through ProfilePress plans instead.
+
 = Which file types can I sell? =
 Any file type can be sold using ProfilePress ecommerce and membership plugin, including .PDF, .DOC, .MP3, .MOV, .EPUB, .PSD, .MP4, .JPG, or any other extension which exists. On the product creation form, there is a file upload field which will accept any file type. Whatever file is uploaded to that field is the file customers will receive instantly when they complete a purchase.
 
 == Screenshots ==
 
-1. Detailed and actionable reports
-2. Order History
-3. Admin subscription detail
+1. Course sales page with curriculum, reviews and enroll card
+2. Course builder
+3. Content Protection
 4. Checkout Page
-5. My Account - Subscriptions
-6. Frontend User Profile
-7. Member Directory
-8. User Registration Form
-9. Custom Login Form
-10. Drag and Drop Form builder
-11. Content Protection
+5. Order History
+6. Distraction-free lesson view with course outline and progress
+7. Course catalog with search and filters
+8. Detailed and actionable reports
+9. My Account - Subscriptions
+10. Frontend User Profile
+11. Member Directory
+12. Drag and Drop Form builder
+13. User Registration Form
+14. Custom Login Form
 
 == Changelog ==
+
+= 4.18.0 =
+* New: Online courses (LMS). Build courses with video, text and quiz lessons, certificates, drip, prerequisites, reviews, lesson Q&A, course emails and reports, and sell them through membership plans.
+* New: Course catalog and My Courses blocks, Elementor widgets and shortcodes.
+* New: Course bundles.
+* Premium: Added [Advanced Courses addon](https://profilepress.com/addons/advanced-courses/?ref=changelog).
+* Premium: Added [Team Memberships addon](https://profilepress.com/addons/team-memberships/?ref=changelog).
+* New: The checkout page shows your plans to choose from when it's opened without a plan.
+* New: `[profilepress-plans]` shortcode to show plans or a plan group as a pricing section on any page.
+* Added ppress_registration_form_before_submit_button action hook.
+* Security fix: Prevent shortcode execution in the My Account display-name dropdown.
+* Security fix: Neutralize brackets in admin billing fields to prevent shortcode injection.
+* Fixed proration crediting the first payment instead of the plan price.
+* Removed setting to enable receipt sending on manual order so order completed action can trigger.
 
 = 4.17.7 =
 * Premium: Added [Content Dripping addon](https://profilepress.com/addons/content-dripping/?ref=changelog).
 * Premium: Added [Subscription Pausing addon](https://profilepress.com/addons/subscription-pausing/?ref=changelog).
 * Added rate-limit to login, registration and password reset forms for improved security.
 * Added real server-side registration form validation of required fields.
-* Added validation to no-login redirect URL after registration for ajax forms.]
+* Added validation to no-login redirect URL after registration for ajax forms.
 * Fixed bug with other plugin interfering with ajax login.
 * Improved: Keep generated utility pages and admins off the public site.
 * Improved: Save registration passwords as typed so they match at login.

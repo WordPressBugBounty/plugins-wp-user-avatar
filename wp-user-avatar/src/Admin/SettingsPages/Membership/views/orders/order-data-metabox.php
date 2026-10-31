@@ -153,11 +153,11 @@ echo '</p>';
 
                     $method_name = str_replace('ppress_', '', $field_id);
 
-                    $detail = strip_shortcodes(esc_attr($order_data->$method_name));
+                    $detail = ppress_neutralize_shortcodes(esc_attr($order_data->$method_name));
 
                     echo '<p class="ppress-metabox-form-field">';
                     printf('<label for="%s">%s</label>', $field_id, $field['label']);
-                    echo do_shortcode(sprintf('[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s" billing_country="%3$s"]', $field_id, $detail, $order_data->billing_country), true);
+                    echo do_shortcode(sprintf('[edit-profile-cpf id="%1$s" key="%1$s" value="%2$s" billing_country="%3$s"]', $field_id, $detail, ppress_neutralize_shortcodes(esc_attr($order_data->billing_country))), true);
                     echo '</p>';
                 }
                 ?>

@@ -801,3 +801,340 @@
 .ppress-checkout__form.ppressui768 .ppress-main-checkout-form__block .ppress-main-checkout-form__block__item {
     width: 100%;
 }
+/* plans to choose from (CheckoutPlanGrid): the checkout page opened without a plan, and [profilepress-plans] */
+.ppress-plan-grid {
+    flex: 1 1 100%;
+    width: 100%;
+}
+
+.ppress-plan-grid,
+.ppress-plan-grid * {
+    box-sizing: border-box;
+}
+
+.ppress-plan-grid .ppress-plan-grid__title {
+    margin: 0 0 4px;
+    font-size: 26px;
+    line-height: 1.25;
+}
+
+.ppress-plan-grid .ppress-plan-grid__intro {
+    margin: 0 0 24px;
+    color: #6b7280;
+}
+
+.ppress-plan-grid .ppress-plan-grid__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 16px;
+}
+
+.ppress-plan-grid.has-columns-1 .ppress-plan-grid__cards {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.ppress-plan-grid.has-columns-2 .ppress-plan-grid__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ppress-plan-grid.has-columns-3 .ppress-plan-grid__cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ppress-plan-grid.has-columns-4 .ppress-plan-grid__cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ppress-plan-grid .ppress-plan-grid__card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 20px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.ppress-plan-grid .ppress-plan-grid__card.is-current {
+    border-color: #047857;
+}
+
+.ppress-plan-grid .ppress-plan-grid__name {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.3;
+}
+
+.ppress-plan-grid .ppress-plan-grid__price {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.ppress-plan-grid .ppress-plan-grid__period {
+    font-size: 14px;
+    font-weight: 400;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+.ppress-plan-grid .ppress-plan-grid__terms {
+    margin: 0;
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.ppress-plan-grid .ppress-plan-grid__desc {
+    flex: 1;
+    font-size: 14px;
+}
+
+.ppress-plan-grid .ppress-plan-grid__desc > :last-child {
+    margin-bottom: 0;
+}
+
+.ppress-plan-grid .ppress-plan-grid__badge {
+    align-self: flex-start;
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.ppress-plan-grid .ppress-plan-grid__options {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ppress-plan-grid .ppress-plan-grid__option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.ppress-plan-grid .ppress-plan-grid__option:has(input:checked) {
+    border-color: var(--ppress-btn-color, #2563eb);
+    box-shadow: 0 0 0 1px var(--ppress-btn-color, #2563eb);
+}
+
+.ppress-plan-grid .ppress-plan-grid__option input {
+    margin: 4px 0 0;
+}
+
+.ppress-plan-grid .ppress-plan-grid__option-name {
+    flex: 1;
+    font-weight: 600;
+}
+
+.ppress-plan-grid .ppress-plan-grid__option-name small {
+    display: block;
+    font-weight: 400;
+    color: #6b7280;
+}
+
+.ppress-plan-grid .ppress-plan-grid__option-name .ppress-plan-grid__badge {
+    display: table;
+    margin: 4px 0 0;
+    white-space: nowrap;
+}
+
+.ppress-plan-grid .ppress-plan-grid__option-price {
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.ppress-plan-grid .ppress-plan-grid__option-price .ppress-plan-grid__period {
+    display: block;
+    font-size: 12px;
+}
+
+.ppress-plan-grid .ppress-plan-grid__button {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--ppress-btn-color, #2563eb);
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ppress-plan-grid .ppress-plan-grid__button:hover,
+.ppress-plan-grid .ppress-plan-grid__button:focus {
+    color: #fff;
+    filter: brightness(.92);
+}
+
+.ppress-plan-grid .ppress-plan-grid__button.is-disabled {
+    background: transparent;
+    border: 1px solid #e5e7eb;
+    color: #6b7280;
+    cursor: default;
+    filter: none;
+}
+
+.ppress-plan-grid .ppress-plan-grid__group-head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* list layout (setting "Plans Layout"): one row per plan */
+.ppress-plan-grid.is-list .ppress-plan-grid__cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ppress-plan-grid .ppress-plan-grid__card.is-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px 170px;
+    gap: 20px;
+    align-items: center;
+    padding: 16px 20px;
+}
+
+.ppress-plan-grid .ppress-plan-grid__info {
+    min-width: 0;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__name {
+    font-size: 16px;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__name .ppress-plan-grid__badge {
+    margin-left: 8px;
+    vertical-align: 2px;
+}
+
+.ppress-plan-grid .ppress-plan-grid__desc.is-short {
+    flex: none;
+    margin: 2px 0 0;
+    overflow: hidden;
+    color: #6b7280;
+    font-size: 14px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__price {
+    font-size: 22px;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__terms {
+    margin-top: 2px;
+    font-size: 12px;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__card.is-group {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__group-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__options {
+    gap: 0;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option {
+    align-items: center;
+    padding: 12px 20px;
+    border: 0;
+    border-bottom: 1px solid #e5e7eb;
+    border-radius: 0;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option:last-child {
+    border-bottom: 0;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option:has(input:checked) {
+    background: #eff6ff;
+    box-shadow: none;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option input {
+    margin: 0;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option-name {
+    min-width: 0;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option-name .ppress-plan-grid__badge {
+    display: inline-block;
+    margin: 0 0 0 8px;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option-price {
+    font-size: 18px;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__option-price .ppress-plan-grid__period {
+    display: inline;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__group-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+.ppress-plan-grid.is-list .ppress-plan-grid__group-foot .ppress-plan-grid__button {
+    width: 170px;
+}
+
+@media (max-width: 640px) {
+    .ppress-plan-grid[class*="has-columns-"] .ppress-plan-grid__cards {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ppress-plan-grid .ppress-plan-grid__card.is-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 12px;
+        padding: 14px 16px;
+    }
+
+    .ppress-plan-grid .ppress-plan-grid__card.is-row .ppress-plan-grid__info {
+        grid-column: 1 / -1;
+    }
+
+    .ppress-plan-grid .ppress-plan-grid__card.is-row .ppress-plan-grid__button {
+        padding: 9px 14px;
+    }
+
+    .ppress-plan-grid.is-list .ppress-plan-grid__group-foot .ppress-plan-grid__button {
+        width: 100%;
+    }
+}

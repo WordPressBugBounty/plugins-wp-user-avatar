@@ -266,7 +266,9 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
             if ($upgradedToSubObj->exists() && !$upgradedToSubObj->is_pending()) return false;
         }
 
-        if ( ! $this->get_plan()->get_group_id()) {
+        // plan changes normally move between the plans of a group. Add-ons that change a subscription within its own
+        // plan (e.g. Team Memberships changing the seat count) allow plans without a group.
+        if ( ! $this->get_plan()->get_group_id() && ! apply_filters('ppress_subscription_can_change_plan_without_group', false, $this)) {
             return false;
         }
 
@@ -288,14 +290,15 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
             return false;
         }
 
-        if ($this->get_plan_id() === $target_plan_id) {
-            return false;
-        }
-
         $target_plan = ppress_get_plan($target_plan_id);
 
         if ( ! $target_plan->is_active()) {
             return false;
+        }
+
+        // a new subscription to the same plan, e.g. Team Memberships changing the seat count.
+        if ($this->get_plan_id() === $target_plan_id) {
+            return (bool)apply_filters('ppress_subscription_can_switch_to_same_plan', false, $this);
         }
 
         $source_group_id = $this->get_plan()->get_group_id();

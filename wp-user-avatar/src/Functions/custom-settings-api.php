@@ -553,6 +553,20 @@ class Custom_Settings_Page_Api
         return "<tr id=\"$tr_id\"><td colspan=\"5\" style='margin:0;padding:0;'>" . $data . $description . '</td></tr>';
     }
 
+    /**
+     * A heading that splits a settings section into groups, with an optional description under it.
+     */
+    public function _subheading($db_options, $key, $args)
+    {
+        $label       = $args['label'] ?? '';
+        $description = ! empty($args['description']) ? '<p class="description">' . $args['description'] . '</p>' : '';
+
+        return sprintf(
+            '<tr id="%s_row" class="ppress-settings-subheading-row"><td colspan="5"><div class="ppress-settings-subheading">%s</div>%s</td></tr>',
+            esc_attr($key), esc_html($label), $description
+        );
+    }
+
     public function _color($db_options, $key, $args) {
         $args['class'] = 'ppress-color-picker';
         return $this->_text($db_options, $key, $args);

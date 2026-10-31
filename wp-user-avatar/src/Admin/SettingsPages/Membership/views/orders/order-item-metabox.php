@@ -31,6 +31,7 @@ if (empty($billing_country)) {
             <tr class="ppress-submetabox-item-row">
                 <td class="ppress-submetabox-item-column-course">
                     <a target="_blank" href="<?= $plan->get_edit_plan_url() ?>"><?php echo $plan->name ?></a>
+                    <?php do_action('ppress_order_item_details', $order_data); ?>
                 </td>
                 <td class="ppress-submetabox-item-column-price"></td>
                 <td class="ppress-submetabox-item-column-total"><?= $plan_price ?></td>

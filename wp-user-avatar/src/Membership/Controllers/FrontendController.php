@@ -39,8 +39,13 @@ class FrontendController extends BaseController
                     $customer = CustomerFactory::fromUserId(get_current_user_id());
 
                     foreach ($plan_group->get_plan_ids() as $plan_id) {
-                        if ($sub = $customer->has_active_subscription($plan_id, true)) {
-                            wp_safe_redirect(ppress_plan_checkout_url($sub->get_id(), true));
+                        // only the customer's own subscription: one an add-on lists for them (e.g. a team seat) isn't theirs to change.
+                        if (($sub = $customer->has_active_subscription($plan_id, true)) && $customer->exists() && $sub->get_customer_id() === (int)$customer->id) {
+                            $url = ppress_plan_checkout_url($sub->get_id(), true);
+                            // keep the plan they chose (a group's ?default= or a plan link), to switch to it.
+                            $chosen = ! empty($_GET['group']) ? absint($_GET['default'] ?? 0) : absint($_GET['plan'] ?? 0);
+                            if ($chosen) $url = add_query_arg('default', $chosen, $url);
+                            wp_safe_redirect($url);
                             exit;
                         }
                     }
@@ -57,6 +62,10 @@ class FrontendController extends BaseController
                     $sub->can_change_plan()
                 ) {
                     $_GET['plan'] = $sub->get_plan_id();
+                    // e.g. "Switch plan" on the checkout plan grid opens the change with the chosen plan selected.
+                    if (isset($_GET['default']) && $sub->can_switch_to_plan(intval($_GET['default']))) {
+                        $_GET['plan'] = intval($_GET['default']);
+                    }
                 }
             }
 

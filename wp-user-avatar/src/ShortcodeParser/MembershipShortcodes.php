@@ -2,6 +2,7 @@
 
 namespace ProfilePress\Core\ShortcodeParser;
 
+use ProfilePress\Core\Membership\CheckoutPlanGrid;
 use ProfilePress\Core\Classes\AdminNotices;
 use ProfilePress\Core\Membership\Controllers\CheckoutSessionData;
 use ProfilePress\Core\Membership\Models\Coupon\CouponFactory;
@@ -18,6 +19,7 @@ class MembershipShortcodes
     {
         add_shortcode('profilepress-checkout', [$this, 'checkout_page_wrapper']);
         add_shortcode('profilepress-receipt', [$this, 'success_page']);
+        add_shortcode('profilepress-plans', [CheckoutPlanGrid::class, 'shortcode']);
 
         add_filter('the_content', [$this, 'filter_success_page_content'], 99999);
 
@@ -92,18 +94,15 @@ class MembershipShortcodes
     {
         if (
             ( ! isset($_GET['plan']) || ! is_numeric($_GET['plan'])) &&
-            ( ! isset($_GET['group']) || ! is_numeric($_GET['group']))
+            ( ! isset($_GET['group']) || ! is_numeric($_GET['group'])) &&
+            // a plan change that isn't allowed explains why below, rather than listing plans.
+            empty($_GET['change_plan'])
         ) {
 
             do_action('ppress_membership_checkout_empty_cart');
 
-            echo '<p>';
-            printf(
-                __('Your cart is currently empty. Click <a href="%s">here</a> to get started.', 'wp-user-avatar'),
-                /** @todo add setting to set url to redirect to when cart is empty */
-                apply_filters('ppress_membership_checkout_empty_cart_url', home_url())
-            );
-            echo '</p>';
+            // the plans to choose from, or the "cart is empty" message (setting "Checkout Without a Plan").
+            CheckoutPlanGrid::render();
 
             return;
         }
@@ -164,7 +163,7 @@ class MembershipShortcodes
             is_user_logged_in() &&
             ! $isGroupCheckout &&
             ! $isChangePlanCheckout &&
-            CustomerFactory::fromUserId(get_current_user_id())->has_active_subscription($planObj->id)) {
+            ppress_is_plan_repurchase_blocked($planObj, get_current_user_id())) {
             echo '<p>';
             printf(
                 esc_html__('You have an active subscription to this plan. Please go to %syour account%s to manage your subscription.', 'wp-user-avatar'),
