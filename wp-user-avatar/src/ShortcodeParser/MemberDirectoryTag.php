@@ -176,12 +176,13 @@ class MemberDirectoryTag
         ], $atts);
 
         $entered_search_term = ppress_var($this->search_filter_query_params(), 'search-' . $this->directory_id, '');
+        $entered_search_term = is_scalar($entered_search_term) ? (string)$entered_search_term : '';
         ob_start();
         ?>
         <div class="ppress-members-search-wrap">
             <form action="<?= ppress_get_current_url_query_string() ?>" method="get">
                 <label>
-                    <input name="search-<?= $this->directory_id ?>" type="search" class="ppressmd-search-line" placeholder="<?php echo esc_attr($atts['placeholder']) ?>" value="<?php echo esc_attr($entered_search_term) ?>">
+                    <input name="search-<?= $this->directory_id ?>" type="search" class="ppressmd-search-line" placeholder="<?php echo esc_attr($atts['placeholder']) ?>" value="<?php echo esc_attr(ppress_neutralize_shortcodes($entered_search_term)) ?>">
                 </label>
                 <input type="submit" class="ppress-members-submit-button" value="<?php echo esc_attr($atts['button_label']) ?>">
                 <input type="hidden" name="ppmd-search" value="<?php echo esc_attr($this->directory_id) ?>">

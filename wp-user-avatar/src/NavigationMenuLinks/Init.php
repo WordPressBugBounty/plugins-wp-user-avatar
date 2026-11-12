@@ -17,6 +17,7 @@ class Init
         add_action('plugins_loaded', function () {
             Backend::get_instance();
             Frontend::get_instance();
+            NavigationBlock::get_instance();
         });
     }
 }

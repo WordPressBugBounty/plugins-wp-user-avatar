@@ -66,6 +66,8 @@ class Base
         add_option('ppress_install_date', current_time('mysql'));
         add_option('ppress_plugin_activated', 'true');
         add_option('ppress_new_v4_install', 'true');
+        // courses ship with fresh installs, so the "new in ProfilePress" courses notice is only for existing sites.
+        add_option('ppress_skip_courses_intro_notice', 'true');
 
         flush_rewrite_rules();
     }

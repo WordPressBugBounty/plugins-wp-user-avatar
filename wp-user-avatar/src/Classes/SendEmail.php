@@ -80,7 +80,12 @@ class SendEmail
         $message = $this->message;
 
         if ($this->email_content_type() == 'text/html') {
-            $message        = htmlspecialchars_decode(stripslashes($message));
+            // a template saved entity-encoded (no real tags, e.g. "&lt;p&gt;Hi") is decoded. A message that's HTML
+            // already is left as it is, so values escaped into it (e.g. profile fields) stay escaped.
+            if (false === strpos($message, '<') && preg_match('#&lt;/?[a-z!]#i', $message)) {
+                $message = htmlspecialchars_decode(stripslashes($message));
+            }
+
             $email_template = ppress_get_setting('email_template_type', 'default', true);
 
             if ($email_template == 'default') {
@@ -123,6 +128,9 @@ class SendEmail
         if (empty($this->to) || empty($this->message) || empty($this->subject)) {
             return false;
         }
+
+        // subjects are plain text: placeholders filled in for HTML bodies may have left entities, e.g. &amp;.
+        $this->subject = wp_specialchars_decode((string)$this->subject, ENT_QUOTES);
 
         $this->message = $this->templatified_email();
 

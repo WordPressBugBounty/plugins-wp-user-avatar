@@ -41,7 +41,11 @@ if ( ! is_user_logged_in()) : ?>
             $redirect_to = ppress_get_current_url_query_string();
             echo '<div class="ppress-main-checkout-form__social_login_wrap">';
             foreach ($social_login_buttons as $social_login_button) {
-                echo do_shortcode(sprintf('[pp-social-login type="%s" redirect="%s"]', $social_login_button, $redirect_to), true) . '&nbsp;';
+                $shortcode = ppress_social_login_shortcode($social_login_button, $redirect_to);
+                if ($shortcode === '') {
+                    continue;
+                }
+                echo do_shortcode($shortcode, true) . '&nbsp;';
             }
             echo '</div>';
         }

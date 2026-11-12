@@ -532,7 +532,8 @@ class Custom_Settings_Page_Api
         $value    = ! empty($value) ? $value : null;
 
         ?>
-        <input type="text" placeholder="<?=$placeholder; ?>" id="<?=$id; ?>" name="<?=$name; ?>" class="<?=$class; ?>" value="<?=$value; ?>" <?=$data_key; ?>/>
+        <?php // saved values were escaped on save, which esc_attr() doesn't escape again; defaults weren't. ?>
+        <input type="text" placeholder="<?=esc_attr($placeholder); ?>" id="<?=$id; ?>" name="<?=$name; ?>" class="<?=$class; ?>" value="<?=esc_attr((string)$value); ?>" <?=$data_key; ?>/>
         <?php
         do_action('wp_cspa_field_before_text_field', $id);
     }
@@ -679,7 +680,7 @@ class Custom_Settings_Page_Api
             <th scope="row"><label for="<?=$key; ?>"><?=$label; ?></label></th>
             <td>
                 <?php do_action('wp_cspa_before_number_field', $db_options, $option_name, $key, $args); ?>
-                <input type="number" id="<?=$key; ?>" name="<?=$option_name, '[', $key, ']'; ?>" class="regular-text" value="<?=$value; ?>" placeholder="<?=$placeholder?>"/>
+                <input type="number" id="<?=$key; ?>" name="<?=$option_name, '[', $key, ']'; ?>" class="regular-text" value="<?=esc_attr((string)$value); ?>" placeholder="<?=esc_attr($placeholder)?>"/>
                 <?php do_action('wp_cspa_after_number_field', $db_options, $option_name, $key, $args); ?>
 
                 <p class="description"><?=$description; ?></p>
@@ -714,7 +715,7 @@ class Custom_Settings_Page_Api
             <td>
                 <?php do_action('wp_cspa_before_password_field', $db_options, $option_name, $key, $args); ?>
                 <input type="password" id="<?=$key; ?>" name="<?=$option_name, '[', $key, ']'; ?>"
-                       class="regular-text" value="<?=$value; ?>" <?=$disabled; ?>/>
+                       class="regular-text" value="<?=esc_attr((string)$value); ?>" <?=$disabled; ?>/>
                 <?php do_action('wp_cspa_after_password_field', $db_options, $option_name, $key, $args); ?>
 
                 <p class="description"><?=$description; ?></p>
@@ -750,7 +751,7 @@ class Custom_Settings_Page_Api
             <td>
                 <?php do_action('wp_cspa_before_hidden_field', $db_options, $option_name, $key, $args); ?>
                 <input type="hidden" id="<?=$key; ?>" name="<?=$option_name, '[', $key, ']'; ?>"
-                       class="regular-text" value="<?=$value; ?>"/>
+                       class="regular-text" value="<?=esc_attr((string)$value); ?>"/>
                 <?php do_action('wp_cspa_after_hidden_field', $db_options, $option_name, $key, $args); ?>
                 <p class="description"><?=$description; ?></p>
             </td>
@@ -1067,7 +1068,7 @@ class Custom_Settings_Page_Api
             <td>
                 <?php do_action('wp_cspa_before_checkbox_field', $db_options, $option_name, $key, $args); ?>
                 <input type="hidden" name="<?=$option_name, '[', $key, ']'; ?>" value="false">
-                <input type="checkbox" id="<?=$key; ?>" name="<?=$option_name, '[', $key, ']'; ?>" value="<?=$value; ?>" <?php checked($default_value, $value); ?> />
+                <input type="checkbox" id="<?=$key; ?>" name="<?=$option_name, '[', $key, ']'; ?>" value="<?=esc_attr((string)$value); ?>" <?php checked($default_value, $value); ?> />
                 <strong><label for="<?=$key; ?>"><?=$checkbox_label; ?></label></strong>
                 <?php do_action('wp_cspa_after_checkbox_field', $db_options, $option_name, $key, $args); ?>
 

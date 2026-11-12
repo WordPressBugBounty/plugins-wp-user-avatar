@@ -50,14 +50,25 @@ class FrontendProfileTag
             }
         } else {
 
-            $username_or_nicename = apply_filters('ppress_frontend_user_profile_username', rawurldecode($who));
+            /**
+             * Short-circuit resolving the user from the profile URL slug. Return a WP_User to use it.
+             *
+             * @param \WP_User|null $user
+             * @param string $slug
+             */
+            $user = apply_filters('ppress_frontend_profile_user_from_slug', null, rawurldecode($who));
 
-            // attempt to check if the slug is a nice-name and then retrieve the username of the user.
-            $check = ppress_is_slug_nice_name($username_or_nicename);
+            if ( ! $user instanceof \WP_User) {
 
-            if (is_string($check)) $username_or_nicename = $check;
+                $username_or_nicename = apply_filters('ppress_frontend_user_profile_username', rawurldecode($who));
 
-            $user = get_user_by('login', $username_or_nicename);
+                // attempt to check if the slug is a nice-name and then retrieve the username of the user.
+                $check = ppress_is_slug_nice_name($username_or_nicename);
+
+                if (is_string($check)) $username_or_nicename = $check;
+
+                $user = get_user_by('login', $username_or_nicename);
+            }
 
             if ( ! $user) {
                 nocache_headers();

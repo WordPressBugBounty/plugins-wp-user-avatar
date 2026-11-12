@@ -23,8 +23,12 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
 
         $subscription = $subscription[0];
 
-        if ($event_data['cancel_at_period_end'] === true) {
-            // This is a subscription that has been cancelled but not deleted until period end
+        // cancelled in Stripe (dashboard or customer portal) to end at the period end. It stays cancelled here until then,
+        // which keeps access until it expires, as after cancelling in My Account. Stripe sends more updates while it
+        // waits; cancelling only once means those don't repeat the cancellation email, note and hooks.
+        $scheduled_cancellation = true === $event_data['cancel_at_period_end'];
+
+        if ($scheduled_cancellation && ! $subscription->is_cancelled()) {
             $subscription->add_note(
                 sprintf(
                     esc_html__('Subscription is scheduled for cancellation on %s', 'wp-user-avatar'),
@@ -32,7 +36,6 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
                 )
             );
 
-            // cancelling early so subscription can be set back to active down below if this isn't an immediate cancellation
             $subscription->cancel();
         }
 
@@ -43,7 +46,8 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
             case 'active':
                 if ( ! $subscription->is_active()) {
                     $subscription->activate_subscription($subscription_profile_id);
-                } else {
+                } elseif ( ! $scheduled_cancellation) {
+                    // e.g. the cancellation was undone in Stripe.
                     $subscription->status = SubscriptionStatus::ACTIVE;
                 }
                 // ensures expiration date is in sync with Stripe
@@ -52,7 +56,7 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
             case 'trialing':
                 if ( ! $subscription->is_active()) {
                     $subscription->enable_subscription_trial($subscription_profile_id);
-                } else {
+                } elseif ( ! $scheduled_cancellation) {
                     $subscription->status = SubscriptionStatus::TRIALLING;
                 }
                 // ensures expiration date is in sync with Stripe
@@ -69,6 +73,17 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
                 }
                 break;
             case 'past_due':
+                // At a renewal or the end of a trial, Stripe starts the new period and reports the subscription as
+                // active before it charges the card, so the 'active' case above has already moved the expiration date
+                // to the end of the new, unpaid period. When the charge fails, move it back to the start of that period
+                // (the end of the last paid or trial period) so access ends after the usual grace period instead of
+                // lasting a full unpaid period. If a retry succeeds, the 'active' update moves it forward again.
+                if ( ! empty($event_data['current_period_start']) &&
+                     apply_filters('ppress_stripe_past_due_end_access_at_period_start', true, $subscription, $event_data)
+                ) {
+                    $subscription->expiration_date = CarbonImmutable::createFromTimestampUTC($event_data['current_period_start'])->toDateTimeString();
+                }
+
                 $subscription->add_note(
                     esc_html__('Stripe payment failed (payment is past due)', 'wp-user-avatar')
                 );

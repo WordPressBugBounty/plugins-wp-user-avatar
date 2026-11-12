@@ -21,6 +21,7 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
             'specific_users' => $this->get_meta('ppress_md_specific_users'),
             'exclude_users'  => $this->get_meta('ppress_md_exclude_users'),
             'sort_default'   => $this->get_meta('ppress_md_sort_default'),
+            'sort_fields'    => $this->get_meta('ppress_md_enable_custom_sort') == 'true' ? (array)$this->get_meta('ppress_md_sort_method_fields') : [],
             'search_fields'  => $this->get_meta('ppress_md_search_fields'),
             'filter_fields'  => $this->get_enabled_filter_fields()
         ]);
@@ -364,6 +365,16 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
                 $query_params = json_decode(base64_decode($_GET['filter' . $this->form_id]), true);
             }
 
+            if ( ! is_array($query_params)) {
+                $query_params = [];
+            }
+
+            $search_query_key = 'search-' . $this->form_id;
+            if (array_key_exists($search_query_key, $query_params)) {
+                $search_term = $query_params[$search_query_key];
+                $query_params[$search_query_key] = is_scalar($search_term) ? (string)$search_term : '';
+            }
+
             $cache[$this->form_id] = $query_params;
         }
 
@@ -394,7 +405,7 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
 
         $custom_sort_enabled = $this->get_meta('ppress_md_enable_custom_sort') == 'true';
 
-        $default_sort_field = ppress_var($_GET, $sortby_query_key, $this->get_meta('ppress_md_sort_default'), true);
+        $default_sort_field = $this->get_sort_method();
 
         $custom_sort_fields = array_filter($this->get_meta('ppress_md_sort_method_fields'), function ($item) use ($default_sort_field) {
             return ! empty($item) && $item != $default_sort_field;
@@ -581,12 +592,13 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
         $search_string_placeholder = apply_filters('ppressmd_member_directory_search_placeholder', esc_html__('Search', 'wp-user-avatar'));
 
         $entered_search_term = ppress_var($this->search_filter_query_params(), 'search-' . $this->form_id, '');
+        $entered_search_term = is_scalar($entered_search_term) ? (string)$entered_search_term : '';
 
         ?>
         <div class="ppressmd-member-directory-header-row ppressmd-member-directory-search-row">
             <div class="ppressmd-member-directory-search-line">
                 <label>
-                    <input name="search-<?= $this->form_id ?>" type="search" class="ppressmd-search-line" placeholder="<?= $search_string_placeholder ?>" value="<?= esc_attr($entered_search_term) ?>">
+                    <input name="search-<?= $this->form_id ?>" type="search" class="ppressmd-search-line" placeholder="<?= $search_string_placeholder ?>" value="<?= esc_attr(ppress_neutralize_shortcodes($entered_search_term)) ?>">
                 </label> <input type="submit" class="ppressmd-do-search ppressmd-button" value="<?= $search_string ?>">
             </div>
         </div>

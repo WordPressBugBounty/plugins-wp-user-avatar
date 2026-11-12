@@ -137,8 +137,11 @@ class PasswordResetTag extends FormProcessor
             $handler_structure = self::get_default_handler_form();
         }
 
-        $handler_structure .= '<input type="hidden" name="reset_key" value="' . esc_attr($_REQUEST['key']) . '">';
-        $handler_structure .= '<input type="hidden" name="reset_login" value="' . esc_attr($_REQUEST['login']) . '">';
+        $reset_key   = isset($_REQUEST['key']) && is_scalar($_REQUEST['key']) ? (string)$_REQUEST['key'] : '';
+        $reset_login = isset($_REQUEST['login']) && is_scalar($_REQUEST['login']) ? (string)$_REQUEST['login'] : '';
+
+        $handler_structure .= '<input type="hidden" name="reset_key" value="' . esc_attr(ppress_neutralize_shortcodes($reset_key)) . '">';
+        $handler_structure .= '<input type="hidden" name="reset_login" value="' . esc_attr(ppress_neutralize_shortcodes($reset_login)) . '">';
 
         return $handler_structure;
     }

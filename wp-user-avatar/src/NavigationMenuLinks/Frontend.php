@@ -24,7 +24,7 @@ class Frontend
      */
     public function loginout_title($title)
     {
-        $titles = explode('|', $title);
+        $titles = array_map('trim', explode('|', $title));
         if ( ! is_user_logged_in()) {
             return esc_html(isset($titles[0]) ? $titles[0] : $title);
         } else {

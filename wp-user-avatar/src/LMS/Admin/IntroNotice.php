@@ -29,6 +29,9 @@ class IntroNotice
     {
         if ( ! current_user_can('manage_options')) return false;
 
+        // fresh installs already have courses from day one; the announcement is for sites that upgraded.
+        if ('true' === get_option('ppress_skip_courses_intro_notice')) return false;
+
         if (class_exists(PAnD::class) && ! PAnD::is_admin_notice_active(self::DISMISS_KEY)) return false;
 
         $screen = function_exists('get_current_screen') ? get_current_screen() : null;

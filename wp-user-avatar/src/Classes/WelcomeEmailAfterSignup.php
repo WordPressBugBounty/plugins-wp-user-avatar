@@ -45,10 +45,7 @@ class WelcomeEmailAfterSignup
             ppress_login_url()
         ]);
 
-        return ppress_custom_profile_field_search_replace(
-            str_replace($search, $replace, $content),
-            $this->wp_user
-        );
+        return ppress_replace_placeholders($content, $search, $replace, $this->wp_user);
     }
 
     public function send_welcome_mail()

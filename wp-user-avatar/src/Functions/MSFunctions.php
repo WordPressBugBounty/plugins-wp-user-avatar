@@ -997,3 +997,60 @@ function ppress_is_redirect_to_referrer_after_checkout()
 {
     return apply_filters('ppress_checkout_redirect_to_referrer_after_payment', false);
 }
+/**
+ * Who or what is changing an order's or subscription's status, for its notes. Empty when it can't be told, e.g. a
+ * visitor's request that isn't from a payment gateway.
+ *
+ * @param string $payment_method_id the order's or subscription's payment method.
+ *
+ * @return string
+ */
+function ppress_status_change_actor($payment_method_id = '')
+{
+    if (is_user_logged_in()) {
+        $actor = wp_get_current_user()->user_login;
+    } elseif (doing_action('ppress_daily_recurring_job')) {
+        $actor = esc_html__('the daily subscription check', 'wp-user-avatar');
+    } elseif (wp_doing_cron()) {
+        $actor = esc_html__('a scheduled task', 'wp-user-avatar');
+    } elseif (defined('WP_CLI') && WP_CLI) {
+        $actor = 'WP-CLI';
+    } else {
+        // a gateway's webhook or payment confirmation. Store payments (free and manual orders) have no gateway.
+        $gateway = ! empty($payment_method_id) ? PaymentMethods::get_instance()->get_by_id($payment_method_id) : false;
+
+        $actor = $gateway instanceof AbstractPaymentMethod && $payment_method_id !== StoreGateway::get_instance()->get_id() ?
+            $gateway->get_method_title() : '';
+    }
+
+    return (string)apply_filters('ppress_status_change_actor', $actor, $payment_method_id);
+}
+
+/**
+ * The note added when an order's or subscription's status changes.
+ *
+ * @param string $type 'order' or 'subscription'.
+ * @param string $old_label the old status' label.
+ * @param string $new_label the new status' label.
+ * @param string $actor see ppress_status_change_actor().
+ *
+ * @return string
+ */
+function ppress_status_change_note($type, $old_label, $new_label, $actor)
+{
+    $is_order = 'order' === $type;
+
+    if ('' === (string)$old_label) {
+        return '' !== $actor ?
+            /* translators: 1: status, 2: user name, payment gateway or "a scheduled task" */
+            sprintf($is_order ? __('Order status set to %1$s by %2$s.', 'wp-user-avatar') : __('Subscription status set to %1$s by %2$s.', 'wp-user-avatar'), $new_label, $actor) :
+            /* translators: %s: status */
+            sprintf($is_order ? __('Order status set to %s.', 'wp-user-avatar') : __('Subscription status set to %s.', 'wp-user-avatar'), $new_label);
+    }
+
+    return '' !== $actor ?
+        /* translators: 1: old status, 2: new status, 3: user name, payment gateway or "a scheduled task" */
+        sprintf($is_order ? __('Order status changed from %1$s to %2$s by %3$s.', 'wp-user-avatar') : __('Subscription status changed from %1$s to %2$s by %3$s.', 'wp-user-avatar'), $old_label, $new_label, $actor) :
+        /* translators: 1: old status, 2: new status */
+        sprintf($is_order ? __('Order status changed from %1$s to %2$s.', 'wp-user-avatar') : __('Subscription status changed from %1$s to %2$s.', 'wp-user-avatar'), $old_label, $new_label);
+}

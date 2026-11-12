@@ -5,7 +5,7 @@ Tags: membership, lms, ecommerce, user registration, course
 Requires at least: 6.9
 Requires PHP: 8.0
 Tested up to: 7.1
-Stable tag: 4.18.0
+Stable tag: 4.18.1
 License: GPLv2 or later
 
 Paid membership & LMS plugin. Sell courses, subscriptions & digital products, paywall content, and add login & registration forms and user profiles.
@@ -224,6 +224,25 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 
 == Changelog ==
 
+= 4.18.1 =
+* Added filters to customize the frontend profile URL slug.
+* Improvement: Made ProfilePress menu links work in block themes' Navigation block.
+* Improvement: Show who changed an order's or subscription's status in its note.
+* Improvement: Keep orders linked to their subscription after saving.
+* Improvement: Escape order and subscription notes in the admin.
+* Improvement: Relink orders saved without their subscription.
+* Improvement: Email placeholders: fill in once, never fill in secrets, escape profile fields.
+* Improvement: Cancel a subscription once when its cancellation is scheduled in Stripe.
+* Fixed bug with member directory search including excluded users.
+* Fixed: Stop failed Stripe charges from giving a free billing period.
+* Fixed bug where earlier subscription notes were not kept when adding a new one.
+* Fixed bug where plan changes turned one subscription into several.
+* Fixed bug where melange signups took a registration form's user role.
+* Fixed bug where member directory sort and email search leaked user data.
+* Fixed bug where profile bio revived entity-encoded markup into live HTML.
+* Neutralize checkout redirect and password-reset fields before shortcode parsing.
+* Neutralize member directory search terms before shortcode parsing.
+
 = 4.18.0 =
 * New: Online courses (LMS). Build courses with video, text and quiz lessons, certificates, drip, prerequisites, reviews, lesson Q&A, course emails and reports, and sell them through membership plans.
 * New: Course catalog and My Courses blocks, Elementor widgets and shortcodes.
@@ -256,30 +275,5 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 * Paywall: name the required plans with Join and Log in links.
 * Improved: Land members in My Account after signup, checkout and login.
 * Improved: Surface disabled user registration before checkout fails.
-
-= 4.17.6 =
-* Fixed security issue where with shortcode execution via comment content on user profile.
-* Fixed: remove 10-per-day limit on renewal and expiration emails.
-* Added Free Trial Ending Reminder email.
-* Added Login notification email.
-* Added Login Activity tab to My Account page showing recent logins.
-* Fixed XSS in contextual country state field in checkout.
-* Fixed: Reflected XSS in member directory filters.
-* Fixed: User meta enumeration via member directory filters.
-* Fixed: Member directory role filter could list users outside the directory's configured roles.
-* Fixed: Registration and login form ID could be tampered with to bypass invite codes, CAPTCHA and form-assigned user roles.
-* Fixed: Brute-force protection plugins not recording failed logins made via ProfilePress login forms.
-* Fixed: Unauthenticated file upload via non-file custom fields; files from failed registrations are now deleted.
-* Fixed: CSRF in edit profile avatar and cover photo removal.
-* Fixed: Deactivated membership plans could be purchased at checkout.
-* Fixed: Checkout tax could be bypassed by skipping or altering the order review.
-* Fixed: Retention-only coupons could be applied to new purchases.
-* Fixed: Content protection bypass via REST API and search for "Pages with Template", "Home or Front Page" and "Blog or Posts Page" rules.
-* Fixed: Comments on protected content are now hidden from users without access.
-* Fixed: REST API search bypass of protected content exclusion.
-* Fixed: CSV formula injection in membership exports; exports no longer written to the uploads folder.
-* Fixed: Missing capability checks on admin notice dismissal, login redirect settings and content protection AJAX.
-* Fixed: Email content saved by users without the unfiltered_html capability is now sanitized.
-* Fixed: AcademyLMS fatal error for paid courses not mapped to a plan.
 
 See the [changelog file](https://plugins.svn.wordpress.org/wp-user-avatar/trunk/changelog.txt) for full change log information.

@@ -10,12 +10,27 @@ use ProfilePress\Core\Membership\Models\Order\OrderType;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionBillingFrequency;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionEntity;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionFactory;
+use ProfilePress\Core\Membership\Models\Subscription\SubscriptionStatus;
 use ProfilePress\Core\Membership\Repositories\SubscriptionRepository;
 use ProfilePress\Core\ShortcodeParser\MyAccount\MyAccountTag;
 use ProfilePressVendor\Carbon\CarbonImmutable;
 
 class SubscriptionService
 {
+    /**
+     * Plan change claims this request holds, keyed by subscription ID, so it doesn't wait on its own claim.
+     *
+     * @var string[]
+     */
+    protected $held_plan_change_locks = [];
+
+    /**
+     * Duplicate plan change subscriptions to cancel at the end of the request, keyed by subscription ID.
+     *
+     * @var bool[]
+     */
+    protected $pending_conflict_cancellations = [];
+
     public function __construct()
     {
         add_action('ppress_order_completed', [$this, 'process_plan_change_completion']);
@@ -213,28 +228,282 @@ class SubscriptionService
             return;
         }
 
-        $old_sub = SubscriptionFactory::fromId($old_sub_id);
+        // a request that is completing another switch from the same source (e.g. two gateway webhooks at once)
+        // must finish first, or both would see the source as not yet switched.
+        $lock = $this->wait_for_plan_change_lock($old_sub_id);
 
-        if ( ! $old_sub->exists()) {
+        try {
+
+            if ($subscription->get_meta('_plan_change_processed') === 'true') {
+                return;
+            }
+
+            $old_sub = SubscriptionFactory::fromId($old_sub_id);
+
+            if ( ! $old_sub->exists()) {
+                return;
+            }
+
+            $switched_to_sub_id = absint($old_sub->get_meta('_upgraded_to_sub_id'));
+
+            if ($switched_to_sub_id > 0 && $switched_to_sub_id !== (int)$subscription->get_id()) {
+
+                $switched_to_sub = SubscriptionFactory::fromId($switched_to_sub_id);
+
+                if ($switched_to_sub->exists() && ! $switched_to_sub->is_pending()) {
+                    $this->handle_plan_change_conflict($subscription, $old_sub, $switched_to_sub);
+
+                    return;
+                }
+            }
+
+            $subscription->update_meta('_plan_change_processed', 'true');
+
+            // Do not send subscription cancelled or expired emails on plan changes
+            remove_action('ppress_subscription_cancelled', [SubscriptionCancelledNotification::init(), 'dispatch_email'], 10);
+            remove_action('ppress_subscription_expired', [SubscriptionExpiredNotification::init(), 'dispatch_email']);
+
+            $old_sub->cancel(true);
+            $old_sub->expire();
+
+            add_action('ppress_subscription_cancelled', [SubscriptionCancelledNotification::init(), 'dispatch_email'], 10, 2);
+            add_action('ppress_subscription_expired', [SubscriptionExpiredNotification::init(), 'dispatch_email']);
+
+            // Ensure customer has the new plan role even if old plan had the same role
+            $subscription->add_plan_role_to_customer();
+
+            $old_sub->update_meta('_upgraded_to_sub_id', $subscription->get_id());
+
+        } finally {
+            if (false !== $lock) {
+                $this->release_plan_change_lock($old_sub_id, $lock);
+            }
+        }
+    }
+
+    /**
+     * A plan change was paid for after its source subscription had already been switched to another plan.
+     *
+     * Each plan change checkout charges only the difference from the source, so a customer could start two (one
+     * after the other, with both payment pages left open), pay both, and end up with two subscriptions for the price
+     * of one. The checkout can't refuse the second one up front without breaking retries after an abandoned payment,
+     * so it's caught here: the duplicate subscription is not left active, and the order and subscription are noted
+     * for the admin to review and refund.
+     *
+     * Runs on every completion hook for the subscription, since gateways complete the order and activate the
+     * subscription in either order. The cancellation waits until the end of the request: these hooks get the
+     * caller's own subscription object, which it keeps using (and saving) afterwards, e.g.
+     * activate_subscription() then calls maybe_complete_subscription(). Changing the status mid-way wouldn't stick.
+     *
+     * @param SubscriptionEntity $subscription the duplicate.
+     * @param SubscriptionEntity $old_sub the source.
+     * @param SubscriptionEntity $switched_to_sub what the source was already switched to.
+     *
+     * @return void
+     */
+    protected function handle_plan_change_conflict($subscription, $old_sub, $switched_to_sub)
+    {
+        $subscription = SubscriptionFactory::fromId($subscription->get_id());
+
+        if (empty($subscription->get_meta('_plan_change_conflict'))) {
+
+            $subscription->update_meta('_plan_change_conflict', $switched_to_sub->get_id());
+
+            $note = sprintf(
+                /* translators: 1: source subscription ID, 2: subscription it was switched to */
+                esc_html__('Plan change not applied: subscription #%1$d had already been changed to subscription #%2$d. This subscription was cancelled. Review the payment and refund it if needed.', 'wp-user-avatar'),
+                $old_sub->get_id(),
+                $switched_to_sub->get_id()
+            );
+
+            $subscription->add_note($note);
+
+            $parent_order_id = absint($subscription->get_parent_order_id());
+
+            if ($parent_order_id > 0) {
+                OrderService::init()->add_order_note($parent_order_id, $note);
+            }
+
+            ppress_log_error(sprintf(
+                'Plan change conflict: subscription #%d was switched from #%d, which had already been switched to #%d.',
+                $subscription->get_id(),
+                $old_sub->get_id(),
+                $switched_to_sub->get_id()
+            ));
+
+            /**
+             * Fires when a paid plan change completes after its source subscription was already switched.
+             *
+             * @param SubscriptionEntity $subscription the duplicate subscription, which gets cancelled.
+             * @param SubscriptionEntity $old_sub the source subscription.
+             * @param SubscriptionEntity $switched_to_sub the subscription the source was already switched to.
+             */
+            do_action('ppress_plan_change_conflict', $subscription, $old_sub, $switched_to_sub);
+        }
+
+        $subscription_id    = (int)$subscription->get_id();
+        $switched_to_sub_id = (int)$switched_to_sub->get_id();
+
+        if (isset($this->pending_conflict_cancellations[$subscription_id])) return;
+
+        $this->pending_conflict_cancellations[$subscription_id] = true;
+
+        add_action('shutdown', function () use ($subscription_id, $switched_to_sub_id) {
+            $this->cancel_conflicting_plan_change($subscription_id, $switched_to_sub_id);
+        });
+    }
+
+    /**
+     * Cancel the duplicate subscription found by handle_plan_change_conflict(), with its current state re-read.
+     *
+     * @param int $subscription_id
+     * @param int $switched_to_sub_id
+     *
+     * @return void
+     */
+    public function cancel_conflicting_plan_change($subscription_id, $switched_to_sub_id)
+    {
+        unset($this->pending_conflict_cancellations[$subscription_id]);
+
+        $subscription = SubscriptionFactory::fromId($subscription_id);
+
+        if ( ! $subscription->exists()) return;
+
+        // the order completed but the subscription isn't activated yet. Its activation hook runs this again.
+        if ($subscription->is_pending()) return;
+
+        // already done on an earlier request.
+        if ($subscription->get_status() === SubscriptionStatus::EXPIRED || ($subscription->is_lifetime() && $subscription->is_cancelled())) {
             return;
         }
 
-        $subscription->update_meta('_plan_change_processed', 'true');
-
-        // Do not send subscription cancelled or expired emails on plan changes
-        remove_action('ppress_subscription_cancelled', [SubscriptionCancelledNotification::init(), 'dispatch_email'], 10);
+        // the customer gets the cancellation email, not a second one for the expiry.
         remove_action('ppress_subscription_expired', [SubscriptionExpiredNotification::init(), 'dispatch_email']);
 
-        $old_sub->cancel(true);
-        $old_sub->expire();
+        $subscription->cancel(true);
+        // cancel() keeps access until the end of the billing period, and expire() is a no-op for lifetime
+        // subscriptions, whose role cancel() already removed.
+        $subscription->expire();
 
-        add_action('ppress_subscription_cancelled', [SubscriptionCancelledNotification::init(), 'dispatch_email'], 10, 2);
         add_action('ppress_subscription_expired', [SubscriptionExpiredNotification::init(), 'dispatch_email']);
 
-        // Ensure customer has the new plan role even if old plan had the same role
-        $subscription->add_plan_role_to_customer();
+        // both plans can share a user role, which removing this subscription's role took away.
+        $switched_to_sub = SubscriptionFactory::fromId($switched_to_sub_id);
 
-        $old_sub->update_meta('_upgraded_to_sub_id', $subscription->get_id());
+        if ($switched_to_sub->exists() && $switched_to_sub->is_active()) {
+            $switched_to_sub->add_plan_role_to_customer();
+        }
+    }
+
+    /**
+     * Claim a subscription for a plan change, so concurrent checkouts can't each switch away from it.
+     *
+     * Checkout checks can_switch_to_plan() and only cancels the source subscription (and writes
+     * _upgraded_to_sub_id) once the new order completes. Without a claim, concurrent requests all pass the check
+     * and each create an active subscription from the one source.
+     *
+     * The claim is a row in the options table, whose option_name is unique, so the INSERT IGNORE only succeeds for
+     * one request. A claim left behind by a request that died is taken over once it expires.
+     *
+     * @param int $subscription_id
+     *
+     * @return string|bool the claim token to pass to release_plan_change_lock(), true if this request already holds
+     *                     it, or false if another request holds it.
+     */
+    public function acquire_plan_change_lock($subscription_id)
+    {
+        global $wpdb;
+
+        $subscription_id = absint($subscription_id);
+
+        // already held by this request, e.g. checkout completing a free plan change. The outer holder releases it.
+        if (isset($this->held_plan_change_locks[$subscription_id])) return true;
+
+        $option_name = '_ppress_plan_change_lock_' . absint($subscription_id);
+        $now         = time();
+        $value       = sprintf('%d|%s', $now + (int)apply_filters('ppress_plan_change_lock_ttl', 120), wp_generate_password(20, false));
+
+        $inserted = $wpdb->query(
+            $wpdb->prepare(
+                "INSERT IGNORE INTO $wpdb->options (option_name, option_value, autoload) VALUES (%s, %s, 'off')",
+                $option_name,
+                $value
+            )
+        );
+
+        if ( ! $inserted) {
+            // take over an expired claim. The WHERE makes it a compare-and-swap, so only one request wins.
+            $inserted = $wpdb->query(
+                $wpdb->prepare(
+                    "UPDATE $wpdb->options SET option_value = %s WHERE option_name = %s AND SUBSTRING_INDEX(option_value, '|', 1) + 0 < %d",
+                    $value,
+                    $option_name,
+                    $now
+                )
+            );
+        }
+
+        if ( ! $inserted) return false;
+
+        $this->held_plan_change_locks[$subscription_id] = $value;
+
+        // release it even if the request ends early, e.g. a gateway sending its own response and exiting.
+        register_shutdown_function([$this, 'release_plan_change_lock'], $subscription_id, $value);
+
+        return $value;
+    }
+
+    /**
+     * @param int $subscription_id
+     * @param string $token returned by acquire_plan_change_lock(). Only the claim holder can release it.
+     *
+     * @return void
+     */
+    public function release_plan_change_lock($subscription_id, $token)
+    {
+        global $wpdb;
+
+        // true means the claim was already held by an outer caller in this request, which releases it.
+        if ( ! is_string($token) || '' === $token) return;
+
+        $subscription_id = absint($subscription_id);
+
+        if (isset($this->held_plan_change_locks[$subscription_id]) && $this->held_plan_change_locks[$subscription_id] === $token) {
+            unset($this->held_plan_change_locks[$subscription_id]);
+        }
+
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM $wpdb->options WHERE option_name = %s AND option_value = %s",
+                '_ppress_plan_change_lock_' . absint($subscription_id),
+                $token
+            )
+        );
+    }
+
+    /**
+     * Wait briefly for the plan change claim. Used where the work can't be refused, like gateway webhooks.
+     *
+     * @param int $subscription_id
+     *
+     * @return string|bool the claim, or false if it couldn't be had in time (the caller carries on without it).
+     */
+    protected function wait_for_plan_change_lock($subscription_id)
+    {
+        $deadline = microtime(true) + (int)apply_filters('ppress_plan_change_lock_wait', 10);
+
+        do {
+            $lock = $this->acquire_plan_change_lock($subscription_id);
+
+            if (false !== $lock) return $lock;
+
+            usleep(250000);
+
+        } while (microtime(true) < $deadline);
+
+        ppress_log_error(sprintf('Timed out waiting for the plan change lock on subscription #%d.', $subscription_id));
+
+        return false;
     }
 
     public function frontend_view_sub_url($subscription_id)

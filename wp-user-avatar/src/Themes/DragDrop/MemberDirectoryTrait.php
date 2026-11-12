@@ -37,10 +37,44 @@ trait MemberDirectoryTrait
                 $query_params = json_decode(base64_decode($_GET['filter' . $this->_form_id]), true);
             }
 
+            if ( ! is_array($query_params)) {
+                $query_params = [];
+            }
+
+            $search_query_key = self::search_query_key();
+            if (array_key_exists($search_query_key, $query_params)) {
+                $search_term = $query_params[$search_query_key];
+                $query_params[$search_query_key] = is_scalar($search_term) ? (string)$search_term : '';
+            }
+
             $cache[$this->_form_id] = $query_params;
         }
 
         return $cache[$this->_form_id];
+    }
+
+    /**
+     * Sort method requested via ?sortby{form_id}, restricted to the built-in methods and the sort fields
+     * the admin configured, so arbitrary user meta keys can't be used to probe the users table.
+     *
+     * @return string
+     */
+    protected function get_sort_method(): string
+    {
+        $default_sort_method = $this->args['sort_default'] ?? 'newest';
+
+        if ( ! is_string($default_sort_method) || $default_sort_method === '') $default_sort_method = 'newest';
+
+        $requested = $_GET['sortby' . $this->_form_id] ?? '';
+
+        if ( ! is_string($requested) || $requested === '') return $default_sort_method;
+
+        $allowed = array_merge(
+            ['newest', 'oldest', 'username', 'first-name', 'last-name', $default_sort_method],
+            array_filter((array)($this->args['sort_fields'] ?? []), 'is_string')
+        );
+
+        return in_array($requested, $allowed, true) ? $requested : $default_sort_method;
     }
 
     protected function wp_user_query()
@@ -60,8 +94,6 @@ trait MemberDirectoryTrait
             $include_user_ids = $this->args['specific_users'] ?? '';
 
             $exclude_user_ids = $this->args['exclude_users'] ?? '';
-
-            $default_sort_method = $this->args['sort_default'] ?? 'newest';
 
             if (empty($include_user_ids)) {
                 $include_user_ids = [];
@@ -105,7 +137,7 @@ trait MemberDirectoryTrait
 
             }, ['user_login']);
 
-            $sort_method = ppress_var($_GET, 'sortby' . $this->_form_id, $default_sort_method, true);
+            $sort_method = $this->get_sort_method();
 
             $query_params = $this->search_filter_query_params();
 
@@ -279,7 +311,7 @@ trait MemberDirectoryTrait
              * Modifies the query so we can tactically include searching of $search_columns in wp_users table
              * @see https://wordpress.stackexchange.com/a/248674/59917
              */
-            add_filter('get_meta_sql', function ($sql) use ($search_term, $search_columns, $filter_meta_fields) {
+            add_filter('get_meta_sql', function ($sql) use ($search_term, $search_columns, $filter_meta_fields, $roles) {
 
                 global $wpdb;
 
@@ -298,7 +330,14 @@ trait MemberDirectoryTrait
 
                         if ( ! empty($search_term)) {
                             $OR_placeholders[] = '%s';
-                            $queries[]         = $wpdb->prepare("{$wpdb->users}.$search_column LIKE %s", '%' . $wpdb->esc_like($search_term) . '%');
+
+                            if ('user_email' == $search_column) {
+                                // email isn't displayed in the directory, so only match it exactly. A substring match would
+                                // let visitors rebuild members' email addresses one character at a time.
+                                $queries[] = $wpdb->prepare("{$wpdb->users}.user_email = %s", $search_term);
+                            } else {
+                                $queries[] = $wpdb->prepare("{$wpdb->users}.$search_column LIKE %s", '%' . $wpdb->esc_like($search_term) . '%');
+                            }
                         }
                     }
                 }
@@ -364,6 +403,35 @@ trait MemberDirectoryTrait
                     " AND ((" . implode(' OR ', $OR_placeholders) . " ) %s )",
                     $queries
                 );
+
+                // Member director search with user role restriction: Fix for users outside the directory roles (e.g. expired members whose role was changed) showing up in search results.
+                // WP turns role__in into a capabilities meta clause that is part of $sql['where'], which we OR-ed with the
+                // wp_users column search above. So a user whose username, display name or URL matches the search term is
+                // returned regardless of their role. We re-apply the role restriction here as a separate AND condition,
+                // outside the OR group, so every result must have one of the directory roles.
+                // Results become: ( search matches ) AND ( has a directory role ).
+
+                // Member director search with user role restriction: drop empty values so an empty role setting doesn't produce a condition that matches nobody.
+                $roles = array_filter((array)$roles);
+
+                if ( ! empty($roles)) {
+
+                    // Member director search with user role restriction: WP stores roles in the serialized {prefix}capabilities usermeta e.g. a:1:{s:6:"member";b:1;}
+                    // so we match the quoted role name, same as WP core does for role__in.
+                    // One LIKE per role, OR-ed below, since a user only needs to have one of the directory roles.
+                    $role_likes = array_map(function ($role) use ($wpdb) {
+                        return $wpdb->prepare("{$wpdb->usermeta}.meta_value LIKE %s", '%' . $wpdb->esc_like('"' . $role . '"') . '%');
+                    }, $roles);
+
+                    // Member director search with user role restriction: EXISTS subquery, same pattern as the filter clauses above. get_blog_prefix() gives the current site's
+                    // capabilities key on multisite (e.g. wp_2_capabilities) so only roles on this site count.
+                    // Note: the % in $role_likes were already escaped by the inner prepare() above, so this outer prepare()
+                    // only fills in the meta key placeholder; WP restores them to % when the query runs.
+                    $where .= $wpdb->prepare(
+                        " AND EXISTS ( SELECT 1 FROM {$wpdb->usermeta} WHERE {$wpdb->users}.ID = {$wpdb->usermeta}.user_id AND {$wpdb->usermeta}.meta_key = %s AND (" . implode(' OR ', $role_likes) . ") )",
+                        $wpdb->get_blog_prefix() . 'capabilities'
+                    );
+                }
 
                 $sql['where'] = $where;
 

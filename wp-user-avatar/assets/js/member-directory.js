@@ -46,7 +46,7 @@
 
         $('.ppmd-select2').select2();
 
-        $('.ppmd-date').each(function () {
+        $('input.ppmd-date').each(function () {
             $(this).flatpickr($(this).data('config'));
         })
     });

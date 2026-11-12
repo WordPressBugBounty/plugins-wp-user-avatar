@@ -102,10 +102,8 @@ abstract class AbstractMembershipEmail
             $user = $order_or_sub->get_customer()->get_wp_user();
         }
 
-        return ppress_custom_profile_field_search_replace(
-            str_replace(array_keys($placeholders), array_values($placeholders), $content),
-            $user
-        );
+        // values can come from members (names, billing fields), so they're filled in once and never read again.
+        return ppress_replace_placeholders($content, array_keys($placeholders), array_values($placeholders), $user);
     }
 
     /**

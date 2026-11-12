@@ -11,7 +11,7 @@ class DBUpdates
 {
     public static $instance;
 
-    const DB_VER = 17;
+    const DB_VER = 18;
 
     public function init_options()
     {
@@ -248,6 +248,42 @@ class DBUpdates
         CreateDBTables::membership_db_make();
 
         add_action('init', 'flush_rewrite_rules', 99999);
+    }
+
+    /**
+     * Relinks orders that lost their subscription: ppress_subscribe_user_to_plan() (Orders → Add Order, the
+     * WooCommerce integration) saved them with subscription_id 0 since 4.18, until OrderEntity::save() stopped saving
+     * cached copies over them. Without the link, the subscription had no completed orders and couldn't change plans.
+     *
+     * Each such order is its subscription's parent order, for the same customer.
+     */
+    public function update_routine_18()
+    {
+        global $wpdb;
+
+        $orders        = DBTables::orders_db_table();
+        $subscriptions = DBTables::subscriptions_db_table();
+
+        $pairs = $wpdb->get_results(
+            "SELECT o.id AS order_id, MIN(s.id) AS subscription_id
+            FROM $orders o
+            INNER JOIN $subscriptions s ON s.parent_order_id = o.id AND s.customer_id = o.customer_id
+            WHERE o.subscription_id = 0
+            GROUP BY o.id"
+        );
+
+        foreach ((array)$pairs as $pair) {
+            $wpdb->update(
+                $orders,
+                ['subscription_id' => (int)$pair->subscription_id],
+                ['id' => (int)$pair->order_id, 'subscription_id' => 0],
+                ['%d'],
+                ['%d', '%d']
+            );
+        }
+
+        // orders cached earlier in this request still have the old value.
+        ppress_cache_transform_flush('order_factory_');
     }
 
     public static function get_instance()

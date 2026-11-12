@@ -270,11 +270,12 @@ class OrderEntity extends AbstractModel implements ModelInterface
             CouponService::init()->release_coupon_hold($this->id);
         }
 
-        $user = is_user_logged_in() ? wp_get_current_user()->user_login : esc_html__('payment method', 'wp-user-avatar');
-
-        $this->add_note(
-            sprintf(__('Order changed from %s to %s by %s', 'wp-user-avatar'), $old_status, $this->status, $user)
-        );
+        $this->add_note(ppress_status_change_note(
+            'order',
+            (string)$old_status !== '' ? (OrderStatus::get_label($old_status) ?: $old_status) : '',
+            OrderStatus::get_label($this->status) ?: $this->status,
+            ppress_status_change_actor($this->payment_method)
+        ));
 
         do_action('ppress_order_status_updated', $order_status, $old_status, $this);
 
@@ -314,6 +315,8 @@ class OrderEntity extends AbstractModel implements ModelInterface
 
             $result = OrderRepository::init()->update($this);
 
+            $this->forget_cached_copies();
+
             do_action('ppress_order_updated', $result, $this);
 
             return $result;
@@ -321,9 +324,26 @@ class OrderEntity extends AbstractModel implements ModelInterface
 
         $result = OrderRepository::init()->add($this);
 
+        if ($result) $this->forget_cached_copies((int)$result);
+
         do_action('ppress_order_added', $result, $this);
 
         return $result;
+    }
+
+    /**
+     * OrderFactory keeps the orders it loads for the rest of the request. Once this order is saved, a copy loaded
+     * earlier is out of date, and saving that copy would undo this save. E.g. ppress_subscribe_user_to_plan() links
+     * the order to its subscription after course enrollment has loaded the order, and complete_order() then saved
+     * the earlier copy, unlinking them.
+     */
+    protected function forget_cached_copies($id = 0)
+    {
+        unset($GLOBALS['ppress_cache_transform']['order_factory_from_id_' . ($id ?: (int)$this->id)]);
+
+        if ( ! empty($this->order_key)) {
+            unset($GLOBALS['ppress_cache_transform']['order_factory_from_order_key_' . $this->order_key]);
+        }
     }
 
     public function get_customer_full_address()

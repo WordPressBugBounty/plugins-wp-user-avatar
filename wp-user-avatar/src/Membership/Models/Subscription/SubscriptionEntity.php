@@ -472,11 +472,20 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
 
     public function add_note($note)
     {
-        $notes = $this->notes;
+        // append to the stored notes, not $this->notes: that's the list as of when this object was loaded, so
+        // writing it back dropped notes added since, including this object's own earlier ones (e.g. cancel() then
+        // expire() kept only the second status change note).
+        $notes = json_decode((string)SubscriptionRepository::init()->retrieveColumn($this->id, 'notes'), true);
+
+        if ( ! is_array($notes)) $notes = [];
 
         $notes[] = ppress_format_date_time(time()) . '|' . $note;
 
-        return SubscriptionRepository::init()->updateColumn($this->id, 'notes', json_encode($notes));
+        $result = SubscriptionRepository::init()->updateColumn($this->id, 'notes', json_encode($notes));
+
+        if (false !== $result) $this->notes = $notes;
+
+        return $result;
     }
 
     public function get_subscription_terms()
@@ -633,11 +642,12 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
 
         $response = $this->save();
 
-        $user = is_user_logged_in() ? wp_get_current_user()->user_login : esc_html__('payment method', 'wp-user-avatar');
-
-        $this->add_note(
-            sprintf(__('Subscription changed from %s to %s by %s', 'wp-user-avatar'), $old_status, $this->status, $user)
-        );
+        $this->add_note(ppress_status_change_note(
+            'subscription',
+            (string)$old_status !== '' ? (SubscriptionStatus::get_label($old_status) ?: $old_status) : '',
+            SubscriptionStatus::get_label($this->status) ?: $this->status,
+            ppress_status_change_actor($this->get_payment_method())
+        ));
 
         do_action('ppress_subscription_status_updated', $subscription_status, $old_status, $this);
 

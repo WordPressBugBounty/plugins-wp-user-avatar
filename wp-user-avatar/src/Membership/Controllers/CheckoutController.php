@@ -19,6 +19,7 @@ use ProfilePress\Core\Membership\Repositories\SubscriptionRepository;
 use ProfilePress\Core\Membership\Services\CouponService;
 use ProfilePress\Core\Membership\Services\EUVATChecker\EuVatApi;
 use ProfilePress\Core\Membership\Services\OrderService;
+use ProfilePress\Core\Membership\Services\SubscriptionService;
 use ProfilePress\Core\Membership\Services\TaxService;
 use ProfilePress\Libsodium\LoginGuard;
 
@@ -297,6 +298,8 @@ class CheckoutController extends BaseController
     {
         $order_id = 0;
 
+        $plan_change_lock = false;
+
         try {
 
             $nonce_check = check_ajax_referer('ppress_process_checkout', 'ppress_checkout_nonce', false);
@@ -334,6 +337,14 @@ class CheckoutController extends BaseController
                 );
             }
 
+            // the checkout page hides the form for a plan the member already has; refuse it here too, e.g. from another
+            // tab left open or a second click. ppress_checkout_allow_repurchase still allows it where wanted.
+            if (empty($change_plan_sub_id) && is_user_logged_in() && ppress_is_plan_repurchase_blocked(ppress_get_plan($plan_id), get_current_user_id())) {
+                throw new \Exception(
+                    esc_html__('You have an active subscription to this plan.', 'wp-user-avatar')
+                );
+            }
+
             $checkout_errors = apply_filters('ppress_checkout_validation', new \WP_Error(), $plan_id, $_POST);
 
             if (is_wp_error($checkout_errors) && $checkout_errors->get_error_code() != '') {
@@ -363,6 +374,21 @@ class CheckoutController extends BaseController
                 if ( ! $currentCustomer->exists() || (int)$currentCustomer->id !== $changePlanSub->get_customer_id()) {
                     throw new \Exception(esc_html__('You are not allowed to switch from this plan.', 'wp-user-avatar'));
                 }
+
+                if ( ! $changePlanSub->can_switch_to_plan($plan_id)) {
+                    throw new \Exception(esc_html__('You are not allowed to switch from this plan.', 'wp-user-avatar'));
+                }
+
+                // claim the source subscription until this checkout is done, so concurrent requests can't each
+                // switch away from it. Held through order completion, which cancels the source for free checkouts.
+                $plan_change_lock = SubscriptionService::init()->acquire_plan_change_lock($change_plan_sub_id);
+
+                if (false === $plan_change_lock) {
+                    throw new \Exception(esc_html__('A plan change for this subscription is already in progress. Please wait a moment and try again.', 'wp-user-avatar'));
+                }
+
+                // re-read it now that it's claimed: a request that held the claim may have switched it already.
+                $changePlanSub = SubscriptionFactory::fromId($change_plan_sub_id);
 
                 if ( ! $changePlanSub->can_switch_to_plan($plan_id)) {
                     throw new \Exception(esc_html__('You are not allowed to switch from this plan.', 'wp-user-avatar'));
@@ -513,6 +539,10 @@ class CheckoutController extends BaseController
                 }
             }
 
+            if (false !== $plan_change_lock) {
+                SubscriptionService::init()->release_plan_change_lock($change_plan_sub_id, $plan_change_lock);
+            }
+
             wp_send_json([
                 'success'           => $process_payment->is_success,
                 'redirect_url'      => $process_payment->redirect_url,
@@ -525,6 +555,10 @@ class CheckoutController extends BaseController
 
             if ( ! empty($order_id)) {
                 CouponService::init()->release_coupon_hold($order_id);
+            }
+
+            if (false !== $plan_change_lock) {
+                SubscriptionService::init()->release_plan_change_lock($change_plan_sub_id, $plan_change_lock);
             }
 
             $error_message = ppress_is_json($e->getMessage()) ? json_decode($e->getMessage(), true) : $e->getMessage();

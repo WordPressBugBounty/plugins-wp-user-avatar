@@ -31,6 +31,7 @@ function ppress_mo_uninstall_function()
         delete_option('ppress_license_status');
         delete_option('ppress_db_ver');
         delete_option('ppress_install_date');
+        delete_option('ppress_skip_courses_intro_notice');
         delete_option('ppress_dismiss_leave_review_forever');
         delete_site_option('pand-' . md5('ppress-create-plugin-pages-notice'));
         delete_site_option('pand-' . md5('ppress-review-plugin-notice'));

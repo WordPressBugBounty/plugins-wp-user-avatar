@@ -42,11 +42,43 @@ class InvoicePaymentSucceeded implements WebhookHandlerInterface
             ]);
 
             if ( ! empty($order_id)) {
-                // we are not changing the expiration date because it is always in sync with stripe via
-                // CustomerSubscriptionUpdated event.
-                $subscription->renew(false);
+                // The expiration date is normally kept in sync with Stripe by the CustomerSubscriptionUpdated event.
+                // But when a retry pays a past-due invoice, the expiration date was moved back to the start of the
+                // unpaid period, so move it to the end of the period just paid for. Otherwise the subscription would
+                // be expired again before the 'active' update arrives.
+                $period_end = $this->get_subscription_period_end($event_data);
+
+                if ($period_end > ppress_strtotime_utc($subscription->expiration_date)) {
+                    $subscription->renew(true, $period_end);
+                } else {
+                    $subscription->renew(false);
+                }
             }
         }
+    }
+
+    /**
+     * The end of the subscription period an invoice paid for, from its subscription line items.
+     *
+     * @param array $event_data invoice object
+     *
+     * @return int timestamp in UTC, 0 if not found
+     */
+    public function get_subscription_period_end($event_data)
+    {
+        $period_end = 0;
+
+        $lines = $event_data['lines']['data'] ?? [];
+
+        if (is_array($lines)) {
+            foreach ($lines as $line) {
+                if (($line['type'] ?? '') == 'subscription' && ! empty($line['period']['end'])) {
+                    $period_end = max($period_end, (int)$line['period']['end']);
+                }
+            }
+        }
+
+        return $period_end;
     }
 
     /**

@@ -65,7 +65,7 @@ class CouponEntity extends AbstractModel implements ModelInterface
                 $this->$key = $value;
 
                 if ($key == 'plan_ids') {
-                    $this->plan_ids = ! empty($value) && ppress_is_json($value) ? \json_decode($value, true) : [];
+                    $this->set_plan_ids($value);
                 }
             }
         }
@@ -145,14 +145,24 @@ class CouponEntity extends AbstractModel implements ModelInterface
         return ! empty($this->amount) ? (float)$this->amount : '';
     }
 
+    /**
+     * Kept as an array, whether given an array or the JSON stored in the database; the repository encodes it.
+     */
     protected function set_plan_ids($value)
     {
-        $this->plan_ids = is_array($value) ? \wp_json_encode($value) : $value;
+        if (is_string($value)) {
+            $value = '' !== $value && ppress_is_json($value) ? \json_decode($value, true) : [];
+        }
+
+        $this->plan_ids = array_values(array_filter(array_map('absint', (array)$value)));
     }
 
+    /**
+     * @return int[]
+     */
     public function get_plan_ids()
     {
-        return $this->plan_ids;
+        return is_array($this->plan_ids) ? $this->plan_ids : [];
     }
 
     public function get_usage_limit()

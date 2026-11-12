@@ -212,10 +212,13 @@ class RegistrationAuth
         );
 
         // acceptable defined roles in reg-select-role shortcode.
-        if (!empty($role) && is_string($role) && $role != 'administrator' && in_array($role, (array)self::acceptable_defined_roles($form_id), true)) {
+        if (!empty($role) && is_string($role) && $role != 'administrator' && in_array($role, (array)self::acceptable_defined_roles($form_id, $is_melange), true)) {
             $real_userdata['role'] = $role;
-        } else {
+        } elseif ( ! $is_melange) {
             // a missing or unaccepted selected role falls back to the role the form assigns.
+            // Melange forms have no User Role setting. Their IDs are a separate sequence from registration forms,
+            // so looking up the registration form with the same ID would hand out that (possibly unpublished)
+            // form's role. They get the default role from Settings > General instead.
             $builder_role = FormRepository::get_form_meta($form_id, FormRepository::REGISTRATION_TYPE, FormRepository::REGISTRATION_USER_ROLE);
 
             if (!empty($builder_role)) {
@@ -472,7 +475,7 @@ class RegistrationAuth
 
         $default_success_message = '<div class="profilepress-reg-status success">' . esc_html__('Registration successful.', 'wp-user-avatar') . '</div>';
 
-        if (FormRepository::is_drag_drop($form_id, FormRepository::REGISTRATION_TYPE)) {
+        if ( ! $is_melange && FormRepository::is_drag_drop($form_id, FormRepository::REGISTRATION_TYPE)) {
             // Drag and drop signup pages do not allow the use of div wrapper. only the message to be shown is entered.
             // so here, we are wrapping it in reg status div.
             if (!empty($success_message)) {
@@ -499,20 +502,24 @@ class RegistrationAuth
     /**
      * Array list of acceptable defined roles.
      *
-     * @param int $form_id ID of registration form
+     * @param int $form_id ID of registration or melange form
+     * @param bool $is_melange whether $form_id is a melange form ID. Melange and registration IDs overlap, so the
+     *                         allow-list must come from the form of the right type.
      *
      * @return array
      */
-    public static function acceptable_defined_roles($form_id)
+    public static function acceptable_defined_roles($form_id, $is_melange = false)
     {
-        if (FormRepository::is_drag_drop($form_id, FormRepository::REGISTRATION_TYPE)) {
-            $settings = FormRepository::form_builder_fields_settings($form_id, FormRepository::REGISTRATION_TYPE);
+        $form_type = $is_melange ? FormRepository::MELANGE_TYPE : FormRepository::REGISTRATION_TYPE;
+
+        if (FormRepository::is_drag_drop($form_id, $form_type)) {
+            $settings = FormRepository::form_builder_fields_settings($form_id, $form_type);
             $found_field = wp_list_filter($settings, ['fieldType' => 'reg-select-role']);
             if (empty($found_field)) return [];
             $reg_select_field_options = array_values(wp_list_pluck($found_field, 'options'));
             $options = $reg_select_field_options[0] ?? [];
         } else {
-            $registration_structure = FormRepository::get_form_meta($form_id, FormRepository::REGISTRATION_TYPE, FormRepository::FORM_STRUCTURE);
+            $registration_structure = (string)FormRepository::get_form_meta($form_id, $form_type, FormRepository::FORM_STRUCTURE);
             preg_match('/\[reg-select-role.*\]/', $registration_structure, $matches);
             if (empty($matches[0])) return [];
             $options = [];
@@ -525,6 +532,6 @@ class RegistrationAuth
 
         $acceptable_user_role = empty($options) ? array_keys(ppress_get_editable_roles()) : array_map('trim', explode(',', $options));
 
-        return apply_filters('ppress_acceptable_user_role', $acceptable_user_role, $form_id);
+        return apply_filters('ppress_acceptable_user_role', $acceptable_user_role, $form_id, $is_melange);
     }
 }

@@ -7,6 +7,7 @@ use ProfilePress\Core\Classes\FormRepository as FR;
 use ProfilePress\Core\Classes\PROFILEPRESS_sql;
 use ProfilePress\Core\Classes\SendEmail;
 use ProfilePress\Core\Membership\CheckoutFields;
+use ProfilePress\Core\Membership\Models\Plan\PlanEntity;
 use ProfilePress\Core\ShortcodeParser\Builder\FrontendProfileBuilder;
 
 /** Plugin DB settings data */
@@ -382,9 +383,17 @@ function ppress_get_frontend_profile_url($username_or_id)
         $username_or_id = ppress_get_username_by_id($username_or_id);
     }
 
+    /**
+     * Filter the user identifier used in the frontend profile URL. Defaults to the username.
+     *
+     * @param string $slug
+     * @param string $username
+     */
+    $slug = apply_filters('ppress_frontend_profile_url_slug', $username_or_id, $username_or_id);
+
     return apply_filters(
             'ppress_frontend_profile_url',
-            home_url(ppress_get_profile_slug() . '/' . rawurlencode($username_or_id)),
+            home_url(ppress_get_profile_slug() . '/' . rawurlencode($slug)),
             $username_or_id
     );
 }
@@ -877,22 +886,19 @@ function ppress_wp_new_user_notification($user_id, $deprecated = null, $notify =
                     $user->last_name
             );
 
-            $message = htmlspecialchars_decode(
-                    apply_filters(
-                            'ppress_signup_admin_email_message',
-                            str_replace($search, $replace, $message),
-                            $user
-                    )
+            // the new member chose their name and fields: their values are filled in once, never read as placeholders.
+            // The stored template is decoded before they go in, so their escaped values stay escaped.
+            $message = apply_filters(
+                    'ppress_signup_admin_email_message',
+                    ppress_replace_placeholders(htmlspecialchars_decode($message), $search, $replace, $user),
+                    $user
             );
 
             $title = apply_filters(
                     'ppress_signup_admin_email_subject',
-                    str_replace($search, $replace, $title),
+                    ppress_replace_placeholders($title, $search, $replace, $user),
                     $user
             );
-
-            $title   = ppress_custom_profile_field_search_replace($title, $user);
-            $message = ppress_custom_profile_field_search_replace($message, $user);
 
             $admin_email = apply_filters('ppress_signup_notification_admin_email', ppress_get_admin_notification_emails());
 
@@ -1852,6 +1858,68 @@ function ppress_neutralize_shortcodes($var)
 }
 
 /**
+ * Lightweight, allowlist-only alternative to html_entity_decode() for user-supplied HTML.
+ *
+ * Only entity-encoded basic formatting tags without attributes (e.g. &lt;strong&gt;) are revived,
+ * plus &lt;a href="..."&gt; whose URL goes through esc_url(). Anything carrying other attributes
+ * (class, style, data-*, on*) stays inert text, so a stored value can never smuggle in markup
+ * that front-end scripts initialise on. Run it AFTER wp_kses_post(), never before.
+ *
+ * @param string $value
+ *
+ * @return string
+ */
+function ppress_decode_basic_html($value)
+{
+    if ( ! is_string($value) || $value === '') return $value;
+
+    $tags = 'b|strong|i|em|u|s|del|br|p|ul|ol|li|blockquote|code|pre|h[2-6]';
+    $lt   = '(?:&lt;|&#0*60;|&#x0*3c;)';
+    $gt   = '(?:&gt;|&#0*62;|&#x0*3e;)';
+    $q    = '(?:&quot;|&#0*34;|&#x0*22;|"|&#0*39;|&#x0*27;|\')';
+
+    $value = preg_replace_callback("~$lt(/?)($tags)\s*/?$gt~i", function ($m) {
+        $tag = strtolower($m[2]);
+
+        if ($tag === 'br') return '<br>';
+
+        return '<' . $m[1] . $tag . '>';
+    }, $value);
+
+    $value = preg_replace_callback("~{$lt}a\s+href\s*=\s*$q([^\"'<>\s]+?)$q\s*$gt~i", function ($m) {
+        $url = esc_url(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'));
+
+        return empty($url) ? $m[0] : '<a href="' . $url . '" rel="nofollow ugc">';
+    }, $value);
+
+    $value = preg_replace("~$lt/a\s*$gt~i", '</a>', $value);
+
+    // stops an unclosed tag in the bio from bleeding into the rest of the page.
+    return force_balance_tags($value);
+}
+
+/**
+ * Build a social-login shortcode whose redirect cannot break out into another shortcode.
+ *
+ * esc_url_raw() keeps "[" and "]". Percent-encode them: HTML entities would be passed
+ * through to the redirect callback and corrupt the URL.
+ *
+ * @param mixed $type
+ * @param mixed $redirect
+ *
+ * @return string
+ */
+function ppress_social_login_shortcode($type, $redirect)
+{
+    $type = sanitize_key(is_scalar($type) ? (string)$type : '');
+    if ($type === '' || ! array_key_exists($type, ppress_social_login_networks())) return '';
+
+    $redirect = str_replace(['[', ']'], ['%5B', '%5D'], is_scalar($redirect) ? (string)$redirect : '');
+
+    return sprintf('[pp-social-login type="%s" redirect="%s"]', $type, $redirect);
+}
+
+/**
  * Neutralize shortcodes in fully-assembled template buffers before outer do_shortcode() execution.
  *
  * Prevents split shortcode fragments from recombining across HTML element boundaries
@@ -2198,7 +2266,7 @@ function ppress_cache_transform_flush($prefix = '')
 /**
  * Whether checkout should refuse a plan because the customer already has an active subscription to it.
  *
- * @param \ProfilePress\Core\Membership\Models\Plan\PlanEntity $plan
+ * @param PlanEntity $plan
  * @param int $user_id
  *
  * @return bool
@@ -2237,19 +2305,38 @@ function ppress_form_has_field($form_id, $form_type, $field_shortcode_tag)
 }
 
 /**
- * @param $message
- * @param WP_User $user
+ * Replaces {{field}} placeholders with the user's profile fields, user properties and user meta.
  *
- * @return array|mixed|string|string[]
+ * Secrets are never filled in, whatever the template asks for: password hashes, password reset keys and login session
+ * tokens. Values that are lists are joined; lists of lists are left out.
+ *
+ * Values are what members typed, so they're escaped when emails are sent as HTML: markup in a member's field shows as
+ * text instead of becoming part of the email. Subjects are decoded again when sent (SendEmail), as they're plain text.
+ *
+ * @param string $message
+ * @param WP_User $user
+ * @param bool|null $escape whether to escape values for HTML. Default: when emails are sent as HTML.
+ *
+ * @return string
  */
-function ppress_custom_profile_field_search_replace($message, $user)
+function ppress_custom_profile_field_search_replace($message, $user, $escape = null)
 {
+    if ( ! $user instanceof WP_User) return $message;
+
     // handle support for custom fields placeholder.
-    preg_match_all('#({{[a-z_-]+}})#', $message, $matches);
+    preg_match_all('#({{[a-z_-]+}})#', (string)$message, $matches);
 
     if ( ! empty($matches[1])) {
 
-        foreach ($matches[1] as $match) {
+        $secret = apply_filters('ppress_placeholder_secret_user_fields', ['user_pass', 'user_activation_key', 'session_tokens']);
+
+        if (is_null($escape)) {
+            $escape = ppress_get_setting('email_content_type', 'text/html', true) == 'text/html';
+        }
+
+        $escape = (bool)apply_filters('ppress_escape_placeholder_user_fields', $escape, $user);
+
+        foreach (array_unique($matches[1]) as $match) {
 
             $key = str_replace(['{', '}'], '', $match);
 
@@ -2257,20 +2344,65 @@ function ppress_custom_profile_field_search_replace($message, $user)
 
             $field_type = PROFILEPRESS_sql::get_field_type($key);
 
-            if ($field_type == 'file') {
+            if (in_array($key, $secret, true)) {
+                $value = '';
+            } elseif ($field_type == 'file') {
                 $value = FrontendProfileBuilder::get_user_uploaded_file($user->ID, $key);
             } elseif (isset($user->{$key})) {
 
                 $value = $user->{$key};
 
-                if (is_array($value)) $value = implode(', ', $value);
+                if (is_array($value)) $value = implode(', ', array_filter($value, 'is_scalar'));
+
+                // uploaded files above are links ProfilePress builds; these are what the member typed.
+                if ($escape) $value = esc_html((string)$value);
             }
 
-            $message = str_replace($match, $value, $message);
+            $message = str_replace($match, (string)$value, $message);
         }
     }
 
     return $message;
+}
+
+/**
+ * Replaces an email's placeholders with their values, then {{field}} placeholders with the user's fields, in one pass:
+ * a value is never read again for placeholders. Values can come from members (a name, a billing field, a comment), so a
+ * member whose first name is "{{user_email}}" gets that text, not their email address.
+ *
+ * @param string $content
+ * @param string[] $search placeholders, e.g. {{first_name}}.
+ * @param string[] $replace their values, in the same order.
+ * @param WP_User|null $user for {{field}} placeholders. None without a user.
+ *
+ * @return string
+ */
+function ppress_replace_placeholders($content, $search, $replace, $user = null)
+{
+    $content = (string)$content;
+    $search  = array_values((array)$search);
+    $replace = array_values((array)$replace);
+    $tokens  = [];
+
+    // each placeholder becomes a token no placeholder or {{field}} can match, until the very end.
+    foreach ($search as $i => $placeholder) {
+
+        if ( ! is_string($placeholder) || '' === $placeholder || ! array_key_exists($i, $replace)) continue;
+
+        if (strpos($content, $placeholder) === false) continue;
+
+        $token = "\x1A" . $i . "\x1A";
+
+        $content        = str_replace($placeholder, $token, $content);
+        $tokens[$token] = is_scalar($replace[$i]) || is_null($replace[$i]) ? (string)$replace[$i] : '';
+    }
+
+    if ($user instanceof WP_User) {
+        $content = ppress_custom_profile_field_search_replace($content, $user);
+    }
+
+    // strtr replaces in one pass, so a value is never searched again.
+    return strtr($content, $tokens);
 }
 
 /**

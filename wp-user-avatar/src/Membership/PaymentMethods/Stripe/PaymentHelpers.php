@@ -197,30 +197,25 @@ class PaymentHelpers
             'caller'          => __CLASS__ . '|' . __METHOD__ . '|' . __LINE__ . '|' . PPRESS_VERSION_NUMBER,
         ];
 
-        $price_search_args = [
-            'product' => $stripe_product_id,
-            'type'    => $is_recurring ? 'recurring' : 'one_time',
-        ];
+        // New prices get a lookup key, so they are found again with one exact request however many prices the
+        // product has (e.g. one per donor's own amount).
+        $lookup_key = 'ppress_' . $stripe_price_id;
 
-        if ($is_recurring) {
-            $price_search_args['recurring'] = array('interval' => $period);
+        $existing = self::price_by_lookup_key($lookup_key);
+
+        if ( ! $existing) {
+            // prices created before lookup keys: look through the product's latest 100 (the most Stripe returns at once).
+            $existing = self::find_price_without_lookup_key($stripe_product_id, $stripe_price_id, $is_recurring, $period, $subscription, $plan);
         }
 
-        $price_search_args = apply_filters('ppress_stripe_price_search_args', $price_search_args, $subscription, $plan);
-
-        $stripe_prices = APIClass::stripeClient()->prices->all($price_search_args)->toArray();
-
-        if ( ! empty($stripe_prices['data']) && is_array($stripe_prices['data'])) {
-
-            foreach ($stripe_prices['data'] as $price) {
-                if (isset($price['metadata']['ppress_price_id']) && $price['metadata']['ppress_price_id'] == $stripe_price_id) {
-                    return [
-                        'stripe_product_id' => $stripe_product_id,
-                        'stripe_price_id'   => $price['id']
-                    ];
-                }
-            }
+        if ($existing) {
+            return [
+                'stripe_product_id' => $stripe_product_id,
+                'stripe_price_id'   => $existing
+            ];
         }
+
+        $price_args['lookup_key'] = $lookup_key;
 
         try {
             $created_price = APIClass::stripeClient()->prices->create($price_args)->toArray();
@@ -232,6 +227,63 @@ class PaymentHelpers
             'stripe_product_id' => $stripe_product_id,
             'stripe_price_id'   => $created_price['id']
         ];
+    }
+
+    /**
+     * @param string $lookup_key
+     *
+     * @return string the active price's ID, or "".
+     */
+    protected static function price_by_lookup_key($lookup_key)
+    {
+        try {
+            $prices = APIClass::stripeClient()->prices->all(['lookup_keys' => [$lookup_key], 'active' => true, 'limit' => 1])->toArray();
+        } catch (\Exception $e) {
+            return '';
+        }
+
+        return ! empty($prices['data'][0]['id']) ? (string)$prices['data'][0]['id'] : '';
+    }
+
+    /**
+     * Finds a price this site created before prices had lookup keys, in the product's latest 100 prices, and gives
+     * it its key so the next checkout finds it by key.
+     *
+     * @return string the price's ID, or "".
+     */
+    protected static function find_price_without_lookup_key($stripe_product_id, $stripe_price_id, $is_recurring, $period, $subscription, $plan)
+    {
+        $price_search_args = [
+            'product' => $stripe_product_id,
+            'type'    => $is_recurring ? 'recurring' : 'one_time',
+        ];
+
+        if ($is_recurring) {
+            $price_search_args['recurring'] = array('interval' => $period);
+        }
+
+        $price_search_args = apply_filters('ppress_stripe_price_search_args', $price_search_args, $subscription, $plan);
+
+        $stripe_prices = APIClass::stripeClient()->prices->all(array_merge(['active' => true, 'limit' => 100], $price_search_args))->toArray();
+
+        if (empty($stripe_prices['data']) || ! is_array($stripe_prices['data'])) return '';
+
+        foreach ($stripe_prices['data'] as $price) {
+
+            if ( ! isset($price['metadata']['ppress_price_id']) || $price['metadata']['ppress_price_id'] != $stripe_price_id) continue;
+
+            if (empty($price['lookup_key'])) {
+                try {
+                    APIClass::stripeClient()->prices->update($price['id'], ['lookup_key' => 'ppress_' . $stripe_price_id]);
+                } catch (\Exception $e) {
+                    // found by this search again next time.
+                }
+            }
+
+            return (string)$price['id'];
+        }
+
+        return '';
     }
 
     /**

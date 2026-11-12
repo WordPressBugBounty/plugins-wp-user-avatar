@@ -1,5 +1,24 @@
 ﻿== Changelog ==
 
+= 4.18.1 =
+* Added filters to customize the frontend profile URL slug.
+* Improvement: Made ProfilePress menu links work in block themes' Navigation block.
+* Improvement: Show who changed an order's or subscription's status in its note.
+* Improvement: Keep orders linked to their subscription after saving.
+* Improvement: Escape order and subscription notes in the admin.
+* Improvement: Relink orders saved without their subscription.
+* Improvement: Email placeholders: fill in once, never fill in secrets, escape profile fields.
+* Improvement: Cancel a subscription once when its cancellation is scheduled in Stripe.
+* Fixed bug with member directory search including excluded users.
+* Fixed: Stop failed Stripe charges from giving a free billing period.
+* Fixed bug where earlier subscription notes were not kept when adding a new one.
+* Fixed bug where plan changes turned one subscription into several.
+* Fixed bug where melange signups took a registration form's user role.
+* Fixed bug where member directory sort and email search leaked user data.
+* Fixed bug where profile bio revived entity-encoded markup into live HTML.
+* Neutralize checkout redirect and password-reset fields before shortcode parsing.
+* Neutralize member directory search terms before shortcode parsing.
+
 = 4.18.0 =
 * New: Online courses (LMS). Build courses with video, text and quiz lessons, certificates, drip, prerequisites, reviews, lesson Q&A, course emails and reports, and sell them through membership plans.
 * New: Course catalog and My Courses blocks, Elementor widgets and shortcodes.

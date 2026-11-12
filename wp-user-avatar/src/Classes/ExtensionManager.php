@@ -68,7 +68,7 @@ class ExtensionManager
             self::RECEIPT                       => 'ProfilePress\Libsodium\Receipt\Init',
             self::BUDDYPRESS                    => 'ProfilePress\Libsodium\BuddyPress\Init',
             self::MULTISITE                     => 'ProfilePress\Libsodium\MultisiteIntegration\Init',
-            self::WOOCOMMERCE                   => 'ProfilePress\Libsodium\MultisiteIntegration\Init',
+            self::WOOCOMMERCE                   => 'ProfilePress\Libsodium\WooCommerceIntegration\Init',
             self::AKISMET                       => 'ProfilePress\Libsodium\AkismetIntegration',
             self::CAMPAIGN_MONITOR              => 'ProfilePress\Libsodium\EmailMarketing\CampaignMonitorIntegration\Init',
             self::MAILCHIMP                     => 'ProfilePress\Libsodium\EmailMarketing\MailchimpIntegration\Init',
