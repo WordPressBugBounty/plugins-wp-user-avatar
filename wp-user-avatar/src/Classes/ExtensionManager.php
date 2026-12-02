@@ -49,6 +49,7 @@ class ExtensionManager
     const AFFILIATEWP = 'affiliatewp';
     const AUTORENEWAL_CHECKBOX = 'autorenewal_checkbox';
     const PAY_WHAT_YOU_WANT = 'pay_what_you_want';
+    const AFFILIATES = 'affiliates';
 
     public static function is_premium()
     {
@@ -100,6 +101,7 @@ class ExtensionManager
             self::SLICEWP                       => 'ProfilePress\Libsodium\SliceWP\Init',
             self::AFFILIATEWP                   => 'ProfilePress\Libsodium\AffiliateWP\Init',
             self::AUTORENEWAL_CHECKBOX          => 'ProfilePress\Libsodium\AutoRenewalCheckbox\Init',
+            self::AFFILIATES                    => 'ProfilePress\Libsodium\Affiliates\Init',
         ];
     }
 
@@ -243,6 +245,13 @@ class ExtensionManager
                 'setting_url' => PPRESS_MEMBERSHIP_SUBSCRIPTION_PLANS_SETTINGS_PAGE,
                 'description' => esc_html__("Sell membership plans with seats: one person buys for their team, invites colleagues, and everyone gets the plan's access.", 'wp-user-avatar'),
                 'icon'        => '<span class="dashicons dashicons-groups"></span>'
+            ],
+            self::AFFILIATES                    => [
+                'title'       => esc_html__('Affiliates', 'wp-user-avatar'),
+                'url'         => 'https://profilepress.com/addons/affiliates/?utm_source=liteplugin&utm_medium=extension-page&utm_campaign=learn-more',
+                'setting_url' => add_query_arg('view', 'affiliates', PPRESS_SETTINGS_SETTING_PAGE),
+                'description' => esc_html__('Run an affiliate program: referral links, cookie tracking, coupon and lifetime commissions, creatives, payouts and an affiliate dashboard in My Account.', 'wp-user-avatar'),
+                'icon'        => '<span class="dashicons dashicons-chart-line"></span>'
             ],
             self::ADVANCED_COURSES              => [
                 'title'        => esc_html__('Advanced Courses', 'wp-user-avatar'),

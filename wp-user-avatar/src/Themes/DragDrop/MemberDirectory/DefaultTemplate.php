@@ -208,17 +208,51 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
         <?php
     }
 
+    public function color_variables()
+    {
+        return array_merge(parent::color_variables(), [
+            'ppress_md_default_background_color'    => '--ppress-md-card-bg',
+            'ppress_md_default_border_color'        => '--ppress-md-card-border',
+            'ppress_md_default_text_color'          => '--ppress-md-card-text',
+            'ppress_md_default_display_name_color'  => '--ppress-md-card-name',
+            'ppress_md_default_avatar_border_color' => '--ppress-md-avatar-border',
+        ]);
+    }
+
+    public function color_variable_groups()
+    {
+        // the card's text, display name and avatar ring sit on its background, which they were chosen with.
+        return array_merge(parent::color_variable_groups(), [
+            [
+                'ppress_md_default_background_color',
+                'ppress_md_default_border_color',
+                'ppress_md_default_text_color',
+                'ppress_md_default_display_name_color',
+                'ppress_md_default_avatar_border_color',
+            ],
+        ]);
+    }
+
+    public function color_variable_declarations()
+    {
+        $declarations = parent::color_variable_declarations();
+
+        // the divider above the social icons has always been a shade lighter than the default card border.
+        if (isset($declarations['--ppress-md-card-border']) && strtolower($declarations['--ppress-md-card-border']) == '#dddddd') {
+            $declarations['--ppress-md-card-divider'] = '#e5e5e5';
+        }
+
+        return $declarations;
+    }
+
+    /**
+     * Colours come from the --ppress-md-* properties that parent::form_css() prints once an admin changes a colour
+     * setting, else from the theme ("Theme colours" in frontend.css), else from the settings' defaults.
+     */
     public function form_css()
     {
         $form_id   = $this->form_id;
         $form_type = $this->form_type;
-
-        $card_text_color                  = esc_html($this->get_meta('ppress_md_default_text_color'));
-        $card_display_name_color          = esc_html($this->get_meta('ppress_md_default_display_name_color'));
-        $card_avatar_border_color         = esc_html($this->get_meta('ppress_md_default_avatar_border_color'));
-        $card_bg_color                    = esc_html($this->get_meta('ppress_md_default_background_color'));
-        $card_border_color                = esc_html($this->get_meta('ppress_md_default_border_color'));
-        $card_social_profile_border_color = $card_border_color == '#dddddd' ? '#e5e5e5' : $card_border_color;
 
         return parent::form_css() . <<<CSS
 #pp-$form_type-$form_id.ppress-md-default * {
@@ -231,9 +265,8 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 
 #pp-$form_type-$form_id.ppress-md-default a {
     text-decoration: none !important;
-    border-bottom: none !important;
-    box-shadow: none !important;
     border-bottom: 0 !important;
+    box-shadow: none !important;
 }
 
 #pp-$form_type-$form_id.ppress-md-default .ppmd-members-wrap {
@@ -248,10 +281,10 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 }
 
 #pp-$form_type-$form_id.ppress-md-default .ppmd-member-wrap {
-    background: $card_bg_color;
+    background: var(--ppress-md-card-bg, var(--_pp-t-bg, #ffffff));
     text-align: center;
     margin-bottom: 40px;
-    border: 1px solid $card_border_color;
+    border: 1px solid var(--ppress-md-card-border, var(--_pp-t-border, #dddddd));
     width: 32%;
 }
 
@@ -286,7 +319,10 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 
 #pp-$form_type-$form_id.ppress-md-default .ppmd-member-cover {
     height: 170px;
-    background-color: #eee;
+    /* On themes whose colours the directory takes (--_pp-t-surface is valid), a card background set by the admin gets a
+       cover in a shade of it rather than the theme's surface. Elsewhere this is invalid and the cover stays #eee. */
+    --_pp-md-cover: color-mix(in srgb, var(--ppress-md-card-name, #444444) 10%, color-mix(in srgb, var(--ppress-md-card-bg) 100%, var(--_pp-t-surface)));
+    background-color: var(--_pp-md-cover, var(--_pp-t-surface, #eee));
     box-sizing: border-box;
     position: relative;
 }
@@ -305,7 +341,7 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 
 #pp-$form_type-$form_id.ppress-md-default .ppress-md-profile-item-wrap.profile-display-name a {
     line-height: 26px;
-    color: $card_display_name_color;
+    color: var(--ppress-md-card-name, var(--_pp-t-text, #444444));
     font-weight: 700;
     font-size: 16px;
 }
@@ -337,8 +373,8 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 
 #pp-$form_type-$form_id.ppress-md-default .ppmd-member-photo a img {
     display: inline;
-    border: 5px solid $card_avatar_border_color;
-    background: $card_avatar_border_color;
+    border: 5px solid var(--ppress-md-avatar-border, var(--_pp-t-bg, #ffffff));
+    background: var(--ppress-md-avatar-border, var(--_pp-t-bg, #ffffff));
     border-radius: 100%;
     width: 90px;
     height: 90px;
@@ -358,7 +394,7 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 #pp-$form_type-$form_id.ppress-md-default .ppmd-member-card {
     padding: 0;
     padding-bottom: 15px;
-    color: $card_text_color;
+    color: var(--ppress-md-card-text, var(--_pp-t-muted, #999999));
 }
 
 #pp-$form_type-$form_id.ppress-md-default .ppmd-no-photo .ppmd-member-card {
@@ -389,7 +425,7 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 #pp-$form_type-$form_id.ppress-md-default .ppress-md-member-meta {
     margin: 20px 15px 0 15px;
     padding: 15px 0 0;
-    border-top: 1px solid $card_social_profile_border_color;
+    border-top: 1px solid var(--ppress-md-card-divider, var(--ppress-md-card-border, var(--_pp-t-border, #e5e5e5)));
 }
 
 #pp-$form_type-$form_id.ppress-md-default .ppress-md-member-connect a {

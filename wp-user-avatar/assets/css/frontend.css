@@ -40,6 +40,59 @@
     font-feature-settings: 'liga';
 }
 
+/* Theme colours ------------------------------------
+ * Checkout, My Account, the paywall teaser and member directories take their colours from these public custom
+ * properties. ProfilePress never sets them, so a theme or site CSS can set any of them on :root, body or a wrapper:
+ *
+ *   --ppress-accent            buttons, active tab, current page, focus ring
+ *   --ppress-accent-contrast   text on --ppress-accent
+ *   --ppress-text              text
+ *   --ppress-text-muted        secondary text
+ *   --ppress-bg                field and card backgrounds, and the colour the paywall teaser fades to
+ *   --ppress-surface           tinted panels (paywall box, payment method details, table headers)
+ *   --ppress-border            borders and dividers
+ *   --ppress-font              font of the order and subscription pages (other components inherit the theme's)
+ *
+ * A theme with a theme.json that sets none of them still gets its colours from its global-styles presets
+ * --wp--preset--color--primary, --contrast and --base: RegisterScripts::theme_preset_css() points the private
+ * --_pp-p-* properties at them (filter: ppress_theme_presets). Where neither exists, e.g. on classic themes, every
+ * rule falls back to the colour it has always used.
+ *
+ * The --_pp-t-* properties are private. Each holds the theme's value, or is invalid when the theme has none,
+ * so that "var(--_pp-t-border, #ddd)" means "the theme's border colour, else #ddd".
+ */
+:where(.ppress-checkout__form, #profilepress-myaccount-wrapper, .profilepress-myaccount-orders-subs, .ppress-details-table, .ppress-paywall-message-wrap, .pp-member-directory) {
+    --_pp-t-accent: var(--ppress-accent, var(--_pp-p-accent));
+    /* browsers without relative colours: the colour RegisterScripts::theme_preset_css() worked out for a hex primary. */
+    --_pp-t-on-accent: var(--ppress-accent-contrast, var(--_pp-p-on-accent));
+    --_pp-t-text: var(--ppress-text, var(--_pp-p-text));
+    --_pp-t-bg: var(--ppress-bg, var(--_pp-p-bg));
+    /* mixed toward the background rather than made transparent, and mostly text, so it stays readable (4.5:1) on
+       mid-tone palettes such as Twenty Twenty-Five's Midnight, also on --_pp-t-surface. */
+    --_pp-t-muted: var(--ppress-text-muted, color-mix(in oklab, var(--_pp-t-text) 85%, var(--_pp-t-bg, transparent)));
+    --_pp-t-border: var(--ppress-border, color-mix(in srgb, var(--_pp-t-text) 18%, transparent));
+    --_pp-t-surface: var(--ppress-surface, color-mix(in srgb, var(--_pp-t-text) 6%, var(--_pp-t-bg)));
+    --_pp-t-accent-soft: color-mix(in srgb, var(--_pp-t-accent, #2563eb) 12%, var(--_pp-t-bg));
+    --_pp-t-stripe: color-mix(in srgb, var(--_pp-t-surface) 50%, var(--_pp-t-bg));
+    --_pp-t-overlay: color-mix(in srgb, var(--_pp-t-bg) 90%, transparent);
+}
+
+/* Field text in the theme's text colour. Zero specificity, so a theme that styles its own fields keeps its colours,
+   and fields keep the browser's text colour when the theme has none. */
+:where(.ppress-checkout__form, #profilepress-myaccount-wrapper) :where(input:not([type=submit]):not([type=button]), select, textarea) {
+    color: var(--_pp-t-text, fieldtext);
+}
+
+/* Text on a theme accent: black or white, whichever contrasts more (WCAG 2: black when the accent's relative luminance,
+   the XYZ "y", is above 0.1791), unless the theme sets --ppress-accent-contrast. The same rule as
+   RegisterScripts::accent_contrast_color(). The x and z of white are D65's. Without a theme accent this stays invalid,
+   so the original white is used. */
+@supports (color: color(from red xyz-d65 x y z)) {
+    :where(.ppress-checkout__form, #profilepress-myaccount-wrapper, .profilepress-myaccount-orders-subs, .ppress-details-table, .ppress-paywall-message-wrap, .pp-member-directory) {
+        --_pp-t-on-accent: var(--ppress-accent-contrast, color(from var(--_pp-t-accent) xyz-d65 calc(0.9505 * clamp(0, (0.1791 - y) * 100000, 1)) clamp(0, (0.1791 - y) * 100000, 1) calc(1.089 * clamp(0, (0.1791 - y) * 100000, 1))));
+    }
+}
+
 .flatpickr-current-month .flatpickr-monthDropdown-months {
     display: inline-block !important;
 }
@@ -1080,8 +1133,8 @@ html .pp-form-container .select2 input.select2-search__field {
     display: block;
     padding: .75em 1.25em;
     margin-bottom: -1px;
-    background-color: #fff;
-    border: 1px solid rgba(0, 0, 0, .125);
+    background-color: var(--_pp-t-bg, #fff);
+    border: 1px solid var(--_pp-t-border, rgba(0, 0, 0, .125));
     width: 100%;
     text-align: inherit;
     box-shadow: none;
@@ -1089,9 +1142,9 @@ html .pp-form-container .select2 input.select2-search__field {
 
 #profilepress-myaccount-wrapper .ppmyac-dashboard-item.isactive {
     z-index: 2;
-    color: #fff;
-    background-color: #007bff;
-    border-color: #007bff;
+    color: var(--_pp-t-on-accent, #fff);
+    background-color: var(--_pp-t-accent, #007bff);
+    border-color: var(--_pp-t-accent, #007bff);
 }
 
 #profilepress-myaccount-wrapper .ppmyac-dashboard-item:first-child {
@@ -1187,7 +1240,7 @@ html .pp-form-container .select2 input.select2-search__field {
 }
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content .profilepress-myaccount-submenu-item.ppsubmenu-active {
-    border-bottom: 3px solid #6c757d;
+    border-bottom: 3px solid var(--_pp-t-accent, #6c757d);
 }
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content h3 {
@@ -1226,13 +1279,13 @@ html .pp-form-container .select2 input.select2-search__field {
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content .profilepress-myaccount-cover-image-empty {
     min-height: 250px;
-    background-color: #eee;
+    background-color: var(--_pp-t-surface, #eee);
 }
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content .profilepress-myaccount-delete-cover-image-wrap {
     padding: .75em;
-    background-color: #fff;
-    border: 1px solid rgba(0, 0, 0, .125);
+    background-color: var(--_pp-t-bg, #fff);
+    border: 1px solid var(--_pp-t-border, rgba(0, 0, 0, .125));
     margin-bottom: 0;
     border-radius: .25em;
 }
@@ -1273,9 +1326,9 @@ html .pp-form-container .select2 input.select2-search__field {
     font-size: 1em;
     font-weight: 400;
     line-height: 1.5;
-    background-color: #fff;
+    background-color: var(--_pp-t-bg, #fff);
     background-clip: padding-box;
-    border: 1px solid #ced4da;
+    border: 1px solid var(--_pp-t-border, #ced4da);
     border-radius: .25em;
     transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
     overflow: visible;
@@ -1291,8 +1344,8 @@ html .pp-form-container .select2 input.select2-search__field {
 #profilepress-myaccount-wrapper .profilepress-myaccount-content input.profilepress-myaccount-form-control:focus,
 #profilepress-myaccount-wrapper .profilepress-myaccount-content textarea.profilepress-myaccount-form-control:focus,
 #profilepress-myaccount-wrapper .profilepress-myaccount-content select.profilepress-myaccount-form-control:focus {
-    background-color: #fff;
-    border-color: #bbb;
+    background-color: var(--_pp-t-bg, #fff);
+    border-color: var(--_pp-t-muted, #bbb);
     outline: 0;
     box-shadow: none;
 }
@@ -1304,9 +1357,9 @@ html .pp-form-container .select2 input.select2-search__field {
 }
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content .profilepress-myaccount-form-wrap .profilepress-myaccount-form-field input[type=submit]:hover {
-    color: #fff;
-    background-color: #0069d9;
-    border-color: #0062cc;
+    color: var(--_pp-t-on-accent, #fff);
+    background-color: var(--_pp-t-accent, #0069d9);
+    border-color: var(--_pp-t-accent, #0062cc);
     text-decoration: none;
 }
 
@@ -1337,9 +1390,9 @@ html .pp-form-container .select2 input.select2-search__field {
     padding: .375em .75em;
     font-weight: 400;
     line-height: 1.5;
-    color: #495057;
-    background-color: #fff;
-    border: 1px solid #ced4da;
+    color: var(--_pp-t-text, #495057);
+    background-color: var(--_pp-t-bg, #fff);
+    border: 1px solid var(--_pp-t-border, #ced4da);
     border-radius: .25em;
 }
 
@@ -1354,9 +1407,9 @@ html .pp-form-container .select2 input.select2-search__field {
     height: calc(1.5em + .75em);
     padding: .375em .75em;
     line-height: 1.5;
-    color: #495057;
+    color: var(--_pp-t-text, #495057);
     content: "Browse";
-    background-color: #e9ecef;
+    background-color: var(--_pp-t-surface, #e9ecef);
     border-left: inherit;
     border-radius: 0 .25em .25em 0;
 }
@@ -1381,8 +1434,8 @@ html .pp-form-container .select2 input.select2-search__field {
 #profilepress-myaccount-wrapper .profilepress-myaccount-content .profilepress-myaccount-delete-avatar {
     position: relative;
     padding: .75em 1.25em;
-    background-color: #fff;
-    border: 1px solid rgba(0, 0, 0, .125);
+    background-color: var(--_pp-t-bg, #fff);
+    border: 1px solid var(--_pp-t-border, rgba(0, 0, 0, .125));
     margin-bottom: 0;
     border-radius: .25em;
     justify-content: space-between !important;
@@ -1425,10 +1478,10 @@ html .pp-form-container .select2 input.select2-search__field {
 }
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content input.profilepress-myaccount-form-control::-webkit-file-upload-button {
-    background: #fff;
+    background: var(--_pp-t-bg, #fff);
     border-radius: 6px;
     font-size: 14px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--_pp-t-border, #ddd);
 }
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content .select2-selection {
@@ -2175,7 +2228,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     box-shadow: none !important;
     margin: 0 !important;
     position: static;
-    background-color: #ffffff;
+    background-color: var(--_pp-t-bg, #ffffff);
 }
 
 .pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-member-directory-search-line .ppressmd-do-search {
@@ -2258,10 +2311,10 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     margin: 0;
     position: absolute;
     height: auto;
-    background: #fff;
+    background: var(--_pp-t-bg, #fff);
     z-index: 10;
     display: none;
-    border: 1px solid #ddd;
+    border: 1px solid var(--_pp-t-border, #ddd);
     box-shadow: 0 7px 14px 0 rgba(50, 50, 93, 0.1), 0 3px 6px 0 rgba(0, 0, 0, 0.07);
     -webkit-box-shadow: 0 7px 14px 0 rgba(50, 50, 93, 0.1), 0 3px 6px 0 rgba(0, 0, 0, 0.07);
     box-sizing: border-box;
@@ -2353,19 +2406,23 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 .pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-search .ppressmd-search-filter.ppressmd-text-filter-type input:not(.select2-search__field),
 .pp-member-directory .ppressmd-member-directory-header .select2.select2-container .select2-selection {
     background-color: transparent;
-    border: 1px solid #dddddd !important;
+    border: 1px solid var(--ppress-md-field-border, var(--_pp-t-border, #dddddd)) !important;
 }
 
 .pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-search .ppressmd-search-filter.ppressmd-text-filter-type input,
 .pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-member-directory-search-line label .ppressmd-search-line,
 .pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-member-directory-nav-line .ppress-material-icons,
 .pp-member-directory .ppressmd-member-directory-header .select2.select2-container .select2-selection__rendered {
-    color: #666666;
+    color: var(--ppress-md-field-text, var(--_pp-t-muted, #666666)) !important;
     background-color: transparent;
 }
 
+/* The border keeps the field border colour (the admin's, the theme's or #ddd) while focused. Themes with their own
+   colours also get a focus ring in the text colour; elsewhere the variable is invalid, so there is none, as before. */
 .pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row input[type=search]:focus {
-    border: 1px solid #bbb !important;
+    border-color: var(--ppress-md-field-border, var(--_pp-t-border, #dddddd)) !important;
+    outline: 2px solid var(--_pp-t-text) !important;
+    outline-offset: 1px;
 }
 
 .pp-member-directory .ppressmd-member-directory-header .ppressmd-button {
@@ -2457,7 +2514,8 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 }
 
 .pp-member-directory .ppressmd-member-directory-header .select2-container.select2-container--open .select2-dropdown {
-    border: 1px solid #ddd;
+    background-color: var(--_pp-t-bg, #fff);
+    border: 1px solid var(--_pp-t-border, #ddd);
     border-top: 0;
     border-radius: 0;
 }
@@ -2468,7 +2526,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     background-image: none;
     font-size: 15px;
     margin: 5px !important;
-    color: #666 !important;
+    color: var(--ppress-md-field-text, var(--_pp-t-muted, #666)) !important;
     padding: 3px 7px 4px !important;
     cursor: pointer;
     min-height: 1em !important;
@@ -2496,9 +2554,8 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 }
 
 .pp-member-directory .ppressmd-member-directory-header .select2-results li.select2-results__option.select2-results__option--highlighted {
-    background: none !important;
-    background: #f4f4f4 !important;
-    color: #666 !important;
+    background: var(--_pp-t-surface, #f4f4f4) !important;
+    color: var(--ppress-md-field-text, var(--_pp-t-text, #666)) !important;
 }
 
 
@@ -2512,7 +2569,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 .pp-member-directory .ppressmd-member-directory-header .select2-container--default .select2-selection--single .select2-selection__clear,
 .pp-member-directory .ppressmd-member-directory-header .select2-container--default .select2-selection--multiple .select2-selection__clear,
 .pp-member-directory .ppressmd-member-directory-header .select2-container--default .select2-selection--single .select2-selection__arrow b {
-    color: #888 !important;
+    color: var(--_pp-t-muted, #888) !important;
 }
 
 .pp-member-directory .ppressmd-member-directory-header .select2-container--default .select2-selection--multiple .select2-selection__clear {
@@ -2555,13 +2612,13 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     line-height: 34px;
     transition: all .2s linear;
     padding: 0 14px;
-    color: #666666;
+    color: var(--ppress-md-pagination-link, var(--_pp-t-muted, #666666)) !important;
     font-weight: normal;
 }
 
 .pp-member-directory .ppmd-pagination-wrap .page-numbers.current {
-    background: #007bff;
-    color: #ffffff;
+    background: var(--ppress-md-pagination-active-bg, var(--_pp-t-accent, #007bff)) !important;
+    color: var(--ppress-md-pagination-active-text, var(--_pp-t-on-accent, #ffffff)) !important;
 }
 
 .pp-member-directory .ppmd-pagination-wrap .page-numbers .ppress-material-icons {
@@ -2577,15 +2634,23 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.5) 0.5em, #fff 5.5em, #fff 100%);
 }
 
+/* The teaser fades into the page background: --ppress-bg, else the theme's base colour, else white. */
+@supports (color: color-mix(in srgb, red, blue)) {
+    .ppress-paywall-message-wrap {
+        --_pp-fade: var(--_pp-t-bg, #fff);
+        background: linear-gradient(to bottom, color-mix(in srgb, var(--_pp-fade) 0%, transparent), color-mix(in srgb, var(--_pp-fade) 50%, transparent) 0.5em, var(--_pp-fade) 5.5em, var(--_pp-fade) 100%);
+    }
+}
+
 .ppress-paywall-message {
     box-shadow: 0 0 0.5em 0.25em rgba(0, 0, 0, 0.125);
     padding: 1.375em;
-    border: 6px solid #ffffff;
+    border: 6px solid var(--_pp-t-bg, #ffffff);
     -webkit-border-radius: .5em;
     -moz-border-radius: .5em;
     border-radius: .5em;
-    background-color: #f4f4f4;
-    color: #333333;
+    background-color: var(--_pp-t-surface, #f4f4f4);
+    color: var(--_pp-t-text, #333333);
 }
 
 .ppress-paywall-message p:last-child {

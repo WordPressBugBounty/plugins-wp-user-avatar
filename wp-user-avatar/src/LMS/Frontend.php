@@ -92,6 +92,25 @@ class Frontend
         wp_enqueue_script('ppress-lms');
     }
 
+    /**
+     * The LMS accent colour setting, only when it was changed, so courses otherwise take the theme's accent (see
+     * lms.css), or always when the front end doesn't follow the theme (ppress_follow_theme_styles). With it, the text
+     * colour for it, for browsers without relative colours.
+     *
+     * @return string
+     */
+    public static function accent_css()
+    {
+        $accent = Settings::accent_color();
+
+        // without the theme's styling it's always printed, as before.
+        if (RegisterScripts::follow_theme_styles() && strtolower($accent) === strtolower(Settings::DEFAULT_ACCENT_COLOR)) return '';
+
+        $on_accent = RegisterScripts::accent_contrast_color($accent);
+
+        return sprintf(':root{--ppress-lms-accent:%s;%s}', $accent, '' !== $on_accent ? sprintf('--_pp-lms-on-accent:%s;', $on_accent) : '');
+    }
+
     public static function register_assets()
     {
         static $registered = false;
@@ -103,7 +122,15 @@ class Frontend
         $suffix = RegisterScripts::asset_suffix();
 
         wp_register_style('ppress-lms', PPRESS_ASSETS_URL . "/css/lms{$suffix}.css", [], PPRESS_VERSION_NUMBER);
-        wp_add_inline_style('ppress-lms', sprintf(':root{--ppress-lms-accent:%s;}', Settings::accent_color()));
+        // also here for pages that print the course styles without ProfilePress's front-end stylesheet.
+        $theme_preset_css = RegisterScripts::theme_preset_css();
+        if ('' !== $theme_preset_css) wp_add_inline_style('ppress-lms', $theme_preset_css);
+
+        $theme_reset_css = RegisterScripts::theme_reset_css();
+        if ('' !== $theme_reset_css) wp_add_inline_style('ppress-lms', $theme_reset_css);
+
+        $accent_css = self::accent_css();
+        if ('' !== $accent_css) wp_add_inline_style('ppress-lms', $accent_css);
 
         wp_register_script('ppress-lms', PPRESS_ASSETS_URL . "/js/lms{$suffix}.js", [], PPRESS_VERSION_NUMBER, true);
 

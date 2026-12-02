@@ -11,7 +11,10 @@ class DBUpdates
 {
     public static $instance;
 
-    const DB_VER = 18;
+    const DB_VER = 20;
+
+    /** returned by an update routine that must run again later */
+    const NOT_DONE = 'ppress_db_update_not_done';
 
     public function init_options()
     {
@@ -51,7 +54,12 @@ class DBUpdates
             $update_method = "update_routine_{$current_db_ver}";
 
             if (method_exists($this, $update_method)) {
-                call_user_func(array($this, $update_method));
+                // a routine returning NOT_DONE isn't done (another request is running it, or it failed and waits to be
+                // retried): stop before it, so it runs again on a later request.
+                if (self::NOT_DONE === call_user_func(array($this, $update_method))) {
+                    $current_db_ver--;
+                    break;
+                }
             }
         }
 
@@ -284,6 +292,118 @@ class DBUpdates
 
         // orders cached earlier in this request still have the old value.
         ppress_cache_transform_flush('order_factory_');
+        \ProfilePress\Core\Membership\Repositories\OrderRepository::flush_cache();
+    }
+
+    /**
+     * Adds the session_expiry index to the sessions table, used by the expired-session cleanup.
+     */
+    public function update_routine_19()
+    {
+        require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+
+        dbDelta(CreateDBTables::sessions_table_sql());
+    }
+
+    /**
+     * Indexes the orders table's subscription_id, and the order meta table, which had none: looking up a
+     * subscription's orders, or an order's meta, read the whole table.
+     */
+    const INDEX_UPDATE_LOCK = 'ppress_db_update_20_lock';
+    const INDEX_UPDATE_RETRY = 'ppress_db_update_20_retry_at';
+    /** the last failed attempt: ['time' => int, 'errors' => [['sql' => string, 'error' => string], ...]] */
+    const INDEX_UPDATE_ERROR = 'ppress_db_update_20_error';
+    /** the admin notice about it (AdminNotices::db_index_update_failed()), shown again after each failed attempt */
+    const INDEX_UPDATE_NOTICE = 'ppress-db-index-update-failed';
+
+    /** @var array the indexes that couldn't be added in this request, see INDEX_UPDATE_ERROR */
+    protected $index_errors = [];
+
+    /**
+     * Adds the orders and order meta indexes. On a large table an ALTER can take minutes and every admin request runs
+     * the update until it's done, so only one request runs it at a time; and it only counts as done once the indexes
+     * exist. If adding one fails, it's tried again a day later rather than on every request.
+     *
+     * @return true|string NOT_DONE while not done.
+     */
+    public function update_routine_20()
+    {
+        // autoloaded, so waiting for the retry costs no query.
+        if ((int)get_option(self::INDEX_UPDATE_RETRY, 0) > time()) return self::NOT_DONE;
+
+        if ( ! add_option(self::INDEX_UPDATE_LOCK, time(), '', 'no')) {
+            // another request is adding them; a lock left by a request that died is taken over after an hour.
+            if ((int)get_option(self::INDEX_UPDATE_LOCK) > time() - HOUR_IN_SECONDS) return self::NOT_DONE;
+            update_option(self::INDEX_UPDATE_LOCK, time(), 'no');
+        }
+
+        $this->index_errors = [];
+
+        try {
+            $done = $this->add_index_if_missing(DBTables::orders_db_table(), 'subscription_id', 'subscription_id');
+            $done = $this->add_index_if_missing(DBTables::order_meta_db_table(), 'ppress_order_id', 'ppress_order_id') && $done;
+            $done = $this->add_index_if_missing(DBTables::order_meta_db_table(), 'meta_key', 'meta_key(191)') && $done;
+        } finally {
+            delete_option(self::INDEX_UPDATE_LOCK);
+        }
+
+        if ($done) {
+            delete_option(self::INDEX_UPDATE_RETRY);
+            delete_option(self::INDEX_UPDATE_ERROR);
+        } else {
+            update_option(self::INDEX_UPDATE_RETRY, time() + DAY_IN_SECONDS, 'yes');
+            // later updates wait behind this one, so admins are told (see AdminNotices::db_index_update_failed()).
+            update_option(self::INDEX_UPDATE_ERROR, ['time' => time(), 'errors' => $this->index_errors], 'no');
+            // a dismissed notice shows again after each failed attempt.
+            if (class_exists('\ProfilePressVendor\PAnD')) {
+                \ProfilePressVendor\PAnD::set_admin_notice_cache(self::INDEX_UPDATE_NOTICE, 0);
+            }
+        }
+
+        return $done ? true : self::NOT_DONE;
+    }
+
+    /**
+     * @param string $table
+     * @param string $index index name
+     * @param string $columns column list, e.g. "meta_key(191)"
+     *
+     * @return bool whether the index is there now (or the table doesn't exist yet).
+     */
+    protected function add_index_if_missing($table, $index, $columns)
+    {
+        global $wpdb;
+
+        // the table may not exist yet on a fresh install; CreateDBTables adds the index there.
+        // case-insensitive: with lower_case_table_names=1 the server reports the name in lower case.
+        $found = (string)$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
+
+        if (0 !== strcasecmp($found, $table)) return true;
+
+        $existing = $wpdb->get_results($wpdb->prepare("SHOW INDEX FROM `$table` WHERE Key_name = %s", $index));
+
+        if ( ! empty($existing)) return true;
+
+        $sql = "ALTER TABLE `$table` ADD INDEX `$index` ($columns)";
+
+        // two admin requests running the update at once: the second ALTER fails with a harmless duplicate key name.
+        $suppress = $wpdb->suppress_errors(true);
+        $wpdb->query($sql);
+        $error = (string)$wpdb->last_error;
+        $wpdb->suppress_errors($suppress);
+
+        if ('' === $error) return true;
+
+        // any other failure (e.g. no permission to alter the table) is logged: the index is still missing.
+        if (empty($wpdb->get_results($wpdb->prepare("SHOW INDEX FROM `$table` WHERE Key_name = %s", $index)))) {
+            error_log(sprintf('ProfilePress: could not add the %s index to %s: %s', $index, $table, $error));
+
+            $this->index_errors[] = ['sql' => $sql . ';', 'error' => $error];
+
+            return false;
+        }
+
+        return true;
     }
 
     public static function get_instance()

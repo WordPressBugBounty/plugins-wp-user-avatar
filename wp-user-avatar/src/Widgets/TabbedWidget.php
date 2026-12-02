@@ -233,39 +233,14 @@ class TabbedWidget extends \WP_Widget
     }
 
 
-    public function form($instance)
+    /**
+     * The widget's default styles, also used by the Tabbed Login block.
+     *
+     * @return string
+     */
+    public static function default_css()
     {
-        if (isset($instance['title'])) {
-            $title = $instance['title'];
-        } else {
-            $title = esc_html__('Login / Sign up', 'wp-user-avatar');
-        }
-
-        if (isset($instance['login_text'])) {
-            $login_text = $instance['login_text'];
-        } else {
-            $login_text = esc_html__('Have an account?', 'wp-user-avatar');
-        }
-
-        if (isset($instance['reg_text'])) {
-            $reg_text = $instance['reg_text'];
-        } else {
-            $reg_text = esc_html__('Don\'t have an account?', 'wp-user-avatar');
-        }
-
-        if (isset($instance['lostp_text'])) {
-            $lostp_text = $instance['lostp_text'];
-        } else {
-            $lostp_text = esc_html__('Forgot Password?', 'wp-user-avatar');
-        }
-
-        $auto_login_after_reg = ppress_get_setting('set_auto_login_after_reg', 'off');
-
-        if (isset($instance['auto_login_after_reg'])) {
-            $auto_login_after_reg = $instance['auto_login_after_reg'];
-        }
-
-        $tabbed_css = isset($instance['tabbed_css']) ? $instance['tabbed_css'] : <<<CSS
+        return <<<CSS
 .pp-tab-status {
     background: rgba(247, 245, 231, 0.7);
     padding: 10px 8px;
@@ -471,6 +446,41 @@ class TabbedWidget extends \WP_Widget
     background-color: #34495e;
 }
 CSS;
+    }
+
+    public function form($instance)
+    {
+        if (isset($instance['title'])) {
+            $title = $instance['title'];
+        } else {
+            $title = esc_html__('Login / Sign up', 'wp-user-avatar');
+        }
+
+        if (isset($instance['login_text'])) {
+            $login_text = $instance['login_text'];
+        } else {
+            $login_text = esc_html__('Have an account?', 'wp-user-avatar');
+        }
+
+        if (isset($instance['reg_text'])) {
+            $reg_text = $instance['reg_text'];
+        } else {
+            $reg_text = esc_html__('Don\'t have an account?', 'wp-user-avatar');
+        }
+
+        if (isset($instance['lostp_text'])) {
+            $lostp_text = $instance['lostp_text'];
+        } else {
+            $lostp_text = esc_html__('Forgot Password?', 'wp-user-avatar');
+        }
+
+        $auto_login_after_reg = ppress_get_setting('set_auto_login_after_reg', 'off');
+
+        if (isset($instance['auto_login_after_reg'])) {
+            $auto_login_after_reg = $instance['auto_login_after_reg'];
+        }
+
+        $tabbed_css = isset($instance['tabbed_css']) ? $instance['tabbed_css'] : self::default_css();
         ?>
         <p>
             <label for="<?php echo $this->get_field_id('title'); ?>"><?php _e('Title:'); ?></label>

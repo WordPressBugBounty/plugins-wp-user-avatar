@@ -153,7 +153,7 @@ class FormProcessor
             EditUserProfile::remove_user_cover_image();
         }
 
-        if (isset($_POST['eup_submit'])) {
+        if (isset($_POST['eup_submit']) && is_user_logged_in()) {
             $state_key = 'edit_profile_form_error';
 
             if (self::get_global_state_error($state_key)) {

@@ -1,5 +1,41 @@
 ﻿== Changelog ==
 
+= 4.18.2 =
+* Premium: Added [Affiliates addon](https://profilepress.com/addons/affiliates/?ref=changelog).
+* New: Blocks for ProfilePress forms (login, registration, password reset, edit profile, melange, user profile and member directory) and widgets (My Account, Tabbed Login and User Panel). Needs WordPress 7.0 or later.
+* New: Pricing Table block for the [profilepress-plans] shortcode.
+* Security fix: Stop the public profile biography from turning entity-encoded markup inside attributes into live HTML.
+* Security fix: Validate legacy avatar uploads against their actual image content and remove invalid files before they can be served.
+* Security improvement: Save legacy avatar images with random filenames and validated extensions.
+* Security fix: Require a logged-in user for edit profile submissions, so a logged-out request can no longer delete every legacy avatar on the site.
+* Improvement: The checkout session cookie is now signed, HttpOnly and SameSite=Lax, and only set once a visitor has checkout details to keep, so other pages stay cacheable.
+* Improvement: Checkout requests made at the same time no longer overwrite each other's coupon, tax and VAT details.
+* Improvement: Clear checkout details (coupon, tax country, VAT number) on logout.
+* Improvement: Faster cleanup of expired checkout sessions.
+* Improvement: Harden checkout session storage against PHP object injection.
+* Improvement: Checkout, My Account, the paywall teaser, member directories and course pages now follow your theme's colours and fonts. Set the --ppress-* CSS custom properties to restyle them.
+* Improvement: Pricing table text stays readable on light and dark colour palettes.
+* Improvement: Added alt text to profile photos and accessible names to profile social links.
+* Improvement: EU VAT numbers are now checked with the VIES REST API instead of SOAP, and can be entered with or without the country prefix. Added Northern Ireland and Monaco.
+* Improvement: Time-based plan change credit is now measured against the current billing period.
+* Improvement: Faster order and subscription lookups with new database indexes on the orders and order meta tables.
+* Improvement: Expired subscriptions are now checked every hour instead of once a day. Subscription notes name this as "the subscription expiry check".
+* Improvement: A subscription expiration date set in the admin now ends at 23:59:59 in the site timezone instead of the time of day it was saved.
+* Fixed bug where subscription expiration dates were saved in site time but checked as UTC, so on sites not set to UTC access ended hours before or after the displayed date. Expiration dates are now stored in UTC, including the value passed to the ppress_plan_expiration_datetime filter.
+* Added ppress_admin_coupon_settings filter to add fields to the coupon screen.
+* Added ppress_allow_free_trial_on_plan_change and ppress_device_cookie_lifetime filters.
+* Fixed bug where expired checkout sessions were never cleaned up on SQLite (e.g. WordPress Playground).
+* Fixed bug where an expired password reset link showed no message.
+* Fixed bug where the admin bar was forced on for roles not ticked under Admin Bar & Dashboard.
+* Fixed bug where setting a subscription to Expired with a future expiration date did not end it.
+* Fixed bug where the time-based plan change credit shrank with every renewal.
+* Fixed bug where a member upgrading during a free trial received a plan change credit.
+* Fixed bug where members could start a new free trial every time they changed plan.
+* Fixed bug where protected WooCommerce products could still be added to the cart, and their purchase options showed on block themes.
+* Fixed bug where a Content Protection rule on the front page, an archive or search restricted every post listed there.
+* Fixed bug where an order added, changed, refunded or deleted earlier in a request was not seen later in that request, so a refunded cancelled subscription stayed active until the next page load.
+* Fixed fatal error when clearing session data while sessions are not running.
+
 = 4.18.1 =
 * Added filters to customize the frontend profile URL slug.
 * Improvement: Made ProfilePress menu links work in block themes' Navigation block.

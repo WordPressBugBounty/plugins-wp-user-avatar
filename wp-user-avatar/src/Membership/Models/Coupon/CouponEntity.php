@@ -31,6 +31,8 @@ use ProfilePressVendor\Carbon\CarbonImmutable;
  */
 class CouponEntity extends AbstractModel implements ModelInterface
 {
+    const DB_META_KEY = 'cpmeta';
+
     protected $id = 0;
 
     protected $code = '';
@@ -296,6 +298,66 @@ class CouponEntity extends AbstractModel implements ModelInterface
     /**
      * @return false|int
      */
+    public function get_meta_flag_id()
+    {
+        return sprintf('%s_%d', self::DB_META_KEY, $this->get_id());
+    }
+
+    /**
+     * Extra data for a coupon, e.g. fields that add-ons add to the coupon screen (see the
+     * "ppress_admin_coupon_settings" filter). Stored in ProfilePress's meta table, like subscription meta.
+     *
+     * @return string|null
+     */
+    public function get_meta($meta_key)
+    {
+        global $wpdb;
+
+        if ( ! $this->exists()) return null;
+
+        $table = \ProfilePress\Core\Base::meta_data_db_table();
+
+        return $wpdb->get_var(
+            $wpdb->prepare("SELECT meta_value FROM $table WHERE flag = %s AND meta_key = %s", $this->get_meta_flag_id(), $meta_key)
+        );
+    }
+
+    /**
+     * @return int|false
+     */
+    public function update_meta($meta_key, $meta_value)
+    {
+        global $wpdb;
+
+        if ( ! $this->exists()) return false;
+
+        $table = \ProfilePress\Core\Base::meta_data_db_table();
+
+        // check the row exists by ID: get_meta() can't tell a missing row from an empty value.
+        $existing_id = $wpdb->get_var(
+            $wpdb->prepare("SELECT id FROM $table WHERE flag = %s AND meta_key = %s LIMIT 1", $this->get_meta_flag_id(), $meta_key)
+        );
+
+        if (empty($existing_id)) {
+            return $wpdb->insert($table, ['flag' => $this->get_meta_flag_id(), 'meta_key' => $meta_key, 'meta_value' => $meta_value], ['%s', '%s', '%s']);
+        }
+
+        return $wpdb->update($table, ['meta_value' => $meta_value], ['flag' => $this->get_meta_flag_id(), 'meta_key' => $meta_key], ['%s'], ['%s', '%s']);
+    }
+
+    public function delete_meta($meta_key)
+    {
+        global $wpdb;
+
+        if ( ! $this->exists()) return false;
+
+        return false !== $wpdb->delete(
+                \ProfilePress\Core\Base::meta_data_db_table(),
+                ['flag' => $this->get_meta_flag_id(), 'meta_key' => $meta_key],
+                ['%s', '%s']
+            );
+    }
+
     public function save()
     {
         if ($this->exists()) {

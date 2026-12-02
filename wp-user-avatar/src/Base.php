@@ -180,6 +180,7 @@ class Base extends DBTables
         Miscellaneous::get_instance();
         ProfileUrlRewrite::get_instance();
         WidgetsInit::init();
+        Blocks\Blocks::init();
         AdminBarDashboardAccess\Init::get_instance();
         add_action('plugins_loaded', function () {
             FormPreviewHandler::get_instance();

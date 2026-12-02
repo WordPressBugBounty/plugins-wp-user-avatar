@@ -3,10 +3,24 @@
 /**
  * Utility class for session utilities
  *
+ * Based on WP Session Manager 2.0.2 by Eric Mann. Sessions are read straight from the table by primary key;
+ * there is deliberately no object cache layer, as keeping it consistent with concurrent writers isn't worth
+ * saving one indexed lookup.
+ *
  * THIS CLASS SHOULD NEVER BE INSTANTIATED
  */
 class WP_PPress_Session_Utils
 {
+    /**
+     * @return string
+     */
+    protected static function table()
+    {
+        global $wpdb;
+
+        return "{$wpdb->prefix}ppress_sessions";
+    }
+
     /**
      * Count the total sessions in the database.
      *
@@ -18,7 +32,7 @@ class WP_PPress_Session_Utils
     {
         global $wpdb;
 
-        $query = "SELECT COUNT(*) FROM {$wpdb->prefix}ppress_sessions";
+        $query = "SELECT COUNT(*) FROM " . self::table();
 
         /**
          * Filter the query in case tables are non-standard.
@@ -30,44 +44,6 @@ class WP_PPress_Session_Utils
         $sessions = $wpdb->get_var($query);
 
         return absint($sessions);
-    }
-
-    /**
-     * Create a new, random session in the database.
-     *
-     * @param null|string $date
-     */
-    public static function create_dummy_session($date = null)
-    {
-        // Generate our date
-        if (null !== $date) {
-            $time = strtotime($date);
-
-            if (false === $time) {
-                $date = null;
-            } else {
-                $expires = date('U', strtotime($date));
-            }
-        }
-
-        // If null was passed, or if the string parsing failed, fall back on a default
-        if (null === $date) {
-            /**
-             * Filter the expiration of the session in the database
-             *
-             * @param int
-             */
-            $expires = time() + (int)apply_filters('wp_ppress_session_expiration', 30 * 60);
-        }
-
-        $session_id = self::generate_id();
-
-        // Store the session
-        self::add_session(array(
-            'session_key'    => $session_id,
-            'session_value'  => array(),
-            'session_expiry' => $expires
-        ));
     }
 
     /**
@@ -83,65 +59,23 @@ class WP_PPress_Session_Utils
     {
         global $wpdb;
 
-        $limit = absint($limit);
-        $now   = time();
+        $table = self::table();
 
-        $count = $wpdb->query(
-            $wpdb->prepare(
-                "DELETE FROM {$wpdb->prefix}ppress_sessions WHERE session_expiry < %s LIMIT %d",
-                $now,
-                $limit
-            )
+        // Find the expired keys first (uses the session_expiry index), then delete them by primary key.
+        // Portable to SQLite (no DELETE ... LIMIT) and only locks the rows being deleted.
+        $keys = $wpdb->get_col(
+            $wpdb->prepare("SELECT session_key FROM $table WHERE session_expiry < %d LIMIT %d", time(), max(1, absint($limit)))
         );
 
-        return $count;
-    }
+        if (empty($keys)) return 0;
 
-    /**
-     * Delete old sessions from the options table.
-     *
-     * @param int $limit Maximum number of sessions to delete.
-     *
-     * @return int Sessions deleted.
-     * @global wpdb $wpdb
-     *
-     */
-    protected static function delete_old_sessions_from_options($limit = 1000)
-    {
-        global $wpdb;
+        $placeholders = implode(', ', array_fill(0, count($keys), '%s'));
 
-        $limit = absint($limit);
+        $count = $wpdb->query(
+            $wpdb->prepare("DELETE FROM $table WHERE session_key IN ($placeholders) AND session_expiry < %d", array_merge($keys, [time()]))
+        );
 
-        $keys = $wpdb->get_results("SELECT option_name, option_value FROM $wpdb->options WHERE option_name LIKE '_wp_ppress_session_expires_%' ORDER BY option_value ASC LIMIT 0, {$limit}");
-
-        $now     = time();
-        $expired = array();
-        $count   = 0;
-
-        foreach ($keys as $expiration) {
-            $key     = $expiration->option_name;
-            $expires = $expiration->option_value;
-
-            if ($now > $expires) {
-                $session_id = preg_replace("/[^A-Za-z0-9_]/", '', substr($key, 20));
-
-                $expired[] = $key;
-                $expired[] = "_wp_ppress_session_{$session_id}";
-                $count     += 1;
-            }
-        }
-
-        // Delete expired sessions
-        if ( ! empty($expired)) {
-            $placeholders = array_fill(0, count($expired), '%s');
-            $format       = implode(', ', $placeholders);
-            $query        = "DELETE FROM $wpdb->options WHERE option_name IN ($format)";
-
-            $prepared = $wpdb->prepare($query, $expired);
-            $wpdb->query($prepared);
-        }
-
-        return $count;
+        return (int)$count;
     }
 
     /**
@@ -155,45 +89,30 @@ class WP_PPress_Session_Utils
     {
         global $wpdb;
 
-        return $wpdb->query("TRUNCATE TABLE {$wpdb->prefix}ppress_sessions");
+        return $wpdb->query("TRUNCATE TABLE " . self::table());
     }
 
     /**
-     * Remove all sessions from the options table, regardless of expiration.
-     *
-     * @return int Sessions deleted
-     * @global wpdb $wpdb
-     *
-     */
-    public static function delete_all_sessions_from_options()
-    {
-        global $wpdb;
-
-        $count = $wpdb->query("DELETE FROM $wpdb->options WHERE option_name LIKE '_wp_ppress_session_%'");
-
-        return (int)($count / 2);
-    }
-
-    /**
-     * Generate a new, random session ID.
+     * Generate a new, cryptographically random session ID (32 hex characters).
      *
      * @return string
      */
     public static function generate_id()
     {
-        require_once(ABSPATH . 'wp-includes/class-phpass.php');
-        $hash = new PasswordHash(8, false);
-
-        return md5($hash->get_random_bytes(32));
+        try {
+            return bin2hex(random_bytes(16));
+        } catch (\Exception $e) {
+            return md5(wp_generate_password(32, true, true) . microtime());
+        }
     }
 
     /**
      * Get session from database.
      *
      * @param string $session_id The session ID to retrieve
-     * @param array $default The default value to return if the option does not exist.
+     * @param mixed $default The default value to return if the session does not exist or has expired.
      *
-     * @return array Session data
+     * @return array|mixed Session data, or $default.
      */
     public static function get_session($session_id, $default = array())
     {
@@ -201,17 +120,21 @@ class WP_PPress_Session_Utils
 
         $session = $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT * FROM {$wpdb->prefix}ppress_sessions WHERE session_key = %s",
-                esc_sql($session_id)
+                "SELECT session_value FROM " . self::table() . " WHERE session_key = %s AND session_expiry >= %d ORDER BY session_id DESC LIMIT 1",
+                $session_id,
+                time()
             ),
             ARRAY_A
         );
 
-        if ($session === null) {
+        if (null === $session) {
             return $default;
         }
 
-        return unserialize($session['session_value']);
+        // Session data is always stored as plain arrays/scalars; never instantiate objects from storage.
+        $data = @unserialize($session['session_value'], ['allowed_classes' => false]);
+
+        return is_array($data) ? $data : $default;
     }
 
     /**
@@ -225,17 +148,138 @@ class WP_PPress_Session_Utils
     {
         global $wpdb;
 
-        $exists = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->prefix}ppress_sessions WHERE session_key = %s", $session_id));
+        $exists = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM " . self::table() . " WHERE session_key = %s", $session_id));
 
         return $exists > 0;
     }
 
+    /**
+     * Read a session row straight from the database, including an expired one that GC hasn't removed yet.
+     * Used to merge into the latest stored copy before a write.
+     *
+     * @param string $session_id
+     *
+     * @return array|null ['data' => array, 'expiry' => int], or null if there is no row.
+     */
+    public static function get_session_row($session_id)
+    {
+        global $wpdb;
+
+        $row = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT session_value, session_expiry FROM " . self::table() . " WHERE session_key = %s ORDER BY session_id DESC LIMIT 1",
+                $session_id
+            ),
+            ARRAY_A
+        );
+
+        if (null === $row) return null;
+
+        $data = @unserialize($row['session_value'], ['allowed_classes' => false]);
+
+        return ['data' => is_array($data) ? $data : [], 'expiry' => (int)$row['session_expiry']];
+    }
+
+    /**
+     * Insert or update a session. If a concurrent request inserted the same session first, the
+     * duplicate-key insert fails quietly and we update instead.
+     *
+     * session_expiry only ever moves forward: a request that started with an older cookie can neither
+     * shorten a session another request extended, nor leave a row it writes to in an expired state.
+     *
+     * Not using REPLACE INTO: it would churn the auto-increment session_id, and on SQLite (WordPress
+     * Playground, the test suite) session_key is not a unique key, so REPLACE would add duplicate rows.
+     *
+     * @param string $session_id
+     * @param array $data Session data to store.
+     * @param int $expires Unix timestamp the session expires at, at the earliest.
+     * @param bool|null $exists Whether the row is known to exist; null to look it up.
+     *
+     * @return bool|int
+     */
+    public static function write_session($session_id, $data, $expires, $exists = null)
+    {
+        global $wpdb;
+
+        if (empty($session_id)) {
+            return false;
+        }
+
+        $table   = self::table();
+        $value   = serialize($data);
+        $expires = (int)$expires;
+        $result  = false;
+
+        if (null === $exists) {
+            $exists = self::session_exists($session_id);
+        }
+
+        $update = function () use ($wpdb, $table, $value, $expires, $session_id) {
+            return $wpdb->query(
+                $wpdb->prepare(
+                    "UPDATE $table SET session_value = %s, session_expiry = CASE WHEN session_expiry < %d THEN %d ELSE session_expiry END WHERE session_key = %s",
+                    $value,
+                    $expires,
+                    $expires,
+                    $session_id
+                )
+            );
+        };
+
+        if ($exists) {
+            $result = $update();
+
+            // 0 rows: either nothing changed (MySQL counts changed rows) or the row vanished since the caller
+            // looked, e.g. GC removed it. Only the latter needs the insert below.
+            if (0 === $result && ! self::session_exists($session_id)) {
+                $exists = false;
+            }
+        }
+
+        if ( ! $exists) {
+            $suppress = $wpdb->suppress_errors(true);
+            $result   = $wpdb->insert(
+                $table,
+                array('session_key' => $session_id, 'session_value' => $value, 'session_expiry' => $expires),
+                array('%s', '%s', '%d')
+            );
+            $wpdb->suppress_errors($suppress);
+
+            // A concurrent request inserted it first: update theirs instead (once; no retry loop).
+            if (false === $result) {
+                $result = $update();
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Move a session's expiry forward. Never moves it back, so concurrent refreshes can't shorten a session.
+     *
+     * @param string $session_id
+     * @param int $expires
+     *
+     * @return bool|int
+     */
+    public static function extend_session($session_id, $expires)
+    {
+        global $wpdb;
+
+        return $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE " . self::table() . " SET session_expiry = %d WHERE session_key = %s AND session_expiry < %d",
+                (int)$expires,
+                $session_id,
+                (int)$expires
+            )
+        );
+    }
 
     /**
      * Add session in database.
      *
      * @param array $data Data to update (in column => value pairs). Both $data columns and $data values should be "raw" (neither should be SQL escaped).
-     *                    This means that if you are using GET or POST data you may need to use stripslashes() to avoid slashes ending up in the database.
      *
      * @return bool|int false if the row could not be inserted or the number of affected rows (which will always be 1).
      */
@@ -247,15 +291,13 @@ class WP_PPress_Session_Utils
             return false;
         }
 
-        $result = $wpdb->insert("{$wpdb->prefix}ppress_sessions", $data);
-
-        return $result;
+        return $wpdb->insert(self::table(), $data);
     }
 
     /**
      * Delete session in database.
      *
-     * @param int $session_id The session ID to update
+     * @param string $session_id The session ID to delete
      *
      * @return bool
      */
@@ -267,7 +309,7 @@ class WP_PPress_Session_Utils
             return false;
         }
 
-        $wpdb->delete("{$wpdb->prefix}ppress_sessions", array('session_key' => $session_id));
+        $wpdb->delete(self::table(), array('session_key' => $session_id));
 
         return true;
     }
@@ -275,13 +317,10 @@ class WP_PPress_Session_Utils
     /**
      * Update session in database.
      *
-     * @param int $session_id The session ID to update
+     * @param string $session_id The session ID to update
      * @param array $data Data to update (in column => value pairs). Both $data columns and $data values should be "raw" (neither should be SQL escaped).
-     *                    This means that if you are using GET or POST data you may need to use stripslashes() to avoid slashes ending up in the database.
      *
      * @return bool|int the number of rows updated, or false if there is an error.
-     *                  Keep in mind that if the $data matches what is already in the database, no rows will be updated, so 0 will be returned.
-     *                  Because of this, you should probably check the return with false === $result
      */
     public static function update_session($session_id = '', $data = array())
     {
@@ -291,8 +330,6 @@ class WP_PPress_Session_Utils
             return false;
         }
 
-        $result = $wpdb->update("{$wpdb->prefix}ppress_sessions", $data, array('session_key' => $session_id));
-
-        return $result;
+        return $wpdb->update(self::table(), $data, array('session_key' => $session_id));
     }
-} 
+}

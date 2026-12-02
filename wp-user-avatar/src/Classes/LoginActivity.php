@@ -45,7 +45,7 @@ class LoginActivity
         $user_id     = $wp_user->ID;
         $ip_address  = ppress_get_ip_address();
         $user_agent  = self::current_user_agent();
-        $device_hash = wp_hash($this->get_device_id());
+        $device_hash = wp_hash($this->get_device_id($wp_user));
         $fingerprint = wp_hash($ip_address . '|' . $user_agent);
 
         $devices = self::get_known_devices($user_id);
@@ -154,9 +154,10 @@ class LoginActivity
     /**
      * Random ID stored in a long-lived cookie that identifies this browser across logins.
      *
+     * @param \WP_User $wp_user
      * @return string
      */
-    protected function get_device_id()
+    protected function get_device_id($wp_user)
     {
         $device_id = isset($_COOKIE[self::DEVICE_COOKIE]) ? sanitize_text_field(wp_unslash($_COOKIE[self::DEVICE_COOKIE])) : '';
 
@@ -165,7 +166,9 @@ class LoginActivity
         $device_id = bin2hex(random_bytes(16));
 
         if ( ! headers_sent()) {
-            setcookie(self::DEVICE_COOKIE, $device_id, time() + 2 * YEAR_IN_SECONDS, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
+            $lifetime = absint(apply_filters('ppress_device_cookie_lifetime', 2 * YEAR_IN_SECONDS, $wp_user));
+
+            setcookie(self::DEVICE_COOKIE, $device_id, time() + $lifetime, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), true);
         }
 
         $_COOKIE[self::DEVICE_COOKIE] = $device_id;

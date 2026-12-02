@@ -90,6 +90,7 @@ class RateLimiter
     const LOGIN = 'login';
     const REGISTRATION = 'registration';
     const PASSWORD_RESET = 'password_reset';
+    const VISIT = 'visit';
 
     // object cache group, used only when the site has a persistent object cache.
     const CACHE_GROUP = 'ppress_rate_limiter';
@@ -116,6 +117,7 @@ class RateLimiter
      *   password_reset_ip       reset email requests from one IP, any username.
      *   password_reset_ip_user  reset email requests for one username or email from one IP. Kept low because each
      *                           one emails a real user.
+     *   visit_ip                affiliate visit requests from one IP, any affiliate.
      *
      * Example, via the ppress_rate_limiter_limits filter: allow 10 registrations per day instead of per hour.
      *
@@ -134,6 +136,7 @@ class RateLimiter
             'registration_ip'        => ['max' => 10, 'window' => HOUR_IN_SECONDS],
             'password_reset_ip'      => ['max' => 10, 'window' => HOUR_IN_SECONDS],
             'password_reset_ip_user' => ['max' => 3, 'window' => 15 * MINUTE_IN_SECONDS],
+            'visit_ip'               => ['max' => 30, 'window' => 10 * MINUTE_IN_SECONDS],
         ]);
     }
 
@@ -197,6 +200,9 @@ class RateLimiter
             case self::REGISTRATION:
                 // registration has no identifier worth counting: bots use a new username and email every time.
                 $counters = ['registration_ip' => $ip];
+                break;
+            case self::VISIT:
+                $counters = ['visit_ip' => $ip];
                 break;
             default:
                 $counters = [];

@@ -12,7 +12,7 @@ class Cron
     {
         add_action('init', [$this, 'create_recurring_schedule']);
 
-        add_action('ppress_daily_recurring_job', [$this, 'check_for_expired_subscriptions']);
+        add_action('ppress_expire_subscriptions_job', [$this, 'check_for_expired_subscriptions']);
     }
 
     public function create_recurring_schedule()
@@ -20,10 +20,14 @@ class Cron
         if ( ! wp_next_scheduled('ppress_daily_recurring_job')) {
             wp_schedule_event(time(), 'daily', 'ppress_daily_recurring_job');
         }
+
+        if ( ! wp_next_scheduled('ppress_expire_subscriptions_job')) {
+            wp_schedule_event(time(), 'hourly', 'ppress_expire_subscriptions_job');
+        }
     }
 
     /**
-     * Check for expired subscriptions once per day and mark them as expired
+     * Check for expired subscriptions once per hour and mark them as expired
      */
     public function check_for_expired_subscriptions()
     {
@@ -31,7 +35,7 @@ class Cron
             'status'          => [SubscriptionStatus::ACTIVE, SubscriptionStatus::TRIALLING, SubscriptionStatus::CANCELLED],
             'expiration_date' => CarbonImmutable::now('UTC')->endOfDay()->toDateTimeString(),
             'date_compare'    => '<=',
-            'number'          => 100
+            'number'          => 1000
         ]);
 
         if ( ! empty($subs)) {

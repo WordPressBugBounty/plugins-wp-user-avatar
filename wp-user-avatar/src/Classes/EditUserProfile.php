@@ -90,6 +90,12 @@ class EditUserProfile
             ppress_verify_nonce();
         }
 
+        // The pp_plugin_nonce is also output on public forms (e.g. registration) for logged-out visitors (user ID 0),
+        // so a valid nonce is not proof of authorization. Only logged-in users can edit their profile.
+        if ( ! is_user_logged_in() || self::get_current_user_id() < 1) {
+            return esc_html__('You must be logged in to edit your profile.', 'wp-user-avatar');
+        }
+
         $post = $_POST;
 
         $old_user_data = get_userdata(self::get_current_user_id());
@@ -420,7 +426,10 @@ class EditUserProfile
         /** WP User Avatar Adapter STARTS */
         global $wpdb, $blog_id, $post, $wp_user_avatar;
 
-        $user_id = self::get_current_user_id();
+        $user_id = absint(self::get_current_user_id());
+
+        // Without a valid user, WP_Query ignores the 'author' arg and would match every legacy avatar site-wide.
+        if ($user_id < 1) return;
 
         if ( ! $wp_user_avatar->wpua_is_author_or_above()) {
             // Delete other uploads by user

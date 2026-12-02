@@ -1011,6 +1011,8 @@ function ppress_status_change_actor($payment_method_id = '')
         $actor = wp_get_current_user()->user_login;
     } elseif (doing_action('ppress_daily_recurring_job')) {
         $actor = esc_html__('the daily subscription check', 'wp-user-avatar');
+    } elseif (doing_action('ppress_expire_subscriptions_job')) {
+        $actor = esc_html__('the subscription expiry check', 'wp-user-avatar');
     } elseif (wp_doing_cron()) {
         $actor = esc_html__('a scheduled task', 'wp-user-avatar');
     } elseif (defined('WP_CLI') && WP_CLI) {

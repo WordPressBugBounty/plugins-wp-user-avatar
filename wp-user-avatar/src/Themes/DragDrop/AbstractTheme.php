@@ -321,6 +321,24 @@ abstract class AbstractTheme implements ThemeInterface
         return $parse_shortcode === true ? do_shortcode($return, true) : $return;
     }
 
+    /**
+     * The profile photo's alt text, escaped for an attribute: empty when the name shown beside the photo has a value,
+     * as the photo would only repeat it to screen readers, else the user's display name.
+     *
+     * @param string $name_field key of the profile field shown as the name beside the photo; "" when none is.
+     *
+     * @return string
+     */
+    public function profile_avatar_alt($name_field = '')
+    {
+        if ('' !== $name_field && '' !== trim(wp_strip_all_tags((string)$this->get_profile_field($name_field, true)))) return '';
+
+        if ( ! shortcode_exists('profile-display-name')) return '';
+
+        // the form's markup is run through do_shortcode() afterwards, so brackets in the name mustn't become shortcodes.
+        return ppress_neutralize_shortcodes(esc_attr(trim(wp_strip_all_tags(do_shortcode('[profile-display-name]', true)))));
+    }
+
     public function form_submit_button()
     {
         $submit_button_text = $this->get_meta('submit_button_text');
@@ -366,8 +384,8 @@ abstract class AbstractTheme implements ThemeInterface
         <div class="ppress-pf-profile-connect">
 
             <?php if ( ! empty($facebook_url)) :  // ignore_html set to true to quicken the parsing ?>
-                <a href="<?= $facebook_url ?>" target="_blank" class="ppress-pf-social-icon dpf-facebook">
-                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="48" height="48" viewBox="0 0 48 48" style=" fill:#000000;">
+                <a href="<?= $facebook_url ?>" target="_blank" aria-label="<?= esc_attr__('Facebook', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-facebook">
+                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="48" height="48" viewBox="0 0 48 48" style=" fill:#000000;">
                         <path fill="#039be5" d="M24 5A19 19 0 1 0 24 43A19 19 0 1 0 24 5Z"></path>
                         <path fill="#fff" d="M26.572,29.036h4.917l0.772-4.995h-5.69v-2.73c0-2.075,0.678-3.915,2.619-3.915h3.119v-4.359c-0.548-0.074-1.707-0.236-3.897-0.236c-4.573,0-7.254,2.415-7.254,7.917v3.323h-4.701v4.995h4.701v13.729C22.089,42.905,23.032,43,24,43c0.875,0,1.729-0.08,2.572-0.194V29.036z"></path>
                     </svg>
@@ -375,8 +393,8 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($twitter_url)) : ?>
-                <a href="<?= $twitter_url ?>" target="_blank" class="ppress-pf-social-icon dpf-twitter">
-                    <svg style="width: 34px;height: 34px;" fill-rule="evenodd" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+                <a href="<?= $twitter_url ?>" target="_blank" aria-label="<?= esc_attr__('X (Twitter)', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-twitter">
+                    <svg aria-hidden="true" focusable="false" style="width: 34px;height: 34px;" fill-rule="evenodd" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
                         <path d="m256 0c141.385 0 256 114.615 256 256s-114.615 256-256 256-256-114.615-256-256 114.615-256 256-256z"/>
                         <path d="m318.64 157.549h33.401l-72.973 83.407 85.85 113.495h-67.222l-52.647-68.836-60.242 68.836h-33.423l78.052-89.212-82.354-107.69h68.924l47.59 62.917zm-11.724 176.908h18.51l-119.476-157.964h-19.86z" fill="#fff" fill-rule="nonzero"/>
                     </svg>
@@ -384,8 +402,8 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($linkedin_url)) : ?>
-                <a href="<?= $linkedin_url ?>" target="_blank" class="ppress-pf-social-icon">
-                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+                <a href="<?= $linkedin_url ?>" target="_blank" aria-label="<?= esc_attr__('LinkedIn', 'wp-user-avatar') ?>" class="ppress-pf-social-icon">
+                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
                          width="48" height="48"
                          viewBox="0 0 48 48"
                          style="fill:#000000;">
@@ -396,8 +414,8 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($instagram_url)) : ?>
-                <a href="<?= $instagram_url ?>" target="_blank" class="ppress-pf-social-icon dpf-instagram">
-                    <svg viewBox="0 0 128 128" width="35px" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><g>
+                <a href="<?= $instagram_url ?>" target="_blank" aria-label="<?= esc_attr__('Instagram', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-instagram">
+                    <svg aria-hidden="true" focusable="false" viewBox="0 0 128 128" width="35px" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><g>
                             <linearGradient gradientTransform="matrix(1 0 0 -1 594 633)" gradientUnits="userSpaceOnUse" id="SVGID_1_" x1="-566.7114" x2="-493.2875" y1="516.5693" y2="621.4296">
                                 <stop offset="0" style="stop-color:#FFB900"/>
                                 <stop offset="1" style="stop-color:#9100EB"/>
@@ -420,16 +438,16 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($pinterest_url)) : ?>
-                <a href="<?= $pinterest_url ?>" target="_blank" class="ppress-pf-social-icon dpf-pinterest">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="35px" xml:space="preserve">
+                <a href="<?= $pinterest_url ?>" target="_blank" aria-label="<?= esc_attr__('Pinterest', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-pinterest">
+                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="35px" xml:space="preserve">
 <circle cx="24" cy="24" r="20" fill="#E60023"/>
                         <path fill="#FFF" d="M24.4439087,11.4161377c-8.6323242,0-13.2153931,5.7946167-13.2153931,12.1030884	c0,2.9338379,1.5615234,6.5853882,4.0599976,7.7484131c0.378418,0.1762085,0.581543,0.1000366,0.668457-0.2669067	c0.0668945-0.2784424,0.4038086-1.6369019,0.5553589-2.2684326c0.0484619-0.2015381,0.0246582-0.3746338-0.1384277-0.5731201	c-0.8269653-1.0030518-1.4884644-2.8461304-1.4884644-4.5645752c0-4.4115601,3.3399658-8.6799927,9.0299683-8.6799927	c4.9130859,0,8.3530884,3.3484497,8.3530884,8.1369019c0,5.4099731-2.7322998,9.1584473-6.2869263,9.1584473	c-1.9630737,0-3.4330444-1.6238403-2.9615479-3.6153564c0.5654297-2.3769531,1.6569214-4.9415283,1.6569214-6.6584473	c0-1.5354004-0.8230591-2.8169556-2.5299683-2.8169556c-2.006958,0-3.6184692,2.0753784-3.6184692,4.8569336	c0,1.7700195,0.5984497,2.9684448,0.5984497,2.9684448s-1.9822998,8.3815308-2.3453979,9.9415283	c-0.4019775,1.72229-0.2453003,4.1416016-0.0713501,5.7233887l0,0c0.4511108,0.1768799,0.9024048,0.3537598,1.3687744,0.4981079l0,0	c0.8168945-1.3278198,2.0349731-3.5056763,2.4864502-5.2422485c0.2438354-0.9361572,1.2468872-4.7546387,1.2468872-4.7546387	c0.6515503,1.2438965,2.5561523,2.296936,4.5831299,2.296936c6.0314941,0,10.378418-5.546936,10.378418-12.4400024	C36.7738647,16.3591919,31.3823242,11.4161377,24.4439087,11.4161377z"/></svg>
                 </a>
             <?php endif; ?>
 
             <?php if ( ! empty($bluesky_url)) : ?>
-                <a href="<?= $bluesky_url ?>" target="_blank" class="ppress-pf-social-icon dpf-bluesky">
-                    <svg style="width: 34px;height: 34px;" fill-rule="evenodd" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <a href="<?= $bluesky_url ?>" target="_blank" aria-label="<?= esc_attr__('Bluesky', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-bluesky">
+                    <svg aria-hidden="true" focusable="false" style="width: 34px;height: 34px;" fill-rule="evenodd" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <circle cx="256" cy="256" r="256" fill="#2690FE"/>
                         <path d="M193.688 172.036C218.909 190.972 246.042 229.367 256 249.969C265.963 229.367 293.091 190.972 318.312 172.036C336.515 158.375 366 147.805 366 181.444C366 188.164 362.15 237.879 359.887 245.951C352.035 274.012 323.42 281.172 297.968 276.84C342.46 284.409 353.78 309.494 329.333 334.58C282.908 382.215 262.61 322.626 257.404 307.357C256.45 304.56 256.005 303.251 256 304.361C255.995 303.245 255.55 304.555 254.596 307.357C249.39 322.626 229.092 382.215 182.667 334.58C158.22 309.494 169.54 284.414 214.032 276.84C188.575 281.172 159.96 274.017 152.113 245.951C149.85 237.879 146 188.159 146 181.444C146 147.805 175.49 158.375 193.688 172.036Z" fill="url(#paint0_linear_581_21)"/>
                         <defs>
@@ -445,8 +463,8 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($threads_url)) : ?>
-                <a href="<?= $threads_url ?>" target="_blank" class="ppress-pf-social-icon dpf-threads">
-                    <svg style="width: 34px;height: 34px;" fill-rule="evenodd" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <a href="<?= $threads_url ?>" target="_blank" aria-label="<?= esc_attr__('Threads', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-threads">
+                    <svg aria-hidden="true" focusable="false" style="width: 34px;height: 34px;" fill-rule="evenodd" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <circle cx="256" cy="256" r="256" fill="black"/>
                         <path d="M317.192 246.651C316.09 246.123 314.972 245.614 313.838 245.127C311.864 208.718 291.992 187.873 258.624 187.66C258.472 187.659 258.322 187.659 258.171 187.659C238.212 187.659 221.613 196.188 211.396 211.708L229.748 224.31C237.38 212.718 249.358 210.246 258.18 210.246C258.282 210.246 258.384 210.246 258.485 210.247C269.472 210.317 277.762 213.515 283.128 219.752C287.033 224.292 289.645 230.567 290.938 238.485C281.197 236.828 270.662 236.318 259.4 236.964C227.675 238.794 207.28 257.317 208.65 283.056C209.345 296.112 215.842 307.344 226.943 314.681C236.329 320.884 248.418 323.917 260.982 323.231C277.573 322.32 290.589 315.983 299.67 304.395C306.566 295.595 310.928 284.191 312.854 269.821C320.761 274.599 326.621 280.885 329.858 288.443C335.361 301.289 335.682 322.4 318.476 339.611C303.4 354.688 285.279 361.211 257.893 361.412C227.515 361.187 204.54 351.433 189.602 332.423C175.614 314.621 168.385 288.909 168.116 256C168.385 223.09 175.614 197.378 189.602 179.577C204.54 160.567 227.514 150.813 257.893 150.587C288.492 150.815 311.867 160.615 327.376 179.717C334.981 189.085 340.715 200.865 344.495 214.6L366 208.856C361.418 191.95 354.209 177.381 344.399 165.299C324.516 140.809 295.436 128.26 257.968 128H257.818C220.426 128.259 191.672 140.856 172.355 165.439C155.166 187.315 146.299 217.754 146.001 255.91L146 256L146.001 256.09C146.299 294.245 155.166 324.685 172.355 346.561C191.672 371.144 220.426 383.741 257.818 384H257.968C291.211 383.769 314.644 375.056 333.948 355.748C359.204 330.488 358.443 298.825 350.119 279.388C344.147 265.449 332.761 254.128 317.192 246.651ZM259.794 300.676C245.889 301.46 231.444 295.212 230.732 281.829C230.204 271.907 237.785 260.835 260.647 259.516C263.265 259.365 265.834 259.291 268.358 259.291C276.662 259.291 284.431 260.098 291.494 261.644C288.859 294.58 273.407 299.928 259.794 300.676Z" fill="white"/>
                     </svg>
@@ -454,8 +472,8 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($youtube_url)) : ?>
-                <a href="<?= $youtube_url ?>" target="_blank" class="ppress-pf-social-icon dpf-youtube">
-                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+                <a href="<?= $youtube_url ?>" target="_blank" aria-label="<?= esc_attr__('YouTube', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-youtube">
+                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
                          width="48" height="48"
                          viewBox="0 0 48 48"
                          style=" fill:#000000;">
@@ -466,8 +484,8 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($vk_url)) : ?>
-                <a href="<?= $vk_url ?>" target="_blank" class="ppress-pf-social-icon dpf-vk">
-                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
+                <a href="<?= $vk_url ?>" target="_blank" aria-label="<?= esc_attr__('VK', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-vk">
+                    <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" x="0px" y="0px"
                          width="48" height="48"
                          viewBox="0 0 48 48"
                          style=" fill:#000000;">
@@ -478,8 +496,8 @@ abstract class AbstractTheme implements ThemeInterface
             <?php endif; ?>
 
             <?php if ( ! empty($github_url)) : ?>
-                <a href="<?= $github_url ?>" target="_blank" class="ppress-pf-social-icon dpf-github">
-                    <svg height="35" viewBox="0 0 16 16" version="1.1" width="35">
+                <a href="<?= $github_url ?>" target="_blank" aria-label="<?= esc_attr__('GitHub', 'wp-user-avatar') ?>" class="ppress-pf-social-icon dpf-github">
+                    <svg aria-hidden="true" focusable="false" height="35" viewBox="0 0 16 16" version="1.1" width="35">
                         <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
                     </svg>
                 </a>

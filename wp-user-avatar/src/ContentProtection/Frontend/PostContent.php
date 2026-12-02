@@ -10,9 +10,20 @@ class PostContent
 {
     public $restrictedAccessConditions = [];
 
+    /** @var array per-request cache of is_post_content_restricted() results, keyed by post ID (0 without a global post). */
+    private static $restriction_cache = [];
+
+    /** @var array per-request cache of product restriction lookups, keyed by "user ID:product ID". */
+    protected $product_restriction_cache = [];
+
     public function __construct()
     {
         add_filter('the_content', [$this, 'the_content'], PHP_INT_MAX - 1);
+
+        // Block themes don't run the classic single product template hooks used in woocommerce_compatibility().
+        add_filter('render_block', [$this, 'woocommerce_render_block'], 10, 3);
+        add_filter('woocommerce_is_purchasable', [$this, 'woocommerce_is_purchasable'], 99, 2);
+        add_filter('woocommerce_variation_is_purchasable', [$this, 'woocommerce_is_purchasable'], 99, 2);
 
         add_action('wp', function () {
 
@@ -43,6 +54,10 @@ class PostContent
         add_action('wp', function () {
             $this->woocommerce_compatibility();
         }, 9999);
+
+        // Added to the cart before the "wp" hook fires (?add-to-cart= is handled on wp_loaded), so hooked here.
+        add_filter('woocommerce_add_to_cart_validation', [$this, 'woocommerce_add_to_cart_validation'], 99, 4);
+        add_action('woocommerce_check_cart_items', [$this, 'woocommerce_check_cart_items']);
     }
 
     public function uncode_theme_compatibility()
@@ -56,6 +71,71 @@ class PostContent
             add_filter('uncode_get_single_content_raw', function ($content) {
                 return $this->the_content($content);
             }, 999999, 1);
+        }
+    }
+
+    /**
+     * @param int $product_id
+     *
+     * @return string
+     */
+    protected function woocommerce_cart_error_message($product_id)
+    {
+        $msg = sprintf(
+        /* translators: %s: product name */
+            esc_html__('Sorry, you are not allowed to purchase "%s".', 'wp-user-avatar'),
+            esc_html(get_the_title($product_id))
+        );
+
+        return apply_filters('ppress_content_protection_woocommerce_cart_error_message', $msg, $product_id);
+    }
+
+    /**
+     * Stops products the current user can't access from being added to the cart. Covers ?add-to-cart= links, the
+     * add-to-cart form, AJAX add to cart, the Store API used by cart and checkout blocks, and "order again".
+     *
+     * @param bool $passed
+     * @param int $product_id
+     * @param int $quantity
+     * @param int $variation_id
+     *
+     * @return bool
+     */
+    public function woocommerce_add_to_cart_validation($passed, $product_id, $quantity = 1, $variation_id = 0)
+    {
+        if ( ! $passed || apply_filters('ppress_content_protection_disable_woocommerce_compatibility', false)) return $passed;
+
+        // AJAX add to cart passes a variation ID as $product_id. is_product_restricted() checks a variation's parent.
+        foreach (array_filter([$product_id, $variation_id]) as $id) {
+
+            if (false !== $this->is_product_restricted($id)) {
+                wc_add_notice($this->woocommerce_cart_error_message($product_id), 'error');
+
+                return false;
+            }
+        }
+
+        return $passed;
+    }
+
+    /**
+     * Blocks checkout while the cart holds products the current user can no longer access, e.g. after their membership
+     * expired. Runs on the cart and checkout pages, when the classic checkout is submitted and in the Store API.
+     */
+    public function woocommerce_check_cart_items()
+    {
+        if (apply_filters('ppress_content_protection_disable_woocommerce_compatibility', false) || ! isset(WC()->cart)) return;
+
+        $product_ids = array_unique(array_map('absint', wp_list_pluck(WC()->cart->get_cart(), 'product_id')));
+
+        foreach ($product_ids as $product_id) {
+
+            if (false !== $this->is_product_restricted($product_id)) {
+                wc_add_notice(
+                    $this->woocommerce_cart_error_message($product_id) . ' ' . esc_html__('Please remove it from your cart to continue.', 'wp-user-avatar'),
+                    'error'
+                );
+            }
         }
     }
 
@@ -75,11 +155,7 @@ class PostContent
 
                 add_filter('woocommerce_product_description_heading', '__return_empty_string');
 
-                add_filter('woocommerce_short_description', function () {
-                    $msg = esc_html__('You are not allowed to purchase this product.', 'wp-user-avatar');
-
-                    return apply_filters('ppress_content_protection_woocommerce_product_purchase_error_message', $msg);
-                });
+                add_filter('woocommerce_short_description', [$this, 'woocommerce_purchase_error_message']);
 
                 remove_action('woocommerce_single_product_summary', 'woocommerce_template_single_add_to_cart', 30);
             }
@@ -95,6 +171,48 @@ class PostContent
 
             }, 99, 2);
         }
+    }
+
+    /**
+     * Whether the current user is restricted from a WooCommerce product by a content protection rule.
+     *
+     * Uses the same rule check as the product page (is_post_content_restricted()), with the product as the global $post
+     * because rule conditions read the post being checked from there. Variations are checked against their parent product.
+     *
+     * @param int $product_id product or variation ID.
+     *
+     * @return array|false access condition of the rule restricting the product, false if not restricted.
+     */
+    public function is_product_restricted($product_id)
+    {
+        $product_id = absint($product_id);
+
+        if ($product_id > 0 && 'product_variation' == get_post_type($product_id)) {
+            $product_id = wp_get_post_parent_id($product_id);
+        }
+
+        $product_post = $product_id > 0 ? get_post($product_id) : null;
+
+        if ( ! $product_post || 'product' != $product_post->post_type) return false;
+
+        $cache_key = get_current_user_id() . ':' . $product_id;
+
+        if ( ! isset($this->product_restriction_cache[$cache_key])) {
+
+            global $post;
+
+            $original_post = $post;
+
+            $post = $product_post;
+
+            try {
+                $this->product_restriction_cache[$cache_key] = $this->is_post_content_restricted(true);
+            } finally {
+                $post = $original_post;
+            }
+        }
+
+        return $this->product_restriction_cache[$cache_key];
     }
 
     /**
@@ -141,7 +259,7 @@ class PostContent
      */
     public function is_post_content_restricted($skip_cache = false)
     {
-        $callback = function () {
+        $check = function () {
 
             $is_restricted = false;
 
@@ -192,23 +310,33 @@ class PostContent
             return $is_restricted;
         };
 
+        $callback = function () use ($check) {
+
+            global $post;
+
+            // A post printed outside the main query, e.g. in a Query Loop or widget on the front page, is checked as if
+            // it were viewed on its own: rules about the request (front page, posts page, archives, search) apply to
+            // the page being viewed and the posts it lists, not to every post printed on it. The page's own content
+            // and the posts of the main query are checked against the request as before.
+            if ($post instanceof \WP_Post && ! PostQueryContext::is_request_post($post)) {
+                return PostQueryContext::for_post($post, $check);
+            }
+
+            return $check();
+        };
+
         if ($skip_cache === true) return $callback();
 
-        // Use post-specific cache if available
+        // Use post-specific cache if available, key 0 when there's no global post.
         global $post;
 
-        if ( ! empty($post->ID)) {
-            static $cache = [];
-            if ( ! isset($cache[$post->ID])) $cache[$post->ID] = $callback();
+        $cache_key = ! empty($post->ID) ? (int)$post->ID : 0;
 
-            return $cache[$post->ID];
+        if ( ! array_key_exists($cache_key, self::$restriction_cache)) {
+            self::$restriction_cache[$cache_key] = $callback();
         }
 
-        static $cache2 = null;
-
-        if (is_null($cache2)) $cache2 = $callback();
-
-        return $cache2;
+        return self::$restriction_cache[$cache_key];
     }
 
     public function the_content($content)
@@ -430,6 +558,82 @@ class PostContent
         }
 
         return $content;
+    }
+
+    /**
+     * @return string
+     */
+    public function woocommerce_purchase_error_message()
+    {
+        $msg = esc_html__('You are not allowed to purchase this product.', 'wp-user-avatar');
+
+        return apply_filters('ppress_content_protection_woocommerce_product_purchase_error_message', $msg);
+    }
+
+    /**
+     * Restricted products can't be bought on the frontend. WooCommerce then leaves the purchase options out of the
+     * add-to-cart form and blocks, refuses the product in the cart and Store API, and drops it from carts restored
+     * from the session.
+     *
+     * @param bool $purchasable
+     * @param \WC_Product $product
+     *
+     * @return bool
+     */
+    public function woocommerce_is_purchasable($purchasable, $product)
+    {
+        if ( ! $purchasable || ! is_object($product) || ! method_exists($product, 'get_id')) return $purchasable;
+
+        // admin screens and scheduled tasks don't act for a shopper. Action Scheduler (WooCommerce's job queue, which
+        // runs subscription renewals among others) often runs over admin-ajax or WP-CLI as a logged-out user, so its
+        // jobs are left alone too.
+        if ((is_admin() && ! wp_doing_ajax()) || wp_doing_cron() || (defined('WP_CLI') && WP_CLI)) return $purchasable;
+        if (did_action('action_scheduler_before_process_queue') || doing_action('action_scheduler_run_queue')) return $purchasable;
+
+        if (apply_filters('ppress_content_protection_disable_woocommerce_compatibility', false)) return $purchasable;
+
+        return false === $this->is_product_restricted($product->get_id()) ? $purchasable : false;
+    }
+
+    /**
+     * Block theme counterpart of the single product changes in woocommerce_compatibility(): removes the add to cart
+     * blocks of restricted products and, on a restricted product's own page, replaces its short description.
+     * The product details block already follows the woocommerce_product_tabs filter, so it shows the restricted message.
+     *
+     * @param string $block_content
+     * @param array $block
+     * @param \WP_Block|null $instance
+     *
+     * @return string
+     */
+    public function woocommerce_render_block($block_content, $block, $instance = null)
+    {
+        $block_name = ppress_var($block, 'blockName', '');
+
+        $purchase_blocks = [
+            'woocommerce/add-to-cart-form',
+            'woocommerce/add-to-cart-with-options',
+            'woocommerce/product-button',
+        ];
+
+        $is_purchase_block = in_array($block_name, $purchase_blocks, true);
+
+        if ( ! $is_purchase_block && 'core/post-excerpt' != $block_name) return $block_content;
+
+        if (apply_filters('ppress_content_protection_disable_woocommerce_compatibility', false)) return $block_content;
+
+        $product_id = isset($instance->context['postId']) ? absint($instance->context['postId']) : get_the_ID();
+
+        if ( ! $is_purchase_block && ( ! is_singular('product') || $product_id != get_queried_object_id())) return $block_content;
+
+        if (false === $this->is_product_restricted($product_id)) return $block_content;
+
+        if ($is_purchase_block) return '';
+
+        return sprintf(
+            '<div class="wp-block-post-excerpt"><p class="wp-block-post-excerpt__excerpt">%s</p></div>',
+            $this->woocommerce_purchase_error_message()
+        );
     }
 
     public static function get_instance()

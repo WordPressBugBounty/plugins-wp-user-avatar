@@ -411,6 +411,7 @@ class PasswordReset
                 case 'invalid':
                     $error = self::do_password_reset_status_messages('invalid');
                     break;
+                case 'expiredkey':
                 case 'invalidkey':
                     $error = self::do_password_reset_status_messages('invalidkey');
                     break;

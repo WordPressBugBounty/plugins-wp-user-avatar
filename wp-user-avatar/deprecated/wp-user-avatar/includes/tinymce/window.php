@@ -126,8 +126,8 @@ if(!defined('ABSPATH')) {
           <label for="<?php esc_attr_e('wp_user_avatar_user'); ?>"><strong><?php _e('User Name', 'wp-user-avatar'); ?>:</strong></label>
           <select id="<?php esc_attr_e('wp_user_avatar_user'); ?>" name="<?php esc_attr_e('wp_user_avatar_user'); ?>">
             <option value=""></option>
-            <?php $users = get_users(); foreach($users as $user) : ?>
-              <option value="<?php echo $user->user_login; ?>"><?php echo $user->display_name; ?></option>
+            <?php $users = get_users(array('fields' => array('user_login', 'display_name'))); foreach($users as $user) : ?>
+              <option value="<?php echo esc_attr($user->user_login); ?>"><?php echo esc_html($user->display_name); ?></option>
             <?php endforeach; ?>
           </select>
         </p>

@@ -22,18 +22,18 @@ class Dixon implements ThemeInterface
         <div class="dixon-container">
             <div class="dixon-img">
 			<div class="dixon-avatar">
-                <img src="[profile-avatar-url]" />
+                <img src="[profile-avatar-url]" alt="" />
 				</div>
             </div>
             <div class="dixon-text"> <span>[profile-username] </span>
                 <br />Profile</div>
             <div class="dixon-icon">
                 <ul>
-                    <li> <a href="[profile-cpf key=facebook]"><img src="{$asset_url}/facebook.png" /> </a>
+                    <li> <a href="[profile-cpf key=facebook]"><img src="{$asset_url}/facebook.png" alt="Facebook" /> </a>
                     </li>
-                    <li> <a href="[profile-cpf key=twitter]"><img src="{$asset_url}/twitter.png" /> </a>
+                    <li> <a href="[profile-cpf key=twitter]"><img src="{$asset_url}/twitter.png" alt="Twitter" /> </a>
                     </li>
-                    <li> <a href="[profile-cpf key=linkedin]"><img src="{$asset_url}/linkedin.png"/> </a>
+                    <li> <a href="[profile-cpf key=linkedin]"><img src="{$asset_url}/linkedin.png" alt="LinkedIn"/> </a>
                     </li>
                 </ul>
                 </div>

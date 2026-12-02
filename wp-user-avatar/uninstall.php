@@ -12,6 +12,10 @@ include_once(dirname(__FILE__) . '/wp-user-avatar.php');
 
 function ppress_mo_uninstall_function()
 {
+    // the session cleanup cron has nothing to run once the plugin is gone, whether or not its data is kept.
+    wp_clear_scheduled_hook('wp_ppress_session_garbage_collection');
+    wp_clear_scheduled_hook('ppress_expire_subscriptions_job');
+
     if (ppress_get_setting('remove_plugin_data') == 'yes') {
 
         wp_clear_scheduled_hook('ppress_daily_recurring_job');
@@ -30,11 +34,15 @@ function ppress_mo_uninstall_function()
         delete_option('ppress_license_key');
         delete_option('ppress_license_status');
         delete_option('ppress_db_ver');
+        delete_option('ppress_db_update_20_lock');
+        delete_option('ppress_db_update_20_retry_at');
+        delete_option('ppress_db_update_20_error');
         delete_option('ppress_install_date');
         delete_option('ppress_skip_courses_intro_notice');
         delete_option('ppress_dismiss_leave_review_forever');
         delete_site_option('pand-' . md5('ppress-create-plugin-pages-notice'));
         delete_site_option('pand-' . md5('ppress-review-plugin-notice'));
+        delete_site_option('pand-' . md5('ppress-db-index-update-failed'));
         delete_site_option('pand-' . md5('pp-registration-disabled-notice'));
         delete_site_option('pand-' . md5('wp_user_avatar_now_ppress_notice'));
         delete_site_option('pand-' . md5('ppress_dismissed_uploads_directory_is_unprotected'));

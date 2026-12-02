@@ -1,11 +1,11 @@
 .profilepress-myaccount-orders-subs, .profilepress-myaccount-orders-subs * {
-    font-family: Inter var, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    font-family: var(--ppress-font, var(--_pp-p-font, Inter var, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"));
 }
 
 .profilepress-myaccount-orders-subs .ppress-my-account-order-sub-wrap {
     box-shadow: rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px;
     border-radius: 8px;
-    border: 1px solid rgb(229 231 235);
+    border: 1px solid var(--_pp-t-border, rgb(229 231 235));
     margin-top: 16px;
 }
 
@@ -19,11 +19,11 @@
 
 .profilepress-myaccount-orders-subs .profilepress-myaccount-orders-subs-wrap .ppress-my-account-order-sub-header-wrap {
     padding: 16px;
-    border-color: rgb(229 231 235);
+    border-color: var(--_pp-t-border, rgb(229 231 235));
     display: grid;
     column-gap: 8px;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-bottom: 1px solid rgb(229 231 235);
+    border-bottom: 1px solid var(--_pp-t-border, rgb(229 231 235));
 }
 
 .profilepress-myaccount-orders-subs .profilepress-myaccount-orders-subs-wrap .ppress-my-account-order-sub-header--details {
@@ -64,7 +64,7 @@
     font-weight: 500;
     font-size: 14px;
     padding: 6px 8px;
-    border: 1px solid rgb(209 213 219);
+    border: 1px solid var(--_pp-t-border, rgb(209 213 219));
     border-radius: 6px;
     justify-content: center;
     display: flex;
@@ -114,8 +114,8 @@
 
 .profilepress-myaccount-orders-subs .profilepress-myaccount-orders-subs-wrap .ppress-my-account-order-sub-header--details dd span {
     border-radius: 6px;
-    color: rgb(31 41 55);
-    background-color: rgb(243 244 246);
+    color: var(--_pp-t-text, rgb(31 41 55));
+    background-color: var(--_pp-t-surface, rgb(243 244 246));
     padding: 4px 8px;
     margin: 0;
     font-weight: 500;
@@ -142,15 +142,15 @@
 }
 
 .profilepress-myaccount-orders-subs .ppress-myac-pagination-wrap .page-numbers {
-    border: 1px solid rgb(209 213 219);
+    border: 1px solid var(--_pp-t-border, rgb(209 213 219));
     padding: 8px 16px;
     font-size: 14px;
     line-height: 20px;
 }
 
 .profilepress-myaccount-orders-subs .ppress-myac-pagination-wrap .page-numbers.current {
-    background-color: #eeeeec;
-    color: rgb(107 114 128);
+    background-color: var(--_pp-t-surface, #eeeeec);
+    color: var(--_pp-t-muted, rgb(107 114 128));
 }
 
 .profilepress-myaccount-orders-subs .ppress-myac-pagination-wrap .ppress-material-icons {
@@ -169,7 +169,7 @@ table.ppress-details-table {
 }
 
 .ppress-details-table thead {
-    background-color: rgb(249 250 251);
+    background-color: var(--_pp-t-stripe, rgb(249 250 251));
 }
 
 .ppress-details-table thead tr th {
@@ -178,18 +178,18 @@ table.ppress-details-table {
     font-size: 16px;
     line-height: 20px;
     font-weight: 600;
-    background-color: rgb(249 250 251);
+    background-color: var(--_pp-t-stripe, rgb(249 250 251));
 }
 
 .ppress-details-table thead th,
 .ppress-details-table tr td {
     padding: 16px;
-    border: 1px solid rgb(229 231 235);
+    border: 1px solid var(--_pp-t-border, rgb(229 231 235));
 }
 
 .ppress-details-table thead th {
     text-align: left;
-    background: rgb(229 231 235);
+    background: var(--_pp-t-surface, rgb(229 231 235));
 }
 
 .ppress-details-table thead th {
@@ -197,7 +197,7 @@ table.ppress-details-table {
 }
 
 .ppress-details-table-wrap .ppress-details-table tr:nth-of-type(odd) {
-    background-color: rgb(249 250 251);
+    background-color: var(--_pp-t-stripe, rgb(249 250 251));
 }
 
 .ppress-details-table tr td:first-child {
@@ -222,8 +222,8 @@ table.ppress-details-table {
 }
 
 .ppress-details-table .ppress-sub-info {
-    color: #4b5563;
-    background-color: #e5e7eb;
+    color: var(--_pp-t-muted, #4b5563);
+    background-color: var(--_pp-t-surface, #e5e7eb);
     margin-left: 5px;
     border-radius: 9999px;
     padding: 4px 8px;

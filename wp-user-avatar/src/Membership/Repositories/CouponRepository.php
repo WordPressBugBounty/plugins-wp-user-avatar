@@ -3,6 +3,7 @@
 namespace ProfilePress\Core\Membership\Repositories;
 
 use ProfilePress\Core\Base;
+use ProfilePress\Core\Classes\PROFILEPRESS_sql;
 use ProfilePress\Core\Membership\Models\Coupon\CouponEntity;
 use ProfilePress\Core\Membership\Models\Coupon\CouponFactory;
 use ProfilePress\Core\Membership\Models\ModelInterface;
@@ -109,7 +110,12 @@ class CouponRepository extends BaseRepository
      */
     public function delete($id)
     {
-        return $this->wpdb()->delete($this->table, ['id' => $id], ['%d']);
+        $result = $this->wpdb()->delete($this->table, ['id' => $id], ['%d']);
+
+        // the coupon's extra data (fields add-ons add to the coupon screen) goes with it.
+        if ($result) PROFILEPRESS_sql::delete_meta_data_by_flag(sprintf('%s_%d', CouponEntity::DB_META_KEY, $id));
+
+        return $result;
     }
 
     /**

@@ -15,6 +15,23 @@ class OrderRepository extends BaseRepository
 {
     protected $table;
 
+    /**
+     * retrieveBy() results for the request, by query. Cleared before and after every write (add, update, updateColumn,
+     * delete), so nothing cached in between survives either: a
+     * refund or payment made earlier in the request shows (SubscriptionEntity::get_last_order() and so is_active()).
+     *
+     * @var array
+     */
+    protected static $cache = [];
+
+    /**
+     * Forget the orders read this request.
+     */
+    public static function flush_cache()
+    {
+        self::$cache = [];
+    }
+
     public function __construct()
     {
         $this->table = Base::orders_db_table();
@@ -27,6 +44,8 @@ class OrderRepository extends BaseRepository
      */
     public function add(ModelInterface $data)
     {
+        self::flush_cache();
+
         $result = $this->wpdb()->insert(
             $this->table,
             [
@@ -85,6 +104,8 @@ class OrderRepository extends BaseRepository
             ]
         );
 
+        self::flush_cache();
+
         return ! $result ? false : $this->wpdb()->insert_id;
     }
 
@@ -95,6 +116,8 @@ class OrderRepository extends BaseRepository
      */
     public function update(ModelInterface $data)
     {
+        self::flush_cache();
+
         $result = $this->wpdb()->update(
             $this->table,
             [
@@ -153,6 +176,8 @@ class OrderRepository extends BaseRepository
             ['%d']
         );
 
+        self::flush_cache();
+
         return $result === false ? false : $data->id;
     }
 
@@ -163,12 +188,42 @@ class OrderRepository extends BaseRepository
      */
     public function delete($id)
     {
-        return $this->wpdb()->delete($this->table, ['id' => $id], ['%d']);
+        self::flush_cache();
+
+        $result = $this->wpdb()->delete($this->table, ['id' => $id], ['%d']);
+
+        self::flush_cache();
+        // these skip OrderEntity::save(), which normally clears OrderFactory's per-request copies.
+        ppress_cache_transform_flush('order_factory_');
+
+        return $result;
+    }
+
+    /**
+     * @param int $id
+     * @param string $column
+     * @param string $value
+     *
+     * @return false|int
+     */
+    public function updateColumn($id, $column, $value)
+    {
+        self::flush_cache();
+
+        $result = parent::updateColumn($id, $column, $value);
+
+        self::flush_cache();
+        // these skip OrderEntity::save(), which normally clears OrderFactory's per-request copies.
+        ppress_cache_transform_flush('order_factory_');
+
+        return $result;
     }
 
     public function delete_pending_orders($customer_id, $plan_id)
     {
-        return $this->wpdb()->delete(
+        self::flush_cache();
+
+        $result = $this->wpdb()->delete(
             $this->table,
             [
                 'customer_id' => $customer_id,
@@ -177,6 +232,12 @@ class OrderRepository extends BaseRepository
             ],
             ['%d', '%d', '%s']
         );
+
+        self::flush_cache();
+        // these skip OrderEntity::save(), which normally clears OrderFactory's per-request copies.
+        ppress_cache_transform_flush('order_factory_');
+
+        return $result;
     }
 
     /**
@@ -227,8 +288,6 @@ class OrderRepository extends BaseRepository
      */
     public function retrieveBy($args = array(), $count = false)
     {
-        static $static_cache = [];
-
         $defaults = [
             'search'          => '',
             'number'          => 10,
@@ -264,7 +323,7 @@ class OrderRepository extends BaseRepository
             'count' => (bool)$count
         ]));
 
-        if (array_key_exists($cache_key, $static_cache)) return $static_cache[$cache_key];
+        if (array_key_exists($cache_key, self::$cache)) return self::$cache[$cache_key];
 
         $limit = absint($args['number']);
 
@@ -426,20 +485,20 @@ class OrderRepository extends BaseRepository
         }
 
         if ($count === true) {
-            $static_cache[$cache_key] = (int)$this->wpdb()->get_var($this->wpdb()->prepare($sql, $replacement));
-            return $static_cache[$cache_key];
+            self::$cache[$cache_key] = (int)$this->wpdb()->get_var($this->wpdb()->prepare($sql, $replacement));
+            return self::$cache[$cache_key];
         }
 
         $result = $this->wpdb()->get_results($this->wpdb()->prepare($sql, $replacement), 'ARRAY_A');
 
         if (is_array($result) && ! empty($result)) {
-            $static_cache[$cache_key] = array_map([OrderFactory::class, 'make'], $result);
-            return $static_cache[$cache_key];
+            self::$cache[$cache_key] = array_map([OrderFactory::class, 'make'], $result);
+            return self::$cache[$cache_key];
         }
 
-        $static_cache[$cache_key] = [];
+        self::$cache[$cache_key] = [];
 
-        return $static_cache[$cache_key];
+        return self::$cache[$cache_key];
     }
 
     public function get_customer_total_spend($customer_id)

@@ -13,6 +13,9 @@ if (empty($billing_country)) {
 $vat_number             = $order_data->get_customer_tax_id();
 $vat_number_is_valid    = $order_data->get_meta($order_data::EU_VAT_NUMBER_IS_VALID) == 'true';
 $vat_is_reverse_charged = $order_data->get_meta($order_data::EU_VAT_IS_REVERSE_CHARGED) == 'true';
+// as registered for the VAT number, when VIES returned them.
+$vat_company_name    = (string)$order_data->get_meta($order_data::EU_VAT_COMPANY_NAME);
+$vat_company_address = (string)$order_data->get_meta($order_data::EU_VAT_COMPANY_ADDRESS);
 ?>
     <style>
         #ppress-membership-eu-vat .inside {
@@ -38,7 +41,7 @@ $vat_is_reverse_charged = $order_data->get_meta($order_data::EU_VAT_IS_REVERSE_C
             padding-right: 0;
         }
     </style>
-<?php if ( ! empty($billing_country) && TaxService::init()->is_eu_countries($billing_country)) : ?>
+<?php if ( ! empty($billing_country) && (TaxService::init()->is_eu_countries($billing_country) || ('GB' === $billing_country && ! empty($vat_number)))) : ?>
     <table class="ppress-eu-vat-table" cellspacing="0">
         <tbody>
         <?php if ( ! empty($vat_number)) : ?>
@@ -48,6 +51,18 @@ $vat_is_reverse_charged = $order_data->get_meta($order_data::EU_VAT_IS_REVERSE_C
                     <?php echo $vat_number_is_valid ? sprintf(' <span style="color:green" title="%s" class="dashicons dashicons-yes"></span>', esc_html__('Validated', 'wp-user-avatar')) : ''; ?>
                 </td>
             </tr>
+            <?php if ('' !== $vat_company_name) : ?>
+                <tr>
+                    <th><?php esc_html_e('Company', 'wp-user-avatar'); ?></th>
+                    <td><?php echo esc_html($vat_company_name); ?></td>
+                </tr>
+            <?php endif; ?>
+            <?php if ('' !== $vat_company_address) : ?>
+                <tr>
+                    <th><?php esc_html_e('Address', 'wp-user-avatar'); ?></th>
+                    <td><?php echo esc_html($vat_company_address); ?></td>
+                </tr>
+            <?php endif; ?>
             <tr>
                 <th><?php esc_html_e('Reverse Charged', 'wp-user-avatar'); ?></th>
                 <td><?php echo $vat_is_reverse_charged ? '<span style="color:green" class="dashicons dashicons-yes"></span>' : '<span style="color:red" class="dashicons dashicons-no-alt"></span>'; ?></td>

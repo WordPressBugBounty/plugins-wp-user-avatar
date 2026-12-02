@@ -594,16 +594,27 @@ class CheckoutController extends BaseController
 
         $tax_rate = TaxService::init()->get_country_tax_rate($country_code, $country_state_code);
 
-        if (TaxService::init()->is_eu_vat_enabled() && TaxService::init()->is_eu_countries($country_code)) {
+        // EU customers, and UK customers with a Northern Ireland (XI) VAT number.
+        $is_ni_number    = 'GB' === $country_code && EuVatApi::is_northern_ireland_number($vat_number);
+        $vat_rules_apply = TaxService::init()->is_eu_countries($country_code) || $is_ni_number;
 
-            $business_country          = ppress_business_country();
+        if (TaxService::init()->is_eu_vat_enabled() && $vat_rules_apply) {
+
+            // Monaco counts as France.
+            $same_country              = TaxService::vat_country(ppress_business_country()) === TaxService::vat_country($country_code);
             $same_country_rule_setting = TaxService::init()->eu_vat_same_country_rule_setting();
 
-            if ($business_country == $country_code && $same_country_rule_setting == 'charge_always') {
+            if ($same_country && $same_country_rule_setting == 'charge_always') {
                 return $tax_rate;
             }
 
-            if ($business_country == $country_code && $same_country_rule_setting == 'no_charge') {
+            // a UK customer is only under EU VAT rules once VIES confirms their XI number, so typing "XI" can't
+            // lower UK tax, neither through the reverse charge nor through the Same Country Rule below.
+            if ($is_ni_number && ! TaxService::init()->is_vat_number_validation_active()) {
+                return $tax_rate;
+            }
+
+            if ($same_country && $same_country_rule_setting == 'no_charge' && ! $is_ni_number) {
                 return 0;
             }
 
@@ -611,7 +622,8 @@ class CheckoutController extends BaseController
 
             // already validated earlier in this checkout session for the same plan, VAT number and country.
             $cached_vat_details = CheckoutSessionData::get_eu_vat_number_details($planObj->id, $vat_number);
-            if (is_array($cached_vat_details) && ppress_var($cached_vat_details, 'country_code') == $country_code && ppress_var($cached_vat_details, 'reverse_charged') === true) {
+            if (is_array($cached_vat_details) && ppress_var($cached_vat_details, 'country_code') == $country_code && ppress_var($cached_vat_details, 'reverse_charged') === true &&
+                ( ! $is_ni_number || ppress_var($cached_vat_details, 'is_valid') === true)) {
                 return 0;
             }
 
@@ -632,6 +644,12 @@ class CheckoutController extends BaseController
                 $session_data['company_name']    = $response->name;
                 $session_data['company_address'] = $response->address;
                 $session_data['is_valid']        = $response->is_valid();
+            }
+
+            // a validated XI number of a UK business's own country: the Same Country Rule says don't charge, and
+            // it isn't a reverse charge.
+            if ($same_country && $same_country_rule_setting == 'no_charge') {
+                return 0;
             }
 
             $session_data['reverse_charged'] = true;

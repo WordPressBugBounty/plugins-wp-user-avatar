@@ -32,6 +32,20 @@ class CheckoutPlanGrid
     const LAYOUT_GRID = 'grid';
     const LAYOUT_LIST = 'list';
 
+    /** plan settings ("Pricing Table" tab of the plan edit screen), kept in the plan's extras. */
+    const EXTRA_FEATURED = 'pricing_featured';
+    const EXTRA_BADGE = 'pricing_badge';
+    const EXTRA_FEATURES = 'pricing_features';
+    const EXTRA_BUTTON_TEXT = 'pricing_button_text';
+
+    /** the most features a card lists, and the longest a feature or a badge can be. */
+    const MAX_FEATURES = 30;
+    const MAX_TEXT_LENGTH = 200;
+
+    /** the billing periods the Monthly/Yearly toggle switches between. */
+    const BILLING_MONTHLY = 'monthly';
+    const BILLING_YEARLY = 'yearly';
+
     public static function mode()
     {
         $mode = ppress_settings_by_key(self::SETTING, self::SHOW_ALL, true);
@@ -70,6 +84,8 @@ class CheckoutPlanGrid
             $plans    = array_values(array_filter($plans, function ($plan) use ($selected) {
                 return in_array((int)$plan->id, $selected, true);
             }));
+        } else {
+            $plans = self::without_donation_plans($plans);
         }
 
         return apply_filters('ppress_checkout_plan_grid_plans', $plans);
@@ -158,6 +174,8 @@ class CheckoutPlanGrid
         $item = [
             'type'           => 'plan',
             'plan'           => $plan,
+            // highlighted, with a badge; the shortcode's featured attribute overrides it.
+            'featured'       => self::is_featured($plan),
             'current'        => $user_id && ppress_is_plan_repurchase_blocked($plan, $user_id),
             'url'            => $plan->get_checkout_url(),
             // a member on another plan of the same group switches to this one, as in My Account.
@@ -222,6 +240,178 @@ class CheckoutPlanGrid
         }
 
         return false;
+    }
+
+    /**
+     * Whether a plan is a donation plan (the Donations feature makes one per campaign frequency). Those are gifts, not
+     * membership tiers, so the plan lists leave them out unless a plan is asked for by ID.
+     *
+     * @param PlanEntity|int $plan
+     */
+    public static function is_donation_plan($plan)
+    {
+        $class = '\ProfilePress\Core\Membership\Donations\Campaigns';
+
+        if ( ! class_exists($class) || ! method_exists($class, 'is_donation_plan')) return false;
+
+        return (bool)call_user_func([$class, 'is_donation_plan'], $plan);
+    }
+
+    /**
+     * @param PlanEntity[] $plans
+     *
+     * @return PlanEntity[]
+     */
+    public static function without_donation_plans($plans)
+    {
+        return array_values(array_filter($plans, function ($plan) {
+            return ! self::is_donation_plan($plan);
+        }));
+    }
+
+    /**
+     * Whether "Highlight this plan" is ticked on the plan's edit screen.
+     */
+    public static function is_featured(PlanEntity $plan)
+    {
+        return $plan->get_plan_extras(self::EXTRA_FEATURED) === 'true';
+    }
+
+    /**
+     * The featured card's badge: the plan's own text, or "Most popular".
+     */
+    public static function badge_text(PlanEntity $plan)
+    {
+        $text = self::clean_line($plan->get_plan_extras(self::EXTRA_BADGE));
+
+        return apply_filters('ppress_plan_grid_badge_text', $text !== '' ? $text : __('Most popular', 'wp-user-avatar'), $plan);
+    }
+
+    /**
+     * The plan's feature list, one feature a line, as plain text (escaped where it's shown).
+     *
+     * @return string[]
+     */
+    public static function features(PlanEntity $plan)
+    {
+        $features = self::feature_lines($plan->get_plan_extras(self::EXTRA_FEATURES));
+
+        return apply_filters('ppress_plan_grid_features', $features, $plan);
+    }
+
+    /**
+     * @param mixed $value the "Features" text as saved or submitted.
+     *
+     * @return string[] its non-empty lines, as plain text, at most MAX_FEATURES.
+     */
+    public static function feature_lines($value)
+    {
+        if ( ! is_string($value) || $value === '') return [];
+
+        $lines = array_filter(array_map([__CLASS__, 'clean_line'], preg_split('/\r\n|\r|\n/', $value)), 'strlen');
+
+        return array_slice(array_values($lines), 0, self::MAX_FEATURES);
+    }
+
+    /**
+     * The "Features" field as it's saved: one plain text feature a line.
+     *
+     * @param mixed $value unslashed.
+     */
+    public static function sanitize_features($value)
+    {
+        return implode("\n", self::feature_lines(is_string($value) ? $value : ''));
+    }
+
+    /**
+     * One line of plain text: no tags, no line breaks, at most MAX_TEXT_LENGTH characters.
+     *
+     * @param mixed $value unslashed.
+     */
+    public static function clean_line($value)
+    {
+        if ( ! is_scalar($value)) return '';
+
+        $value = trim(sanitize_text_field((string)$value));
+
+        return function_exists('mb_substr') ? mb_substr($value, 0, self::MAX_TEXT_LENGTH) : substr($value, 0, self::MAX_TEXT_LENGTH);
+    }
+
+    /**
+     * The "Pricing Table" plan settings from the plan edit form, sanitized for the plan's extras. Only the fields sent
+     * are returned, so a form without them leaves the saved values alone.
+     *
+     * @param array $data the submitted form, unslashed.
+     *
+     * @return array
+     */
+    public static function sanitize_plan_settings($data)
+    {
+        $settings = [];
+
+        if (array_key_exists(self::EXTRA_FEATURED, $data)) {
+            $settings[self::EXTRA_FEATURED] = $data[self::EXTRA_FEATURED] === 'true' ? 'true' : 'false';
+        }
+
+        foreach ([self::EXTRA_BADGE, self::EXTRA_BUTTON_TEXT] as $key) {
+            if (array_key_exists($key, $data)) $settings[$key] = self::clean_line($data[$key]);
+        }
+
+        if (array_key_exists(self::EXTRA_FEATURES, $data)) {
+            $settings[self::EXTRA_FEATURES] = self::sanitize_features($data[self::EXTRA_FEATURES]);
+        }
+
+        return $settings;
+    }
+
+    /**
+     * The sign-up button's text: the plan's own, else the pricing table's button_text, else "Choose plan" or
+     * "Get started" for a free plan.
+     *
+     * @param string $table_text the shortcode's button_text.
+     */
+    public static function button_text(PlanEntity $plan, $table_text = '')
+    {
+        $text = self::clean_line($plan->get_plan_extras(self::EXTRA_BUTTON_TEXT));
+
+        if ($text === '') $text = self::clean_line($table_text);
+
+        return $text !== '' ? $text : self::button_label($plan);
+    }
+
+    /**
+     * "monthly" or "yearly" for the plans the billing toggle switches between, else "".
+     */
+    public static function billing_period(PlanEntity $plan)
+    {
+        if ( ! $plan->is_recurring()) return '';
+
+        switch ($plan->get_billing_frequency()) {
+            case SubscriptionBillingFrequency::MONTHLY:
+                return self::BILLING_MONTHLY;
+            case SubscriptionBillingFrequency::YEARLY:
+                return self::BILLING_YEARLY;
+        }
+
+        return '';
+    }
+
+    /**
+     * Whether the cards include monthly and yearly plans, so a Monthly/Yearly toggle has something to switch.
+     */
+    public static function has_monthly_and_yearly($items)
+    {
+        $periods = [];
+
+        foreach ($items as $item) {
+            if ($item['type'] == 'plan') $periods[self::billing_period($item['plan'])] = true;
+
+            foreach ($item['type'] == 'group' ? $item['plans'] : [] as $plan) {
+                $periods[self::billing_period($plan)] = true;
+            }
+        }
+
+        return isset($periods[self::BILLING_MONTHLY], $periods[self::BILLING_YEARLY]);
     }
 
     public static function is_free(PlanEntity $plan)
@@ -334,7 +524,13 @@ class CheckoutPlanGrid
      * lists every active plan like the checkout page does.
      *
      * Attributes: group (plan group ID), plans (plan IDs, in that order), layout (grid or list, default the Plans
-     * Layout setting), columns (1-4 cards per row), heading (yes shows "Choose a plan" and the intro; default no).
+     * Layout setting), columns (1-4 cards per row), heading (yes shows "Choose a plan" and the intro; default no),
+     * featured (the ID of the plan to highlight, instead of the plans with "Highlight this plan" ticked; "none"
+     * highlights none), button_text (the sign-up buttons' text, unless a plan has its own), toggle (true adds a
+     * Monthly/Yearly toggle when the plans include both; it shows the monthly or the yearly plans, and the plans
+     * billed otherwise, e.g. free or one-time, under both).
+     *
+     * Donation plans are left out unless listed in plans.
      */
     public static function shortcode($atts)
     {
@@ -342,15 +538,20 @@ class CheckoutPlanGrid
             'group'   => '',
             'plans'   => '',
             'layout'  => '',
-            'columns' => '',
-            'heading' => 'no',
+            'columns'     => '',
+            'heading'     => 'no',
+            'featured'    => '',
+            'button_text' => '',
+            'toggle'      => 'no',
         ], $atts, 'profilepress-plans');
 
         $group_cards = false;
 
         if (absint($atts['group'])) {
             $group = GroupFactory::fromId(absint($atts['group']));
-            $ids   = $group->exists() ? $group->get_plan_ids() : [];
+            $ids   = $group->exists() ? array_filter($group->get_plan_ids(), function ($id) {
+                return ! self::is_donation_plan(absint($id));
+            }) : [];
         } elseif (trim($atts['plans']) !== '') {
             $ids = explode(',', $atts['plans']);
         } else {
@@ -378,6 +579,7 @@ class CheckoutPlanGrid
         }
 
         $items = self::items_for($plans, get_current_user_id(), $group_cards);
+        $items = self::feature_plan($items, $atts['featured']);
 
         if (empty($items)) {
             if ( ! current_user_can('manage_options')) return '';
@@ -395,11 +597,105 @@ class CheckoutPlanGrid
             'items'        => $items,
             'layout'       => $layout,
             'columns'      => min(4, absint($atts['columns'])),
-            'heading'      => in_array(strtolower($atts['heading']), ['yes', 'true', '1'], true),
+            'heading'      => self::is_yes($atts['heading']),
             'checkout_url' => get_permalink(ppress_settings_by_key('checkout_page_id')),
+            'button_text'  => self::clean_line($atts['button_text']),
+            'toggle'       => self::is_yes($atts['toggle']),
         ]);
 
         return ob_get_clean();
+    }
+
+    private static function is_yes($value)
+    {
+        return in_array(strtolower(trim((string)$value)), ['yes', 'true', '1'], true);
+    }
+
+    /**
+     * The shortcode's featured attribute: a plan ID highlights that plan only, "none" (or 0) highlights none, and
+     * empty keeps the plans' own "Highlight this plan" setting.
+     *
+     * @param array $items from items_for().
+     * @param string $featured
+     */
+    public static function feature_plan($items, $featured)
+    {
+        $featured = strtolower(trim((string)$featured));
+
+        // anything else, e.g. a typo, keeps the setting rather than switching the highlight off.
+        if ($featured !== 'none' && ! ctype_digit($featured)) return $items;
+
+        $id = $featured === 'none' ? 0 : absint($featured);
+
+        return array_map(function ($item) use ($id) {
+            if ($item['type'] == 'plan') $item['featured'] = $id > 0 && (int)$item['plan']->get_id() === $id;
+
+            return $item;
+        }, $items);
+    }
+
+    /**
+     * The Monthly/Yearly toggle's script, loaded only on pages with a toggle.
+     */
+    public static function enqueue_toggle_script()
+    {
+        $suffix = \ProfilePress\Core\RegisterScripts::asset_suffix();
+
+        $version = PPRESS_VERSION_NUMBER;
+        $file    = plugin_dir_path(PROFILEPRESS_SYSTEM_FILE_PATH) . 'assets/js/plan-grid-toggle.js';
+
+        // the unminified script is for development, where an edit shouldn't wait for a version bump to load.
+        if ($suffix === '' && is_file($file)) $version .= '.' . filemtime($file);
+
+        wp_enqueue_script('ppress-plan-grid-toggle', PPRESS_ASSETS_URL . "/js/plan-grid-toggle{$suffix}.js", [], $version, true);
+    }
+
+    /**
+     * Text colour for the grid's default accent, the theme's "primary" colour preset, for browsers without relative
+     * colours. Others work it out from --ppress-plans-accent in CSS, as checkout.css does with the same rule.
+     *
+     * @return string "#000" when the primary preset is a light hex colour, else "" (the CSS default, white).
+     */
+    public static function accent_text_color()
+    {
+        $palettes = function_exists('wp_get_global_settings') ? wp_get_global_settings(['color', 'palette']) : [];
+
+        if ( ! is_array($palettes)) return '';
+
+        // the colour --wp--preset--color--primary gets: a user's (site editor) palette beats the theme's.
+        foreach (['custom', 'theme', 'default'] as $origin) {
+            foreach ((array)($palettes[$origin] ?? []) as $preset) {
+                if (is_array($preset) && ($preset['slug'] ?? '') === 'primary' && is_string($preset['color'] ?? null)) {
+                    return self::text_color_on($preset['color']) === '#000' ? '#000' : '';
+                }
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Black or white, whichever contrasts more with a colour (WCAG 2): black when the colour's relative luminance is
+     * above 0.1791, where the two contrast equally. Either way the contrast is at least 4.58:1.
+     *
+     * @param string $color
+     *
+     * @return string #000, #fff, or "" when $color isn't a hex colour.
+     */
+    public static function text_color_on($color)
+    {
+        if ( ! is_string($color) || ! preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', trim($color), $match)) return '';
+
+        $hex = $match[1];
+        if (strlen($hex) === 3) $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+
+        list($r, $g, $b) = array_map(function ($channel) {
+            $channel = hexdec($channel) / 255;
+
+            return $channel <= 0.04045 ? $channel / 12.92 : pow(($channel + 0.055) / 1.055, 2.4);
+        }, str_split($hex, 2));
+
+        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b > 0.1791 ? '#000' : '#fff';
     }
 
     private static function admin_notice($mode)

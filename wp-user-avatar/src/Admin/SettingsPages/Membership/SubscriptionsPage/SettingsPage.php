@@ -3,8 +3,10 @@
 namespace ProfilePress\Core\Admin\SettingsPages\Membership\SubscriptionsPage;
 
 use ProfilePress\Core\Admin\SettingsPages\AbstractSettingsPage;
+use ProfilePress\Core\Membership\Models\Subscription\SubscriptionEntity;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionFactory;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionStatus;
+use ProfilePress\Core\Membership\PaymentMethods\PaymentMethods;
 use ProfilePress\Custom_Settings_Page_Api;
 use ProfilePressVendor\Carbon\CarbonImmutable;
 
@@ -67,10 +69,7 @@ class SettingsPage extends AbstractSettingsPage
 
         $subscription->created_date = ppress_local_datetime_to_utc(sanitize_text_field($_POST['sub_created_date']));
         if ( ! $subscription->is_lifetime()) {
-            $expiration_date = CarbonImmutable::createFromFormat('Y-m-d', sanitize_text_field($_POST['sub_expiration_date']), wp_timezone())
-                                              ->toDateTimeString();
-
-            $subscription->expiration_date = $expiration_date;
+            $subscription->expiration_date = self::expiration_date_from_input(sanitize_text_field($_POST['sub_expiration_date']), $subscription->expiration_date);
         }
         $subscription->profile_id  = sanitize_text_field($_POST['sub_profile_id']);
         $subscription->customer_id = absint($_POST['sub_customer_user']);
@@ -112,28 +111,99 @@ class SettingsPage extends AbstractSettingsPage
         // lets addons handle status transitions they own (e.g. pausing at the payment gateway). Return true if handled.
         $transition_handled = apply_filters('ppress_admin_subscription_status_transition', false, $subscription->status, $subscription_old_status, $cloned_subscription, $subscription);
 
-        if ( ! $transition_handled) {
-            switch ($subscription->status) {
-                case SubscriptionStatus::ACTIVE :
-                    $cloned_subscription->activate_subscription();
-                    break;
-                case SubscriptionStatus::TRIALLING :
-                    $cloned_subscription->enable_subscription_trial();
-                    break;
-                case SubscriptionStatus::EXPIRED :
-                    $cloned_subscription->expire(true);
-                    break;
-                case SubscriptionStatus::CANCELLED :
-                    $cloned_subscription->cancel(true);
-                    break;
-                case SubscriptionStatus::COMPLETED :
-                    $cloned_subscription->complete();
-                    break;
-            }
+        $result = $transition_handled ? true : self::apply_status_change($subscription->status, $subscription_old_status, $cloned_subscription);
+
+        $notice = is_wp_error($result) ? ['ppress_sub_error' => $result->get_error_code()] : ['saved' => 'true'];
+
+        wp_safe_redirect(add_query_arg(array_merge(['ppress_subscription_action' => 'edit', 'id' => $subscription_id], $notice), PPRESS_MEMBERSHIP_SUBSCRIPTIONS_SETTINGS_PAGE));
+        exit;
+    }
+
+    /**
+     * A date-only expiration means the end of that day in the site timezone, not the time of day it was saved.
+     * Returned in UTC, how expiration dates are stored.
+     *
+     * @param string $date Y-m-d
+     * @param string|null $fallback the value to keep when $date can't be parsed.
+     *
+     * @return string|null
+     */
+    public static function expiration_date_from_input($date, $fallback = null)
+    {
+        try {
+            $expiration = CarbonImmutable::createFromFormat('!Y-m-d', $date, wp_timezone());
+        } catch (\Exception $e) {
+            return $fallback;
         }
 
-        wp_safe_redirect(add_query_arg(['ppress_subscription_action' => 'edit', 'id' => $subscription_id, 'saved' => 'true'], PPRESS_MEMBERSHIP_SUBSCRIPTIONS_SETTINGS_PAGE));
-        exit;
+        if ( ! $expiration) return $fallback;
+
+        // expiration dates are stored in UTC.
+        return $expiration->endOfDay()->utc()->toDateTimeString();
+    }
+
+    /**
+     * Runs what goes with a status an admin picked on the subscription screen: role changes, emails and hooks.
+     *
+     * @param string $new_status
+     * @param string $old_status
+     * @param SubscriptionEntity $subscription the subscription with its old status, so update_status() records the
+     *                                         change from it.
+     *
+     * @return true|\WP_Error an error when the change couldn't be made; the subscription then keeps its old status.
+     */
+    public static function apply_status_change($new_status, $old_status, $subscription)
+    {
+        switch ($new_status) {
+            case SubscriptionStatus::ACTIVE :
+                $subscription->activate_subscription();
+                break;
+            case SubscriptionStatus::TRIALLING :
+                $subscription->enable_subscription_trial();
+                break;
+            case SubscriptionStatus::EXPIRED :
+                // re-saving an expired subscription mustn't expire it again (emails, hooks).
+                if (SubscriptionStatus::EXPIRED === $old_status) break;
+
+                // stop billing at the payment gateway first: otherwise its next renewal webhook renews the subscription
+                // and gives access back. If the gateway refuses, nothing changes and the admin is told, rather than
+                // the subscription looking ended while the member is still billed.
+                if ($subscription->can_cancel()) {
+
+                    $payment_method = PaymentMethods::get_instance()->get_by_id($subscription->get_payment_method());
+
+                    if ( ! $payment_method || ! $payment_method->cancel($subscription)) {
+
+                        // the screen already saved the new status: put the old one back.
+                        $subscription->status = $old_status;
+                        $subscription->save();
+
+                        $subscription->add_note(esc_html__('Not expired: the subscription could not be cancelled at the payment gateway.', 'wp-user-avatar'));
+
+                        return new \WP_Error('gateway_cancel_failed', esc_html__('The subscription could not be cancelled at the payment gateway, so it was not expired. Cancel it at the payment gateway, then try again.', 'wp-user-avatar'));
+                    }
+
+                    $subscription->add_note(esc_html__('Subscription cancelled at the payment gateway.', 'wp-user-avatar'));
+                }
+
+                // an admin expiring a subscription ends it now, even before its expiration date. Otherwise it only
+                // looked expired: the member kept the plan's role, and the daily check skips expired subscriptions.
+                if ( ! $subscription->is_lifetime() && ppress_strtotime_utc($subscription->expiration_date) > time()) {
+                    $subscription->expiration_date = current_time('mysql', true);
+                }
+
+                // a lifetime subscription too: the admin chose to end it.
+                $subscription->expire(false, false, true);
+                break;
+            case SubscriptionStatus::CANCELLED :
+                $subscription->cancel(true);
+                break;
+            case SubscriptionStatus::COMPLETED :
+                $subscription->complete();
+                break;
+        }
+
+        return true;
     }
 
     public function admin_page_title()
@@ -167,6 +237,12 @@ class SettingsPage extends AbstractSettingsPage
 
     public function admin_notices()
     {
+        if ('gateway_cancel_failed' === ppressGET_var('ppress_sub_error')) {
+            printf('<div id="message" class="error notice is-dismissible"><p>%s</p></div>', esc_html__('The subscription could not be cancelled at the payment gateway, so it was not expired. Cancel it at the payment gateway, then try again.', 'wp-user-avatar'));
+
+            return;
+        }
+
         if ( ! isset($_GET['saved']) && ! isset($this->error_bucket)) return;
 
         $status  = 'updated';

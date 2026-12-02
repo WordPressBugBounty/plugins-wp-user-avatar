@@ -22,6 +22,11 @@ namespace ProfilePress\Core\ContentProtection;
  *
  * When adding a condition, handle both contexts. See front_page(), blog_page() and the 'template' case in
  * post_type() for examples.
+ *
+ * Conditions about the request itself (front page, posts page, search, 404, post type and taxonomy archives) are
+ * registered with 'request' => true in ContentConditions. When content filtering checks a post that isn't content of
+ * the request, e.g. a post in a Query Loop on the front page, they run with the main query replaced by one for that
+ * post (Frontend\PostQueryContext), so "Home or Front Page" doesn't match every post listed on the front page.
  */
 class ConditionCallbacks
 {

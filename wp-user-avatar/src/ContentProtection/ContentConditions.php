@@ -33,7 +33,12 @@ class ContentConditions
                 'id'       => '',
                 'callback' => null,
                 'group'    => '',
-                'title'    => ''
+                'title'    => '',
+                // true when the condition is about the request (front page, archive, search...) rather than the post.
+                // When content of a post other than the one being viewed is checked, e.g. a post in a Query Loop on
+                // the front page, such a condition is evaluated as if that post were viewed on its own page.
+                // See Frontend\PostQueryContext.
+                'request'  => false,
             ));
 
             $this->conditions[$condition['id']] = $condition;
@@ -278,6 +283,7 @@ class ContentConditions
                     'group'    => $post_type->labels->name,
                     'title'    => sprintf(esc_html__('%s Archive Page', 'wp-user-avatar'), $post_type->labels->name),
                     'callback' => array('\\ProfilePress\Core\ContentProtection\ConditionCallbacks', 'post_type'),
+                    'request'  => true,
                 );
             }
 
@@ -350,24 +356,28 @@ class ContentConditions
                     'group'    => $post_type->labels->name,
                     'title'    => __('Home or Front Page', 'wp-user-avatar'),
                     'callback' => array('\\ProfilePress\Core\ContentProtection\ConditionCallbacks', 'front_page'),
+                    'request'  => true,
                 );
 
                 $conditions['is_home'] = array(
                     'group'    => $post_type->labels->name,
                     'title'    => __('Blog or Posts Page', 'wp-user-avatar'),
                     'callback' => array('\\ProfilePress\Core\ContentProtection\ConditionCallbacks', 'blog_page'),
+                    'request'  => true,
                 );
 
                 $conditions['is_search'] = array(
                     'group'    => $post_type->labels->name,
                     'title'    => __('Search Result Page', 'wp-user-avatar'),
                     'callback' => 'is_search',
+                    'request'  => true,
                 );
 
                 $conditions['is_404'] = array(
                     'group'    => $post_type->labels->name,
                     'title'    => __('404 Error Page', 'wp-user-avatar'),
                     'callback' => 'is_404',
+                    'request'  => true,
                 );
             }
 
@@ -423,6 +433,7 @@ class ContentConditions
                 'title'          => sprintf(esc_html__('All %s Archive Pages', 'wp-user-avatar'), $taxonomy->labels->name),
                 'overview_title' => sprintf(esc_html__('%s Archive', 'wp-user-avatar'), $taxonomy->labels->name),
                 'callback'       => array('\\ProfilePress\Core\ContentProtection\ConditionCallbacks', 'taxonomy'),
+                'request'        => true,
             );
 
             $conditions['tax_' . $tax_name . '_selected'] = array(
@@ -435,6 +446,7 @@ class ContentConditions
                     'taxonomy'    => $tax_name
                 ),
                 'callback'       => array('\\ProfilePress\Core\ContentProtection\ConditionCallbacks', 'taxonomy'),
+                'request'        => true,
             );
 
         }

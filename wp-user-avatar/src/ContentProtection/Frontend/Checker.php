@@ -151,7 +151,14 @@ class Checker
 
         if ( ! $condition) return false;
 
-        return call_user_func($condition['callback'], $condition_id, $rule_saved_value, $is_redirect);
+        $callback = function () use ($condition, $condition_id, $rule_saved_value, $is_redirect) {
+            return call_user_func($condition['callback'], $condition_id, $rule_saved_value, $is_redirect);
+        };
+
+        // redirects are about the request, so their conditions always read it.
+        if (true === $is_redirect) return $callback();
+
+        return PostQueryContext::run_condition($condition, $callback, $rule_saved_value);
     }
 
     public static function fr($response, ...$filter_args)

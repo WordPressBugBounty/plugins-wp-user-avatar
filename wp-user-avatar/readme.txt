@@ -4,8 +4,8 @@ Donate link: https://profilepress.com/pricing/
 Tags: membership, lms, ecommerce, user registration, course
 Requires at least: 6.9
 Requires PHP: 8.0
-Tested up to: 7.1
-Stable tag: 4.18.1
+Tested up to: 7.2
+Stable tag: 4.18.2
 License: GPLv2 or later
 
 Paid membership & LMS plugin. Sell courses, subscriptions & digital products, paywall content, and add login & registration forms and user profiles.
@@ -26,7 +26,7 @@ Our Drag-and-Drop form builder makes building forms easy. It is the perfect solu
 
 [Website](https://profilepress.com/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) | [Addons](https://profilepress.com/addons/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) | [Documentation](https://profilepress.com/docs/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) | [Support](https://profilepress.com/support/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion)
 
-https://www.youtube.com/watch?v=OXkWVm53Xzo&rel=0
+https://www.youtube.com/watch?v=lcpPyDBt-nA&rel=0
 
 ### Online Courses (LMS)
 
@@ -63,14 +63,14 @@ Prevent spam registrations and abuse by [blocking user registration from a banne
 
 Easily connect to Stripe (supports Stripe-hosted checkout page and on-site payment form), PayPal, RazorPay, Paddle.com, Paystack, Mollie, Bank Transfer to collect payments.
 
-Because we use the Stripe payment element, our integration gives your users the option to pay via Apple Pay, Google Pay, Microsoft Pay, Stripe Link, ACH Direct Debit, Alipay, Bancontact, Bank transfers, BLIK, EPS, FPX, Giropay, iDEAL, Sofort, P24, Affirm, Afterpay, Clearpay, Klarna, CashApp Pay, GrabPay, WeChat Pay, SEPA debit, Bacs Direct Debit, and more.
+Because we use the Stripe payment element, our integration gives your users the option to pay via Apple Pay, Google Pay, Microsoft Pay, Stripe Link, ACH Direct Debit, Alipay, Bancontact, Bank transfers, BLIK, EPS, FPX, iDEAL, Sofort, P24, Affirm, Afterpay, Clearpay, Klarna, CashApp Pay, GrabPay, WeChat Pay, SEPA debit, Bacs Direct Debit, and more.
 
 = Custom Frontend Forms =
 
 Create checkout page, member login form, user registration form, password reset and edit profile forms with our drag-and-drop builder.
 
 * **Conversion Optimized Checkout Form** – Let users make payments to you and subscribe to your membership plans. When the checkout page is opened without a plan, it shows your plans to choose from, as cards or a list.
-* **Pricing Sections** – Show your plans or a plan group side by side on any page with the `[profilepress-plans]` shortcode. Members see their current plan and can switch to another plan in the group.
+* **Pricing Sections** – Show your plans or a plan group side by side on any page with the Pricing Table block or shortcode. Members see their current plan and can switch to another plan in the group.
 * **User Registration Forms** – Let users signup via a custom registration form.
 * **Login & Password Reset Forms** – Allow users to log in and reset their passwords via custom frontent forms.
 * **User Dashboard** – My Account page and edit profile forms for users to manage their profile details, account settings, change password, view recent login activities and delete their account account.
@@ -90,7 +90,7 @@ ProfilePress comes with beautiful, customizable pre-built templates for user pro
 
 = Access Control, Paywall & Content Restriction =
 
-Hide any article, post and content behind a paywall. With a few clicks, you can set up a [WordPress paywall](https://profilepress.com/add-wordpress-paywall-content/) to protect members-only content.
+Hide any article, post and content behind a paywall. With a few clicks, you can set up a [WordPress paywall](https://profilepress.com/what-is-paywall/) to protect members-only content.
 
 It gives you control over what content your users can see based on your [protection rules](https://profilepress.com/article/adding-content-protection-rules/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) and [shortcodes](https://profilepress.com/article/wordpress-content-restriction-shortcodes/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion). You can restrict content including pages, child pages, posts, custom post types, categories, tags, and custom taxonomies based on their membership plans, user roles, usernames, and logged-in status.
 
@@ -114,9 +114,7 @@ Customize the email templates for each email that can be sent to users and admin
 
 = Tutor LMS & Academy LMS Integrations =
 
-The [Tutor LMS integration](https://profilepress.com/addons/tutor-lms/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) lets you sell access to Tutor LMS courses, enroll users after registration to specific courses, and create custom student and instructor WordPress registration forms.
-
-The [Academy LMS integration](https://profilepress.com/addons/academy-lms/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) lets you sell your courses in Academy LMS plugin, enroll users to courses after registration, and create custom registration forms for students and instructors.
+The [Tutor LMS](https://profilepress.com/addons/tutor-lms/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) and [Academy LMS](https://profilepress.com/addons/academy-lms/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) integrations let you sell access to their courses, enroll users in specific courses after registration, and create custom student and instructor registration forms.
 
 = Other Payment & Membership Plugin Features =
 
@@ -134,8 +132,9 @@ Extend the capabilities of ProfilePress with our powerful addons and remove the 
 
 * [Advanced Courses](https://profilepress.com/addons/advanced-courses/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Add instructors, assignments, written-answer quiz questions, course completion actions and course announcements to your online courses.
 * [Team Memberships](https://profilepress.com/addons/team-memberships/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Sell plans with seats, so a company or group can buy access for its whole team and manage its members.
+* [Affiliates](https://profilepress.com/addons/affiliates/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Run your own affiliate program with no extra plugin: referral links, cookie tracking, coupon and lifetime commissions, creatives, payouts and an affiliate dashboard in My Account.
 * [Fixed Subscription Expiration](https://profilepress.com/addons/fixed-subscription-expiration/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Allows subscriptions of non-recurring plans to end at a specific date or after a specified duration of time.
-* [PayPal Checkout](https://profilepress.com/addons/paypal/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Visa, Mastercard, Venmo, Discover, iDEAL, American Express, Bancontact, BLIK, giropay, MyBank, and Przelewy24 payments via PayPal.
+* [PayPal Checkout](https://profilepress.com/addons/paypal/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Visa, Mastercard, Venmo, Discover, iDEAL, American Express, Bancontact, BLIK, MyBank, and Przelewy24 payments via PayPal.
 * [RazorPay Checkout](https://profilepress.com/addons/razorpay/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept Credit/Debit cards, Netbanking, UPI, Wallets, and more from Indian customers via RazorPay.
 * [Mollie Checkout](https://profilepress.com/addons/mollie/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept payments via Credit Card, iDEAL, SEPA Direct Debit, Apple Pay, PayPal, Klarna, Bancontact, Bank transfer & Gift Card with Mollie.
 * [Paystack Checkout](https://profilepress.com/addons/paystack/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Accept payments via Credit Card, Bank Transfer, Mobile Money, USSD, and more with Paystack.
@@ -202,6 +201,9 @@ Yes. ProfilePress includes a course builder (LMS) in the free plugin. Build cour
 = Do I need a separate LMS plugin? =
 No. ProfilePress handles your courses, membership plans, checkout and content protection in one plugin. If you already use Tutor LMS, Academy LMS, LearnDash, LifterLMS, Sensei LMS or MasterStudy LMS, you can keep it and sell its courses through ProfilePress plans instead.
 
+= Can I run an affiliate program with ProfilePress? =
+Yes. The [Affiliates addon](https://profilepress.com/addons/affiliates/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) lets you run your own affiliate program with referral links, cookie tracking, coupon and lifetime commissions, creatives and payouts, plus an affiliate dashboard in My Account. ProfilePress also integrates with AffiliateWP and SliceWP if you already use them.
+
 = Which file types can I sell? =
 Any file type can be sold using ProfilePress ecommerce and membership plugin, including .PDF, .DOC, .MP3, .MOV, .EPUB, .PSD, .MP4, .JPG, or any other extension which exists. On the product creation form, there is a file upload field which will accept any file type. Whatever file is uploaded to that field is the file customers will receive instantly when they complete a purchase.
 
@@ -224,6 +226,42 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 
 == Changelog ==
 
+= 4.18.2 =
+* Premium: Added [Affiliates addon](https://profilepress.com/addons/affiliates/?ref=changelog).
+* New: Blocks for ProfilePress forms (login, registration, password reset, edit profile, melange, user profile and member directory) and widgets (My Account, Tabbed Login and User Panel). Needs WordPress 7.0 or later.
+* New: Pricing Table block for the [profilepress-plans] shortcode.
+* Security fix: Stop the public profile biography from turning entity-encoded markup inside attributes into live HTML.
+* Security fix: Validate legacy avatar uploads against their actual image content and remove invalid files before they can be served.
+* Security improvement: Save legacy avatar images with random filenames and validated extensions.
+* Security fix: Require a logged-in user for edit profile submissions, so a logged-out request can no longer delete every legacy avatar on the site.
+* Improvement: The checkout session cookie is now signed, HttpOnly and SameSite=Lax, and only set once a visitor has checkout details to keep, so other pages stay cacheable.
+* Improvement: Checkout requests made at the same time no longer overwrite each other's coupon, tax and VAT details.
+* Improvement: Clear checkout details (coupon, tax country, VAT number) on logout.
+* Improvement: Faster cleanup of expired checkout sessions.
+* Improvement: Harden checkout session storage against PHP object injection.
+* Improvement: Checkout, My Account, the paywall teaser, member directories and course pages now follow your theme's colours and fonts. Set the --ppress-* CSS custom properties to restyle them.
+* Improvement: Pricing table text stays readable on light and dark colour palettes.
+* Improvement: Added alt text to profile photos and accessible names to profile social links.
+* Improvement: EU VAT numbers are now checked with the VIES REST API instead of SOAP, and can be entered with or without the country prefix. Added Northern Ireland and Monaco.
+* Improvement: Time-based plan change credit is now measured against the current billing period.
+* Improvement: Faster order and subscription lookups with new database indexes on the orders and order meta tables.
+* Improvement: Expired subscriptions are now checked every hour instead of once a day. Subscription notes name this as "the subscription expiry check".
+* Improvement: A subscription expiration date set in the admin now ends at 23:59:59 in the site timezone instead of the time of day it was saved.
+* Fixed bug where subscription expiration dates were saved in site time but checked as UTC, so on sites not set to UTC access ended hours before or after the displayed date. Expiration dates are now stored in UTC, including the value passed to the ppress_plan_expiration_datetime filter.
+* Added ppress_admin_coupon_settings filter to add fields to the coupon screen.
+* Added ppress_allow_free_trial_on_plan_change and ppress_device_cookie_lifetime filters.
+* Fixed bug where expired checkout sessions were never cleaned up on SQLite (e.g. WordPress Playground).
+* Fixed bug where an expired password reset link showed no message.
+* Fixed bug where the admin bar was forced on for roles not ticked under Admin Bar & Dashboard.
+* Fixed bug where setting a subscription to Expired with a future expiration date did not end it.
+* Fixed bug where the time-based plan change credit shrank with every renewal.
+* Fixed bug where a member upgrading during a free trial received a plan change credit.
+* Fixed bug where members could start a new free trial every time they changed plan.
+* Fixed bug where protected WooCommerce products could still be added to the cart, and their purchase options showed on block themes.
+* Fixed bug where a Content Protection rule on the front page, an archive or search restricted every post listed there.
+* Fixed bug where an order added, changed, refunded or deleted earlier in a request was not seen later in that request, so a refunded cancelled subscription stayed active until the next page load.
+* Fixed fatal error when clearing session data while sessions are not running.
+
 = 4.18.1 =
 * Added filters to customize the frontend profile URL slug.
 * Improvement: Made ProfilePress menu links work in block themes' Navigation block.
@@ -242,38 +280,5 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 * Fixed bug where profile bio revived entity-encoded markup into live HTML.
 * Neutralize checkout redirect and password-reset fields before shortcode parsing.
 * Neutralize member directory search terms before shortcode parsing.
-
-= 4.18.0 =
-* New: Online courses (LMS). Build courses with video, text and quiz lessons, certificates, drip, prerequisites, reviews, lesson Q&A, course emails and reports, and sell them through membership plans.
-* New: Course catalog and My Courses blocks, Elementor widgets and shortcodes.
-* New: Course bundles.
-* Premium: Added [Advanced Courses addon](https://profilepress.com/addons/advanced-courses/?ref=changelog).
-* Premium: Added [Team Memberships addon](https://profilepress.com/addons/team-memberships/?ref=changelog).
-* New: The checkout page shows your plans to choose from when it's opened without a plan.
-* New: `[profilepress-plans]` shortcode to show plans or a plan group as a pricing section on any page.
-* Added ppress_registration_form_before_submit_button action hook.
-* Security fix: Prevent shortcode execution in the My Account display-name dropdown.
-* Security fix: Neutralize brackets in admin billing fields to prevent shortcode injection.
-* Fixed proration crediting the first payment instead of the plan price.
-* Removed setting to enable receipt sending on manual order so order completed action can trigger.
-
-= 4.17.7 =
-* Premium: Added [Content Dripping addon](https://profilepress.com/addons/content-dripping/?ref=changelog).
-* Premium: Added [Subscription Pausing addon](https://profilepress.com/addons/subscription-pausing/?ref=changelog).
-* Added rate-limit to login, registration and password reset forms for improved security.
-* Added real server-side registration form validation of required fields.
-* Added validation to no-login redirect URL after registration for ajax forms.
-* Fixed bug with other plugin interfering with ajax login.
-* Improved: Keep generated utility pages and admins off the public site.
-* Improved: Save registration passwords as typed so they match at login.
-* Improved: If password field is in a registration form, reject registration without a password
-* Fixed PHP fatal error in Tutor LMS integration.
-* Fixed bug where LMS access was revoked on subscription cancel/expiry even when another active plan grants it.
-* Fixed PHP error "Array to string conversion" warnings and wrong avatar size bug.
-* Fixed bug where initial and recurring amount subscription editing was disabled if Tax is disabled.
-* Fixed PHP 8.3 deprecations, array logging and early textdomain load.
-* Paywall: name the required plans with Join and Log in links.
-* Improved: Land members in My Account after signup, checkout and login.
-* Improved: Surface disabled user registration before checkout fails.
 
 See the [changelog file](https://plugins.svn.wordpress.org/wp-user-avatar/trunk/changelog.txt) for full change log information.

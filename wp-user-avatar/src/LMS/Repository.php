@@ -236,8 +236,8 @@ class Repository
     }
 
     /**
-     * A subscription's orders, read fresh: OrderRepository keeps results for the whole request, which would hide a
-     * refund or payment made earlier in it.
+     * A subscription's orders, read fresh. (OrderRepository keeps results for the request too, but forgets them when an
+     * order is saved through it; this also sees changes written another way.)
      *
      * @return object[] rows with status and total.
      */

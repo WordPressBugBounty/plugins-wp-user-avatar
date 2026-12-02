@@ -121,6 +121,21 @@ add_action('add_meta_boxes', function () use ($group_details, $group_data) {
                                     esc_html__('%s adds a "Choose a plan" heading and a short intro above the plans.', 'wp-user-avatar'),
                                     '<code>heading="yes"</code>'
                                 ); ?></li>
+                            <li><?php printf(
+                                /* translators: 1: featured="12", 2: featured="none", 3: name of the plan setting */
+                                    esc_html__('%1$s highlights the plan with ID 12, with a badge, instead of the plans with %3$s ticked on their edit screen (Pricing Table tab); %2$s highlights none.', 'wp-user-avatar'),
+                                    '<code>featured="12"</code>', '<code>featured="none"</code>', '<strong>' . esc_html__('Highlight this plan', 'wp-user-avatar') . '</strong>'
+                                ); ?></li>
+                            <li><?php printf(
+                                /* translators: %s: button_text="Join now" */
+                                    esc_html__('%s sets the text of the sign-up buttons. A plan with its own Button Text keeps it.', 'wp-user-avatar'),
+                                    '<code>button_text="Join now"</code>'
+                                ); ?></li>
+                            <li><?php printf(
+                                /* translators: %s: toggle="true" */
+                                    esc_html__('%s adds a Monthly/Yearly toggle when the group has monthly and yearly plans. It shows the monthly or the yearly plans; plans billed otherwise, e.g. free or one-time, show under both.', 'wp-user-avatar'),
+                                    '<code>toggle="true"</code>'
+                                ); ?></li>
                         </ul>
                         <p><?php printf(
                             /* translators: %s: example shortcode */

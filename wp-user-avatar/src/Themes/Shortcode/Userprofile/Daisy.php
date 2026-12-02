@@ -18,7 +18,7 @@ class Daisy implements ThemeInterface
 <div class="daisy-container">
     <div class="daisy-small-col-4">
         <div class="daisy-profile-image">
-            <img src="[profile-avatar-url]"/>
+            <img src="[profile-avatar-url]" alt=""/>
         </div>
 
         <div class="daisy-user-details">

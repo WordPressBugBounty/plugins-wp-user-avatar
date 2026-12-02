@@ -48,7 +48,9 @@ class TaxService
      */
     public function eu_vat_same_country_rule_setting()
     {
-        return ppress_var($this->tax_options, 'eu_vat_same_country_rule', 'excl');
+        // until the setting is saved: charge tax, as a sale to a business in your own country is a domestic sale,
+        // which the EU reverse charge doesn't cover.
+        return ppress_var($this->tax_options, 'eu_vat_same_country_rule', 'charge_always', true);
     }
 
     public function get_tax_rates()
@@ -66,6 +68,29 @@ class TaxService
         return in_array($country, $this->get_eu_countries(), true);
     }
 
+    /**
+     * Countries whose customers can enter a VAT number at checkout: the EU, and the UK for Northern Ireland
+     * businesses, whose XI numbers VIES checks.
+     *
+     * @return string[]
+     */
+    public function get_vat_number_countries()
+    {
+        return array_merge($this->get_eu_countries(), ['GB']);
+    }
+
+    /**
+     * The country a customer or business is in for VAT: Monaco counts as France.
+     *
+     * @param string $country
+     *
+     * @return string
+     */
+    public static function vat_country($country)
+    {
+        return 'MC' === $country ? 'FR' : (string)$country;
+    }
+
     public function get_eu_vat_rates()
     {
         static $cache = null;
@@ -79,6 +104,9 @@ class TaxService
             $rates = json_decode($rates, true);
 
             unset($rates['GB']);
+
+            // Monaco is in the EU VAT area through France: French VAT, and FR VAT numbers.
+            if (isset($rates['FR'])) $rates['MC'] = $rates['FR'];
 
             $cache = $rates;
         }

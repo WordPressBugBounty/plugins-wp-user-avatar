@@ -1863,7 +1863,12 @@ function ppress_neutralize_shortcodes($var)
  * Only entity-encoded basic formatting tags without attributes (e.g. &lt;strong&gt;) are revived,
  * plus &lt;a href="..."&gt; whose URL goes through esc_url(). Anything carrying other attributes
  * (class, style, data-*, on*) stays inert text, so a stored value can never smuggle in markup
- * that front-end scripts initialise on. Run it AFTER wp_kses_post(), never before.
+ * that front-end scripts initialise on.
+ *
+ * Replacements are applied only in text. An encoded anchor inside a tag or attribute is left
+ * alone: writing a raw quote there ends the attribute and the browser can treat the rest of
+ * the value as new attributes. Callers must run wp_kses_post() on the result before output,
+ * so revived markup is sanitized last.
  *
  * @param string $value
  *
@@ -1878,24 +1883,92 @@ function ppress_decode_basic_html($value)
     $gt   = '(?:&gt;|&#0*62;|&#x0*3e;)';
     $q    = '(?:&quot;|&#0*34;|&#x0*22;|"|&#0*39;|&#x0*27;|\')';
 
-    $value = preg_replace_callback("~$lt(/?)($tags)\s*/?$gt~i", function ($m) {
-        $tag = strtolower($m[2]);
+    $decode_text = static function ($text) use ($tags, $lt, $gt, $q) {
+        if ( ! is_string($text) || $text === '') return $text;
 
-        if ($tag === 'br') return '<br>';
+        $text = preg_replace_callback("~$lt(/?)($tags)\s*/?$gt~i", function ($m) {
+            $tag = strtolower($m[2]);
 
-        return '<' . $m[1] . $tag . '>';
-    }, $value);
+            if ($tag === 'br') return '<br>';
 
-    $value = preg_replace_callback("~{$lt}a\s+href\s*=\s*$q([^\"'<>\s]+?)$q\s*$gt~i", function ($m) {
-        $url = esc_url(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'));
+            return '<' . $m[1] . $tag . '>';
+        }, $text);
 
-        return empty($url) ? $m[0] : '<a href="' . $url . '" rel="nofollow ugc">';
-    }, $value);
+        $text = preg_replace_callback("~{$lt}a\s+href\s*=\s*$q([^\"'<>\s]+?)$q\s*$gt~i", function ($m) {
+            $url = esc_url(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'));
 
-    $value = preg_replace("~$lt/a\s*$gt~i", '</a>', $value);
+            if ($url === '' || preg_match('/[\\s<>"\']/', $url)) return $m[0];
+
+            return '<a href="' . esc_attr($url) . '" rel="nofollow ugc">';
+        }, $text);
+
+        return preg_replace("~$lt/a\s*$gt~i", '</a>', $text);
+    };
+
+    $length = strlen($value);
+    $out    = '';
+    $i      = 0;
+
+    while ($i < $length) {
+        if ($value[$i] === '<') {
+            $gt = ppress_html_tag_end($value, $i);
+
+            // Unclosed markup may be an attribute value. Do not decode it.
+            if ($gt === false) {
+                $out .= substr($value, $i);
+                break;
+            }
+
+            $out .= substr($value, $i, $gt - $i + 1);
+            $i   = $gt + 1;
+            continue;
+        }
+
+        $next = strpos($value, '<', $i);
+
+        if ($next === false) {
+            $out .= $decode_text(substr($value, $i));
+            break;
+        }
+
+        $out .= $decode_text(substr($value, $i, $next - $i));
+        $i   = $next;
+    }
 
     // stops an unclosed tag in the bio from bleeding into the rest of the page.
-    return force_balance_tags($value);
+    return force_balance_tags($out);
+}
+
+/**
+ * Offset of the tag closer, ignoring quotes so a ">" inside an attribute does not end the tag.
+ *
+ * @param string $value
+ * @param int    $start offset of "<"
+ *
+ * @return int|false
+ */
+function ppress_html_tag_end($value, $start)
+{
+    $length = strlen($value);
+    $quote  = '';
+
+    for ($i = $start; $i < $length; $i++) {
+        $char = $value[$i];
+
+        if ($quote !== '') {
+            if ($char === $quote) $quote = '';
+            continue;
+        }
+
+        if ($char === '"' || $char === "'") {
+            $quote = $char;
+            continue;
+        }
+
+        if ($char === '>') return $i;
+    }
+
+    return false;
 }
 
 /**

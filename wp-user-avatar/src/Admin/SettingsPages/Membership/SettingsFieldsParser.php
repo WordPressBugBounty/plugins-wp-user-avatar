@@ -71,7 +71,7 @@ class SettingsFieldsParser
                 if (is_array($config['options']) && ! empty($config['options'])) {
                     $is_multiple = ppress_var($config, 'multiple') === true;
                     $name        = $is_multiple ? $config['id'] . '[]' : $config['id'];
-                    printf('<select class="%2$s" name="%1$s" id="%3$s"%4$s>', esc_attr($name), esc_attr($this->field_class), $config['id'], $is_multiple ? ' multiple' : '');
+                    printf('<select class="%2$s" name="%1$s" id="%3$s"%4$s>', esc_attr($name), esc_attr($this->field_class), esc_attr($config['id']), $is_multiple ? ' multiple' : '');
                     foreach ($config['options'] as $option_id => $option_name) {
                         if (is_array($field_data) || ppress_var($config, 'multiple') === true) {
                             $field_data = is_array($field_data) ? $field_data : [];
@@ -79,7 +79,7 @@ class SettingsFieldsParser
                         } else {
                             $selected = selected($option_id, $field_data, false);
                         }
-                        printf('<option value="%1$s" %3$s>%2$s</option>', $option_id, $option_name, $selected);
+                        printf('<option value="%1$s" %3$s>%2$s</option>', esc_attr($option_id), esc_html($option_name), $selected);
                     }
                     echo '</select>';
                 }
@@ -88,14 +88,15 @@ class SettingsFieldsParser
                 if (is_array($config['options']) && ! empty($config['options'])) {
                     $is_multiple = ppress_var($config, 'multiple') === true;
                     $name        = $is_multiple ? $config['id'] . '[]' : $config['id'];
-                    printf('<select class="ppselect2 %2$s" name="%1$s[]" id="%3$s" multiple>', esc_attr($name), esc_attr($this->field_class), $config['id']);
+                    printf('<select class="ppselect2 %2$s" name="%1$s[]" id="%3$s" multiple>', esc_attr($name), esc_attr($this->field_class), esc_attr($config['id']));
                     foreach ($config['options'] as $option_id => $option_name) {
                         if (is_array($field_data) || ppress_var($config, 'multiple') === true) {
-                            $selected = in_array($option_id, $field_data) ? 'selected' : '';
+                            $field_data = is_array($field_data) ? $field_data : [];
+                            $selected   = in_array($option_id, $field_data) ? 'selected' : '';
                         } else {
                             $selected = selected($option_id, $field_data, false);
                         }
-                        printf('<option value="%1$s" %3$s>%2$s</option>', $option_id, $option_name, $selected);
+                        printf('<option value="%1$s" %3$s>%2$s</option>', esc_attr($option_id), esc_html($option_name), $selected);
                     }
                     echo '</select>';
                 }
@@ -103,14 +104,14 @@ class SettingsFieldsParser
             case 'radio':
                 if (is_array($config['options']) && ! empty($config['options'])) {
                     foreach ($config['options'] as $option_id => $option_name) {
-                        printf('<label><input type="radio" name="%4$s" value="%1$s" %3$s>%2$s</label>', $option_id, $option_name, checked($option_id, $field_data, false), $field_id);
+                        printf('<label><input type="radio" name="%4$s" value="%1$s" %3$s>%2$s</label>', esc_attr($option_id), esc_html($option_name), checked($option_id, $field_data, false), esc_attr($field_id));
                     }
                 }
                 break;
             case 'checkbox':
                 $checkbox_label = esc_html(ppress_var($config, 'checkbox_label', '', true));
-                printf('<input type="hidden" name="%1$s" value="false">', $field_id);
-                printf('<label><input id="%4$s" type="checkbox" name="%1$s" value="true"%2$s>%3$s</label>', $field_id, checked('true', $field_data, false), $checkbox_label, $config['id']);
+                printf('<input type="hidden" name="%1$s" value="false">', esc_attr($field_id));
+                printf('<label><input id="%4$s" type="checkbox" name="%1$s" value="true"%2$s>%3$s</label>', esc_attr($field_id), checked('true', $field_data, false), $checkbox_label, esc_attr($config['id']));
                 break;
             default:
                 do_action('ppress_admin_settings_fields_parser_field', $field_data, $config, $this);

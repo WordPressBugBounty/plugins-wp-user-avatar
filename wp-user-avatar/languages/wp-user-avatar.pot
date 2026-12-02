@@ -2,20 +2,21 @@
 # This file is distributed under the same license as the ProfilePress plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: ProfilePress 4.18.1\n"
+"Project-Id-Version: ProfilePress 4.18.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wp-user-avatar\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-12T13:08:15+00:00\n"
+"POT-Creation-Date: 2026-12-01T11:50:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wp-user-avatar\n"
 
 #. Plugin Name of the plugin
 #: wp-user-avatar.php
+#: src/Blocks/Blocks.php:75
 #: src/Integrations/TutorLMS/Init.php:62
 msgid "ProfilePress"
 msgstr ""
@@ -62,7 +63,7 @@ msgid "%s[avatar_upload]%s adds a standalone avatar uploader visible only to log
 msgstr ""
 
 #: deprecated/wp-user-avatar/includes/class-wp-user-avatar-admin.php:106
-#: src/Classes/AdminNotices.php:219
+#: src/Classes/AdminNotices.php:268
 #: src/LMS/Admin/IntroNotice.php:71
 msgid "Learn more"
 msgstr ""
@@ -102,12 +103,12 @@ msgid "Default Profile Picture"
 msgstr ""
 
 #: deprecated/wp-user-avatar/includes/class-wp-user-avatar-admin.php:242
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:183
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:184
 msgid "Choose Image"
 msgstr ""
 
 #: deprecated/wp-user-avatar/includes/class-wp-user-avatar-admin.php:243
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:82
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:83
 #: src/Admin/SettingsPages/EmailSettings/DefaultTemplateCustomizer.php:300
 #: src/LMS/Admin/CoursesPage.php:483
 #: src/LMS/Admin/views/builder.php:380
@@ -118,7 +119,7 @@ msgid "Remove"
 msgstr ""
 
 #: deprecated/wp-user-avatar/includes/class-wp-user-avatar-admin.php:243
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:209
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:210
 msgid "Undo"
 msgstr ""
 
@@ -152,73 +153,75 @@ msgstr ""
 msgid "Automatically add paragraphs"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:45
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:46
 #: src/Classes/ImageUploader.php:41
 msgid "Cover Photo"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:76
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:189
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:77
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:190
 #: deprecated/wp-user-avatar/includes/tinymce/window.php:192
 #: src/LMS/Admin/views/builder.php:429
 msgid "Upload"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:149
-#: src/RegisterScripts.php:101
-#: src/RegisterScripts.php:205
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:150
+#: src/RegisterScripts.php:251
+#: src/RegisterScripts.php:355
 msgid "Are you sure?"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:150
-#: src/RegisterScripts.php:102
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:151
+#: src/RegisterScripts.php:252
 msgid "Deleting..."
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:151
-#: src/RegisterScripts.php:103
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:152
+#: src/RegisterScripts.php:253
 msgid "An error occurred. Please try again."
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:192
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:193
 #: deprecated/wp-user-avatar/includes/wpua-options-page.php:38
 #: deprecated/wp-user-avatar/includes/wpua-options-page.php:70
 #, php-format
 msgid "Maximum upload file size: %d%s."
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:193
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:194
 msgid "Allowed Files"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:193
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:194
 msgid "<code>jpg jpeg png gif</code>"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:199
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:200
 #: deprecated/wp-user-avatar/includes/tinymce/window.php:139
 msgid "Original Size"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:203
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:204
 #: deprecated/wp-user-avatar/includes/tinymce/window.php:142
 msgid "Thumbnail"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:206
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:207
 msgid "Remove Image"
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:256
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:258
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:372
 msgid "This file is not an image. Please try another."
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:260
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:287
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:262
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:289
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:292
 msgid "Memory exceeded. Please try another smaller file."
 msgstr ""
 
-#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:264
+#: deprecated/wp-user-avatar/includes/class-wp-user-avatar.php:266
 #, php-format
 msgid "Unable to create directory %s. Is its parent directory writable by the server?"
 msgstr ""
@@ -312,7 +315,7 @@ msgstr ""
 #: deprecated/wp-user-avatar/includes/wpua-functions.php:78
 #: deprecated/wp-user-avatar/includes/wpua-functions.php:131
 #: src/Classes/ImageUploader.php:49
-#: src/ShortcodeParser/MyAccount/MyAccountTag.php:692
+#: src/ShortcodeParser/MyAccount/MyAccountTag.php:694
 msgid "Profile Picture"
 msgstr ""
 
@@ -431,7 +434,7 @@ msgstr ""
 #: src/Admin/SettingsPages/DragDropBuilder/Metabox.php:232
 #: src/Admin/SettingsPages/GeneralSettings.php:491
 #: src/Admin/SettingsPages/Membership/CheckoutFieldsManager.php:92
-#: src/Admin/SettingsPages/Membership/PlanIntegrationsMetabox.php:178
+#: src/Admin/SettingsPages/Membership/PlanIntegrationsMetabox.php:181
 #: src/Functions/GlobalFunctions.php:1562
 #: src/Functions/GlobalFunctions.php:1594
 #: src/Functions/GlobalFunctions.php:1616
@@ -505,8 +508,8 @@ msgstr ""
 #: src/Admin/SettingsPages/FormList.php:280
 #: src/Admin/SettingsPages/Membership/GroupsPage/GroupWPListTable.php:103
 #: src/Admin/SettingsPages/Membership/PlansPage/PlanWPListTable.php:118
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:168
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:350
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:183
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:390
 msgid "Copied!"
 msgstr ""
 
@@ -520,7 +523,7 @@ msgstr ""
 #: src/Admin/SettingsPages/DragDropBuilder/DragDropBuilder.php:1247
 #: src/Admin/SettingsPages/Membership/CheckoutFieldsManager.php:95
 #: src/Functions/GlobalFunctions.php:1619
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:224
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:225
 msgid "Standard Fields"
 msgstr ""
 
@@ -531,9 +534,9 @@ msgstr ""
 #: src/Admin/SettingsPages/DragDropBuilder/DragDropBuilder.php:1250
 #: src/Admin/SettingsPages/LicenseUpgrader.php:182
 #: src/Admin/SettingsPages/Membership/CheckoutFieldsManager.php:103
-#: src/Classes/ExtensionManager.php:164
+#: src/Classes/ExtensionManager.php:166
 #: src/Functions/GlobalFunctions.php:1622
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:238
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:239
 msgid "Custom Fields"
 msgstr ""
 
@@ -606,7 +609,7 @@ msgstr ""
 
 #: src/Admin/SettingsPages/DragDropBuilder/DragDropBuilder.php:1465
 #: src/Admin/SettingsPages/LicenseUpgrader.php:206
-#: src/Classes/ExtensionManager.php:199
+#: src/Classes/ExtensionManager.php:201
 msgid "Passwordless Login"
 msgstr ""
 
@@ -754,7 +757,7 @@ msgstr ""
 #: src/Admin/SettingsPages/DragDropBuilder/Fields/Bio.php:22
 #: src/Admin/SettingsPages/DragDropBuilder/Fields/UserProfile/Bio.php:22
 #: src/Functions/GlobalFunctions.php:1606
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:233
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:234
 #: src/Themes/DragDrop/AbstractTheme.php:205
 msgid "Biography"
 msgstr ""
@@ -1035,7 +1038,7 @@ msgstr ""
 #: src/Functions/GlobalFunctions.php:1604
 #: src/Membership/CheckoutFields.php:114
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:380
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:230
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:231
 #: src/Themes/DragDrop/AbstractTheme.php:196
 #: src/Themes/DragDrop/MemberDirectory/DefaultTemplate.php:115
 #: src/Themes/DragDrop/UserProfile/DefaultTemplate.php:106
@@ -1061,7 +1064,7 @@ msgstr ""
 #: src/Functions/GlobalFunctions.php:1605
 #: src/Membership/CheckoutFields.php:51
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:272
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:228
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:229
 #: src/Themes/DragDrop/AbstractTheme.php:178
 #: src/Themes/DragDrop/AbstractTheme.php:237
 #: src/Widgets/TabbedWidget.php:137
@@ -1074,8 +1077,8 @@ msgstr ""
 #: src/Functions/GlobalFunctions.php:1601
 #: src/Membership/CheckoutFields.php:65
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:412
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:231
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:389
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:232
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:390
 #: src/Themes/DragDrop/AbstractTheme.php:199
 #: src/Themes/DragDrop/AbstractTheme.php:240
 msgid "First Name"
@@ -1096,8 +1099,8 @@ msgstr ""
 #: src/Functions/GlobalFunctions.php:1602
 #: src/Membership/CheckoutFields.php:72
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:445
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:232
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:390
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:233
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:391
 #: src/Themes/DragDrop/AbstractTheme.php:202
 #: src/Themes/DragDrop/AbstractTheme.php:243
 msgid "Last Name"
@@ -1239,7 +1242,7 @@ msgstr ""
 #: src/Functions/GlobalFunctions.php:1600
 #: src/Membership/CheckoutFields.php:79
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:197
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:391
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:392
 #: src/Themes/DragDrop/AbstractTheme.php:175
 #: src/Themes/DragDrop/AbstractTheme.php:234
 #: src/Themes/DragDrop/UserProfile/DefaultTemplate.php:105
@@ -1258,6 +1261,7 @@ msgstr ""
 #: src/Admin/SettingsPages/DragDropBuilder/Fields/UserProfile/Username.php:30
 #: src/Admin/SettingsPages/DragDropBuilder/Fields/UserProfile/Website.php:30
 #: src/Admin/SettingsPages/FormList.php:195
+#: src/Blocks/Blocks.php:138
 #: src/ContentProtection/WPListTable.php:28
 #: src/LMS/Elementor/Widgets/CourseCatalog.php:46
 #: src/Membership/PaymentMethods/AbstractPaymentMethod.php:220
@@ -1316,7 +1320,7 @@ msgstr ""
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:315
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:329
 #: src/ShortcodeParser/MyAccount/edit-profile.tmpl.php:155
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:229
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:230
 #: src/Themes/DragDrop/AbstractTheme.php:190
 #: src/Themes/DragDrop/AbstractTheme.php:246
 #: src/Themes/DragDrop/MemberDirectoryListing.php:133
@@ -1448,7 +1452,7 @@ msgid "Change Logo"
 msgstr ""
 
 #: src/Admin/SettingsPages/EmailSettings/DefaultTemplateCustomizer.php:299
-#: src/ContentProtection/ContentConditions.php:339
+#: src/ContentProtection/ContentConditions.php:345
 msgid "Default"
 msgstr ""
 
@@ -2019,7 +2023,7 @@ msgid "Upgrade Plan"
 msgstr ""
 
 #: src/Admin/SettingsPages/ExtensionsSettingsPage.php:136
-#: src/Classes/AdminNotices.php:328
+#: src/Classes/AdminNotices.php:377
 msgid "Learn More"
 msgstr ""
 
@@ -2066,7 +2070,7 @@ msgstr ""
 #: src/Admin/SettingsPages/Membership/OrdersPage/OrderWPListTable.php:58
 #: src/Admin/SettingsPages/Membership/OrdersPage/SettingsPage.php:540
 #: src/Admin/SettingsPages/Membership/views/subscriptions/sub-payments-metabox.php:17
-#: src/Classes/LoginActivity.php:201
+#: src/Classes/LoginActivity.php:204
 #: src/LMS/Privacy/Privacy.php:138
 #: src/LMS/Reports/views/student.php:57
 #: src/ShortcodeParser/MyAccount/login-activity.tmpl.php:47
@@ -2460,6 +2464,7 @@ msgid "The official (legal) name of your store. Defaults to Site Title if empty.
 msgstr ""
 
 #: src/Admin/SettingsPages/GeneralSettings.php:194
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:62
 msgid "Address"
 msgstr ""
 
@@ -2682,6 +2687,7 @@ msgid "By default, ProfilePress limits repeated failed logins, registrations and
 msgstr ""
 
 #: src/Admin/SettingsPages/GeneralSettings.php:387
+#: src/Blocks/Blocks.php:125
 #: src/RegisterActivation/Base.php:198
 msgid "My Account"
 msgstr ""
@@ -2901,7 +2907,7 @@ msgid "Check to allow homepage to be accessible by everyone."
 msgstr ""
 
 #: src/Admin/SettingsPages/GeneralSettings.php:579
-#: src/ContentProtection/Frontend/PostContent.php:282
+#: src/ContentProtection/Frontend/PostContent.php:410
 #: src/RegisterActivation/Base.php:138
 msgid "You are unauthorized to view this page."
 msgstr ""
@@ -2934,7 +2940,7 @@ msgid "Ensures users with email addresses in this list are not blocked from regi
 msgstr ""
 
 #: src/Admin/SettingsPages/GeneralSettings.php:617
-#: src/Classes/ExtensionManager.php:407
+#: src/Classes/ExtensionManager.php:416
 msgid "BuddyPress / BuddyBoss"
 msgstr ""
 
@@ -3041,17 +3047,17 @@ msgid "Advanced shortcode builder"
 msgstr ""
 
 #: src/Admin/SettingsPages/LicenseUpgrader.php:188
-#: src/Classes/ExtensionManager.php:192
+#: src/Classes/ExtensionManager.php:194
 msgid "Social Login"
 msgstr ""
 
 #: src/Admin/SettingsPages/LicenseUpgrader.php:194
-#: src/Classes/ExtensionManager.php:220
+#: src/Classes/ExtensionManager.php:222
 msgid "Metered Paywall"
 msgstr ""
 
 #: src/Admin/SettingsPages/LicenseUpgrader.php:200
-#: src/Classes/ExtensionManager.php:185
+#: src/Classes/ExtensionManager.php:187
 msgid "User Moderation"
 msgstr ""
 
@@ -3249,8 +3255,8 @@ msgid "Code"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/CouponsPage/CouponWPListTable.php:31
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:47
 #: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:48
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:49
 #: src/Admin/SettingsPages/Membership/ExportPage/OrdersExport.php:35
 #: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:35
 #: src/ShortcodeParser/MyAccount/view-order.tmpl.php:122
@@ -3338,50 +3344,50 @@ msgstr ""
 msgid "Expired"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:49
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:50
 #: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:40
 msgid "Coupon Type"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:50
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:51
 #: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:50
 msgid "Coupon Application"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:55
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:56
 #: src/Admin/SettingsPages/Membership/GroupsPage/SettingsPage.php:53
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:101
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:102
 #, php-format
 msgid "%s cannot be empty."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:84
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:108
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:60
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:202
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:226
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:61
 msgid "Coupons"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:87
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:205
 msgid "Add a Coupon"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:91
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:209
 msgid "Edit Coupon"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:132
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:250
 #: src/Admin/SettingsPages/Membership/CustomersPage/SettingsPage.php:332
 #: src/Admin/SettingsPages/Membership/DownloadLogsPage/SettingsPage.php:72
 #: src/Admin/SettingsPages/Membership/GroupsPage/SettingsPage.php:125
 #: src/Admin/SettingsPages/Membership/OrdersPage/SettingsPage.php:467
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:217
-#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:181
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:221
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:257
 #: src/ContentProtection/SettingsPage.php:209
 #: src/Themes/DragDrop/AbstractTheme.php:130
 msgid "Changes saved."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:153
+#: src/Admin/SettingsPages/Membership/CouponsPage/SettingsPage.php:271
 msgid "Add New Coupon"
 msgstr ""
 
@@ -3800,8 +3806,8 @@ msgstr ""
 
 #: src/Admin/SettingsPages/Membership/DownloadLogsPage/WPListTable.php:35
 #: src/Admin/SettingsPages/Membership/ExportPage/OrdersExport.php:39
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:57
-#: src/Classes/LoginActivity.php:202
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:72
+#: src/Classes/LoginActivity.php:205
 #: src/ShortcodeParser/MyAccount/login-activity.tmpl.php:49
 msgid "IP Address"
 msgstr ""
@@ -3856,7 +3862,7 @@ msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/CustomersExport.php:24
 #: src/Admin/SettingsPages/Membership/ExportPage/OrdersExport.php:24
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:61
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:76
 msgid "Billing Country"
 msgstr ""
 
@@ -3971,9 +3977,9 @@ msgid "Description"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/PlansExport.php:16
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:57
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:305
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:491
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:58
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:306
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:492
 msgid "User Role"
 msgstr ""
 
@@ -3982,8 +3988,8 @@ msgid "Order Note"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/PlansExport.php:18
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:94
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:63
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:95
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:64
 #: src/Admin/SettingsPages/Membership/views/orders/order-item-metabox.php:26
 #: src/LMS/Admin/views/builder.php:265
 msgid "Price"
@@ -3991,31 +3997,31 @@ msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/PlansExport.php:19
 #: src/Admin/SettingsPages/Membership/ExportPage/SubscriptionsExport.php:18
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:95
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:72
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:96
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:73
 msgid "Billing Frequency"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/PlansExport.php:20
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:96
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:86
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:97
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:87
 msgid "Subscription Length"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/PlansExport.php:21
 #: src/Admin/SettingsPages/Membership/ExportPage/SubscriptionsExport.php:25
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:95
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:96
 msgid "Total Payments"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/PlansExport.php:22
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:101
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:102
 #: src/templates/checkout/form-checkout-sidebar.php:73
 msgid "Signup Fee"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/PlansExport.php:23
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:108
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:109
 msgid "Free Trial"
 msgstr ""
 
@@ -4099,7 +4105,7 @@ msgstr ""
 
 #: src/Admin/SettingsPages/Membership/ExportPage/SubscriptionsExport.php:28
 #: src/Admin/SettingsPages/Membership/SubscriptionsPage/SubscriptionWPListTable.php:58
-#: src/Membership/Models/Subscription/SubscriptionEntity.php:446
+#: src/Membership/Models/Subscription/SubscriptionEntity.php:510
 msgid "Expiration Date"
 msgstr ""
 
@@ -4215,7 +4221,7 @@ msgid "Select the file download method. If you are using X-Accel-Redirect/X-Send
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/FileDownloads.php:55
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:128
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:129
 msgid "Download Limit"
 msgstr ""
 
@@ -4224,7 +4230,7 @@ msgid "The maximum number of times files can be downloaded (Leaving blank or usi
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/FileDownloads.php:61
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:138
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:139
 msgid "Download Expiry"
 msgstr ""
 
@@ -4269,7 +4275,7 @@ msgstr ""
 #: src/Admin/SettingsPages/Membership/GroupsPage/GroupWPListTable.php:31
 #: src/Admin/SettingsPages/Membership/PlansPage/PlanWPListTable.php:37
 #: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:74
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:248
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:288
 msgid "Checkout URL"
 msgstr ""
 
@@ -4281,13 +4287,13 @@ msgstr ""
 #: src/Admin/SettingsPages/Membership/GroupsPage/GroupWPListTable.php:100
 #: src/Admin/SettingsPages/Membership/PlansPage/PlanWPListTable.php:115
 #: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:82
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:265
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:305
 msgid "Copy URL"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/GroupsPage/SettingsPage.php:48
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:45
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:194
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:46
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:198
 #: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:71
 #: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:16
 msgid "Membership Plans"
@@ -4295,7 +4301,7 @@ msgstr ""
 
 #: src/Admin/SettingsPages/Membership/GroupsPage/SettingsPage.php:77
 #: src/Admin/SettingsPages/Membership/GroupsPage/SettingsPage.php:101
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:59
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:60
 msgid "Groups"
 msgstr ""
 
@@ -4571,8 +4577,8 @@ msgid "No membership plan found."
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/PlansPage/PlanWPListTable.php:35
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:93
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:39
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:94
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:40
 msgid "Plan Name"
 msgstr ""
 
@@ -4585,131 +4591,144 @@ msgstr ""
 msgid "ID: %d"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:58
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:71
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:59
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:72
 msgid "Plans"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:74
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:75
 msgid "Add Plan"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:78
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:79
 msgid "Edit Plan"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:239
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:243
 msgid "Add New Plan"
-msgstr ""
-
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:269
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:283
-#: src/Membership/CheckoutPlanGrid.php:259
-msgid "month"
-msgstr ""
-
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:270
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:284
-#: src/Membership/CheckoutPlanGrid.php:258
-msgid "week"
-msgstr ""
-
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:271
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:285
-#: src/Membership/CheckoutPlanGrid.php:257
-msgid "day"
-msgstr ""
-
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:272
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:286
-msgid "quarter"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:273
 #: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:287
-msgid "every 6 months"
+#: src/Membership/CheckoutPlanGrid.php:449
+msgid "month"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:274
 #: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:288
-#: src/Membership/CheckoutPlanGrid.php:262
-msgid "year"
+#: src/Membership/CheckoutPlanGrid.php:448
+msgid "week"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:275
 #: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:289
+#: src/Membership/CheckoutPlanGrid.php:447
+msgid "day"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:276
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:290
+msgid "quarter"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:277
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:291
+msgid "every 6 months"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:278
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:292
+#: src/Membership/CheckoutPlanGrid.php:452
+msgid "year"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:279
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:293
 msgid "one-time"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:302
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:306
 msgid "Days"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:302
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:306
 msgid "Weeks"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:302
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:306
 msgid "Months"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:302
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:306
 msgid "Years"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:306
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:310
 msgid "months"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:307
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:311
 msgid "for"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:308
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:312
 #, php-format
 msgid " and a %s signup fee"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:310
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:314
 msgid "Renews indefinitely"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:311
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:315
 msgid "Never expires"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:314
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:318
 msgid "Expires at"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:317
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:321
 msgid "Expires after"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:320
+#: src/Admin/SettingsPages/Membership/PlansPage/SettingsPage.php:324
 #, php-format
 msgid "Includes a %s free trial"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:43
-#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:141
-#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:158
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:45
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:211
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:228
 #: src/Admin/SettingsPages/Membership/views/orders/add-edit-order.php:67
 #: src/ShortcodeParser/MyAccount/MyAccountTag.php:63
 #: src/ShortcodeParser/MyAccount/subscriptions.tmpl.php:36
 msgid "Subscriptions"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:144
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:181
+msgid "Not expired: the subscription could not be cancelled at the payment gateway."
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:183
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:241
+msgid "The subscription could not be cancelled at the payment gateway, so it was not expired. Cancel it at the payment gateway, then try again."
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:186
+msgid "Subscription cancelled at the payment gateway."
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:214
 msgid "Edit Subscription"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:202
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:278
 #, php-format
 msgid "%1$sNote%2$s - Be careful modifying details here. For example, changing the gateway subscription ID can result in renewals not being processed. While changing the expiration date will not affect when renewal payments are processed because your payment processor determines when."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:223
+#: src/Admin/SettingsPages/Membership/SubscriptionsPage/SettingsPage.php:299
 msgid "Back to Subscriptions"
 msgstr ""
 
@@ -4723,7 +4742,7 @@ msgstr ""
 
 #: src/Admin/SettingsPages/Membership/SubscriptionsPage/SubscriptionWPListTable.php:54
 #: src/Admin/SettingsPages/Membership/views/customers/subcriptions-metabox.php:16
-#: src/Membership/Models/Subscription/SubscriptionEntity.php:447
+#: src/Membership/Models/Subscription/SubscriptionEntity.php:511
 msgid "Renewal Date"
 msgstr ""
 
@@ -4810,65 +4829,65 @@ msgid "Same Country Rule"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:104
-msgid "What should happen if a customer is from the same EU country as your business?."
-msgstr ""
-
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:106
-msgid "Do not charge tax"
-msgstr ""
-
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:107
-msgid "Charge tax unless VAT number is validated"
+msgid "What should happen if a customer is from the same EU country as your business?"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:108
+msgid "Do not charge tax"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:109
+msgid "Charge tax unless VAT number is validated"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:110
 msgid "Charge tax even if VAT number is validated"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:113
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:46
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:115
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:49
 #: src/ShortcodeParser/MyAccount/view-order.tmpl.php:147
 #: src/templates/checkout/form-billing-fields.php:47
 msgid "VAT Number"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:114
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:116
 msgid "VAT Number Field Label"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:115
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:117
 msgid "The label that appears at checkout for the VAT number field."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:119
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:121
 msgid "Tax Rates"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:121
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:123
 msgid "Set up Tax Rates"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:122
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:124
 msgid "Add rates for each region you wish to collect tax in. Enter a percentage, such as 6.5 for 6.5%."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:127
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:129
 msgid "Fallback Tax Rate"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:128
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:130
 msgid "Customers not in a specific rate will be charged this tax rate. Enter a percentage, such as 6.5 for 6.5%. "
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:147
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:149
 msgid "Choose a Country"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:171
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:173
 msgid "Apply to whole country"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:202
+#: src/Admin/SettingsPages/Membership/TaxSettings/SettingsPage.php:204
 #: src/Admin/SettingsPages/Membership/views/tax-rates-setup.php:24
 msgid "No rates found."
 msgstr ""
@@ -4935,17 +4954,17 @@ msgstr ""
 msgid "Limit the total amount of redemptions for this coupon. Leave blank for unlimited."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:120
+#: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:122
 msgid "Coupon Details"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:131
+#: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:133
 msgid "Redemption Settings"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:142
+#: src/Admin/SettingsPages/Membership/views/add-edit-coupon.php:165
 #: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:62
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:224
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:264
 #: src/Admin/SettingsPages/Membership/views/customers/view-customer.php:48
 #: src/Admin/SettingsPages/Membership/views/orders/add-edit-order.php:50
 #: src/Admin/SettingsPages/Membership/views/subscriptions/add-edit-subscription.php:42
@@ -5005,126 +5024,203 @@ msgstr ""
 msgid "%s adds a \"Choose a plan\" heading and a short intro above the plans."
 msgstr ""
 
-#. translators: %s: example shortcode
+#. translators: 1: featured="12", 2: featured="none", 3: name of the plan setting
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:126
+#, php-format
+msgid "%1$s highlights the plan with ID 12, with a badge, instead of the plans with %3$s ticked on their edit screen (Pricing Table tab); %2$s highlights none."
+msgstr ""
+
 #: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:127
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:152
+msgid "Highlight this plan"
+msgstr ""
+
+#. translators: %s: button_text="Join now"
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:131
+#, php-format
+msgid "%s sets the text of the sign-up buttons. A plan with its own Button Text keeps it."
+msgstr ""
+
+#. translators: %s: toggle="true"
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:136
+#, php-format
+msgid "%s adds a Monthly/Yearly toggle when the group has monthly and yearly plans. It shows the monthly or the yearly plans; plans billed otherwise, e.g. free or one-time, show under both."
+msgstr ""
+
+#. translators: %s: example shortcode
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan-group.php:142
 #, php-format
 msgid "Example: %s"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:18
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:19
 msgid "Create user role for this membership plan"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:44
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:45
 msgid "Plan Description"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:45
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:46
 msgid "A description of this plan. This will be displayed on the checkout page."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:50
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:51
 #: src/ShortcodeParser/MyAccount/view-order.tmpl.php:64
 msgid "Purchase Note"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:51
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:52
 msgid "Enter an optional note or special instructions to send the customer after purchase. These will be added to the order receipt."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:58
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:59
 msgid "Select the user role to associate with this membership plan. Users that subscribe to this plan will be assigned this user role."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:64
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:65
 msgid "The price of this membership plan. Enter 0.00 to make this plan free."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:76
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:77
 #, php-format
 msgid "Users who subscribe to a one-time payment plan get lifetime subscriptions. If you want their subscription to expire after a particular duration or at a specific date, %1$supgrade to premium%2$s to get the %3$sFixed Subscription Expiration addon%2$s."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:88
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:89
 msgid "Renew indefinitely until member cancels"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:89
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:90
 msgid "Fixed number of payments"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:96
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:97
 msgid "The total number of recurring billing cycles including the trial period (if applicable).  Keep in mind that once a member has completed the last payment, the subscription will not expire — essentially giving them lifetime access."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:102
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:103
 msgid "Optional signup fee to charge subscribers for the first billing cycle."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:109
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:110
 msgid "Allow members free access for a specified duration of time before charging them."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:117
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:118
 #: src/Admin/SettingsPages/Membership/views/orders/add-edit-order.php:40
 msgid "Digital Products"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:121
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:122
 msgid "Product Files"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:122
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:123
 msgid "Upload eBooks, music, videos, software or anything else digital."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:130
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:131
 #, php-format
 msgid "Set to 0 for unlimited re-downloads. Leave blank to use %sglobal setting%s"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:140
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:141
 #, php-format
 msgid "Enter the number of days before a download link expires. Set to 0 for no expiration. Leave blank to use %sglobal setting%s."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:151
-msgid "Sell access to LearnDash courses, and enroll users after registration to specific courses."
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:148
+#: src/Blocks/Blocks.php:161
+msgid "Pricing Table"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:154
-msgid "Subscribe members to your email marketing lists when they register and on your website, subscribe to a membership and sync profile changes."
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:153
+msgid "Show this plan as the featured one, with a badge, in pricing tables and on the checkout page's list of plans."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:157
-msgid "Sell paid memberships via WooCommerce, and create members-only discounts."
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:159
+msgid "Badge Text"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:160
+#: src/LMS/Catalog/Catalog.php:90
+#: src/Membership/CheckoutPlanGrid.php:287
+msgid "Most popular"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:161
+msgid "The badge on the highlighted plan. Leave blank for \"Most popular\"."
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:168
+msgid "Features"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:169
+msgid ""
+"Every story, no limits\n"
+"Monthly call with the newsroom"
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:170
-msgid "Get ProfilePress Premium →"
+msgid "One feature a line, as plain text. They are listed on the plan's card, under its description."
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:179
-msgid "Pro Integrations"
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:176
+#: src/Themes/DragDrop/Login/PerfectoLite.php:66
+#: src/Themes/DragDrop/Registration/PerfectoLite.php:68
+msgid "Button Text"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:181
-msgid "Pro Features"
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:177
+#: src/Membership/CheckoutPlanGrid.php:488
+msgid "Choose plan"
+msgstr ""
+
+#. translators: %s: button_text="..."
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:180
+#, php-format
+msgid "The text of the plan's sign-up button. Leave blank to use the pricing table's %s, or \"Choose plan\" (\"Get started\" for a free plan)."
 msgstr ""
 
 #: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:191
+msgid "Sell access to LearnDash courses, and enroll users after registration to specific courses."
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:194
+msgid "Subscribe members to your email marketing lists when they register and on your website, subscribe to a membership and sync profile changes."
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:197
+msgid "Sell paid memberships via WooCommerce, and create members-only discounts."
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:210
+msgid "Get ProfilePress Premium →"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:219
+msgid "Pro Integrations"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:221
+msgid "Pro Features"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:231
 msgid "Plan Details"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:202
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:242
 msgid "Subscription Settings"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:213
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:253
 msgid "Downloads & Integrations"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:234
+#: src/Admin/SettingsPages/Membership/views/add-edit-plan.php:274
 msgid "Summary"
 msgstr ""
 
@@ -5328,21 +5424,25 @@ msgstr ""
 msgid "View Order Download Logs"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:48
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:51
 msgid "Validated"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:52
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:56
+msgid "Company"
+msgstr ""
+
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:67
 #: src/ShortcodeParser/MyAccount/view-order.tmpl.php:136
 msgid "Reverse Charged"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:58
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:62
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:73
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:77
 msgid "Unknown"
 msgstr ""
 
-#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:67
+#: src/Admin/SettingsPages/Membership/views/orders/eu-vat-sidebar.php:82
 msgid "This order is out of scope for EU VAT."
 msgstr ""
 
@@ -5539,7 +5639,7 @@ msgstr ""
 
 #: src/Admin/SettingsPages/Membership/views/subscriptions/data-metabox.php:166
 #: src/LMS/AccessRules/AccessRules.php:495
-#: src/Membership/Models/Subscription/SubscriptionEntity.php:459
+#: src/Membership/Models/Subscription/SubscriptionEntity.php:523
 msgid "Lifetime"
 msgstr ""
 
@@ -5642,62 +5742,291 @@ msgstr ""
 msgid "Admin Bar & Dashboard Access"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:119
+#: src/Blocks/Blocks.php:85
+#: src/Widgets/Form.php:74
+msgid "Login Form"
+msgstr ""
+
+#: src/Blocks/Blocks.php:85
+msgid "A ProfilePress login form."
+msgstr ""
+
+#: src/Blocks/Blocks.php:86
+#: src/Widgets/Form.php:87
+msgid "Registration Form"
+msgstr ""
+
+#: src/Blocks/Blocks.php:86
+msgid "A ProfilePress registration form."
+msgstr ""
+
+#: src/Blocks/Blocks.php:87
+#: src/Widgets/Form.php:100
+msgid "Password Reset Form"
+msgstr ""
+
+#: src/Blocks/Blocks.php:87
+msgid "A ProfilePress password reset form."
+msgstr ""
+
+#: src/Blocks/Blocks.php:88
+#: src/Widgets/Form.php:113
+msgid "Edit Profile Form"
+msgstr ""
+
+#: src/Blocks/Blocks.php:88
+msgid "A ProfilePress form for members to edit their profile."
+msgstr ""
+
+#: src/Blocks/Blocks.php:89
+#: src/Widgets/Form.php:126
+msgid "Melange Form"
+msgstr ""
+
+#: src/Blocks/Blocks.php:89
+msgid "A ProfilePress melange form: login, registration, password reset and edit profile in one."
+msgstr ""
+
+#: src/Blocks/Blocks.php:90
+#: src/RegisterActivation/Base.php:207
+msgid "Member Directory"
+msgstr ""
+
+#: src/Blocks/Blocks.php:90
+msgid "A ProfilePress member directory."
+msgstr ""
+
+#: src/Blocks/Blocks.php:105
+msgid "Form"
+msgstr ""
+
+#: src/Blocks/Blocks.php:113
+msgid "Redirect URL (optional)"
+msgstr ""
+
+#: src/Blocks/Blocks.php:126
+msgid "The ProfilePress My Account area: profile, password, orders, subscriptions and downloads."
+msgstr ""
+
+#: src/Blocks/Blocks.php:134
+msgid "Tabbed Login"
+msgstr ""
+
+#: src/Blocks/Blocks.php:135
+msgid "Login, registration and lost password forms in tabs, for logged-out visitors."
+msgstr ""
+
+#: src/Blocks/Blocks.php:138
+#: src/Widgets/TabbedWidget.php:456
+msgid "Login / Sign up"
+msgstr ""
+
+#: src/Blocks/Blocks.php:139
+msgid "Login heading"
+msgstr ""
+
+#: src/Blocks/Blocks.php:139
+#: src/Widgets/TabbedWidget.php:462
+msgid "Have an account?"
+msgstr ""
+
+#: src/Blocks/Blocks.php:140
+msgid "Registration heading"
+msgstr ""
+
+#: src/Blocks/Blocks.php:140
+#: src/Widgets/TabbedWidget.php:468
+msgid "Don't have an account?"
+msgstr ""
+
+#: src/Blocks/Blocks.php:141
+msgid "Lost password heading"
+msgstr ""
+
+#: src/Blocks/Blocks.php:141
+#: src/Widgets/TabbedWidget.php:474
+msgid "Forgot Password?"
+msgstr ""
+
+#: src/Blocks/Blocks.php:148
+#: src/Widgets/UserPanel.php:68
+msgid "User Panel"
+msgstr ""
+
+#: src/Blocks/Blocks.php:149
+msgid "The logged-in member's avatar with edit profile and log out links."
+msgstr ""
+
+#: src/Blocks/Blocks.php:152
+msgid "Show avatar"
+msgstr ""
+
+#: src/Blocks/Blocks.php:153
+msgid "Edit profile label"
+msgstr ""
+
+#: src/Blocks/Blocks.php:153
+#: src/Widgets/UserPanel.php:29
+#: src/Widgets/UserPanel.php:70
+msgid "Edit your Profile"
+msgstr ""
+
+#: src/Blocks/Blocks.php:154
+msgid "Log out label"
+msgstr ""
+
+#: src/Blocks/Blocks.php:154
+#: src/NavigationMenuLinks/NavigationBlock.php:118
+#: src/NavigationMenuLinks/NavigationBlock.php:119
+#: src/ShortcodeParser/Builder/GlobalShortcodes.php:290
+#: src/Widgets/UserPanel.php:30
+#: src/Widgets/UserPanel.php:71
+msgid "Log Out"
+msgstr ""
+
+#: src/Blocks/Blocks.php:162
+msgid "Membership plans with their prices and a button to sign up, like the [profilepress-plans] shortcode."
+msgstr ""
+
+#: src/Blocks/Blocks.php:165
+msgid "Plan group (optional)"
+msgstr ""
+
+#: src/Blocks/Blocks.php:166
+msgid "Plan IDs, in order (optional, e.g. 8,3,1)"
+msgstr ""
+
+#: src/Blocks/Blocks.php:167
+#: src/Themes/DragDrop/AbstractBuildScratch.php:326
+#: src/Themes/DragDrop/AbstractBuildScratch.php:481
+msgid "Layout"
+msgstr ""
+
+#: src/Blocks/Blocks.php:168
+msgid "Cards per row (1-4, 0 fits as many as there is room for)"
+msgstr ""
+
+#: src/Blocks/Blocks.php:169
+msgid "Show the \"Choose a plan\" heading"
+msgstr ""
+
+#: src/Blocks/Blocks.php:170
+msgid "Featured plan (optional, instead of the plans set to \"Highlight this plan\")"
+msgstr ""
+
+#: src/Blocks/Blocks.php:171
+msgid "Button text (optional, e.g. Join now)"
+msgstr ""
+
+#: src/Blocks/Blocks.php:172
+msgid "Add a Monthly/Yearly toggle when there are monthly and yearly plans"
+msgstr ""
+
+#: src/Blocks/Blocks.php:244
+msgid "— Select a form —"
+msgstr ""
+
+#: src/Blocks/Blocks.php:254
+msgid "— None —"
+msgstr ""
+
+#: src/Blocks/Blocks.php:264
+msgid "— Plans set to \"Highlight this plan\" —"
+msgstr ""
+
+#: src/Blocks/Blocks.php:274
+msgid "— No plan highlighted —"
+msgstr ""
+
+#: src/Blocks/Blocks.php:656
+msgid "Select a form in the block settings."
+msgstr ""
+
+#: src/Blocks/Blocks.php:700
+msgid "The My Account area shows here."
+msgstr ""
+
+#: src/Blocks/Blocks.php:753
+msgid "Only logged-out visitors see this block."
+msgstr ""
+
+#: src/Blocks/Blocks.php:823
+msgid "There are no active plans to show. Check the plan group ID and plan IDs in the block settings."
+msgstr ""
+
+#: src/Classes/AdminNotices.php:122
 #, php-format
 msgid "<strong>Important:</strong> No real payment is being processed because ProfilePress is in test mode. Go to <a href=\"%s\">Payment method settings</a> to disable test mode."
 msgstr ""
 
-#: src/Classes/AdminNotices.php:152
+#: src/Classes/AdminNotices.php:156
+msgid "Database error:"
+msgstr ""
+
+#: src/Classes/AdminNotices.php:162
+msgid "The SQL to run:"
+msgstr ""
+
+#: src/Classes/AdminNotices.php:168
+msgid "ProfilePress couldn't update its database."
+msgstr ""
+
+#: src/Classes/AdminNotices.php:170
+#, php-format
+msgid "Adding indexes to the orders tables failed on %s, and later database updates wait until it succeeds. It is tried again once a day. To fix it, ask your host to give the database user the ALTER permission, or run the SQL below on your database."
+msgstr ""
+
+#: src/Classes/AdminNotices.php:201
 #, php-format
 msgid "Hey, I noticed you have been using ProfilePress for at least 7 days now - that's awesome! Could you please do us a BIG favor and give it a %1$s5-star rating on WordPress?%2$s This will help us spread the word and boost our motivation - thanks!"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:156
+#: src/Classes/AdminNotices.php:205
 msgid "Sure! I'd love to give a review"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:158
+#: src/Classes/AdminNotices.php:207
 msgid "Dismiss Forever"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:177
+#: src/Classes/AdminNotices.php:226
 msgid "Change Permalink Structure"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:181
+#: src/Classes/AdminNotices.php:230
 #, php-format
 msgid "Your site permalink structure is currently set to <code>Plain</code>. This setting is not compatible with ProfilePress. Change your permalink structure to any other setting to avoid issues. We recommend <code>Post name</code>.</p><p>%s"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:195
+#: src/Classes/AdminNotices.php:244
 msgid "Did you know that you can sell access to LearnDash courses and groups and enroll users after registration?"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:200
+#: src/Classes/AdminNotices.php:249
 msgid "Did you know that you can sell access to Sensei LMS courses and groups and enroll users after registration?"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:238
+#: src/Classes/AdminNotices.php:287
 msgid "ProfilePress needs to create several pages (Checkout, Order Confirmation, User Profile, My Account, Registration, Login, Member Directory) to function correctly."
 msgstr ""
 
-#: src/Classes/AdminNotices.php:241
+#: src/Classes/AdminNotices.php:290
 msgid "Create Pages"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:241
+#: src/Classes/AdminNotices.php:290
 msgid "No Thanks"
 msgstr ""
 
-#: src/Classes/AdminNotices.php:263
+#: src/Classes/AdminNotices.php:312
 msgid "You enabled Stripe payment method in ProfilePress but did not connect your Stripe account. Connect now to start accepting payments instantly."
 msgstr ""
 
-#: src/Classes/AdminNotices.php:289
+#: src/Classes/AdminNotices.php:338
 msgid "User registration is currently disabled, so visitors cannot sign up or buy a membership plan."
 msgstr ""
 
-#: src/Classes/AdminNotices.php:290
+#: src/Classes/AdminNotices.php:339
 msgid "Enable Registration"
 msgstr ""
 
@@ -5730,7 +6059,7 @@ msgid "Select this template"
 msgstr ""
 
 #: src/Classes/AjaxHandler.php:154
-#: src/ContentProtection/ContentConditions.php:337
+#: src/ContentProtection/ContentConditions.php:343
 msgid "Select Template"
 msgstr ""
 
@@ -5761,300 +6090,312 @@ msgstr ""
 msgid "Account was updated successfully."
 msgstr ""
 
-#: src/Classes/EditUserProfile.php:119
+#: src/Classes/EditUserProfile.php:96
+msgid "You must be logged in to edit your profile."
+msgstr ""
+
+#: src/Classes/EditUserProfile.php:125
 msgid "Email address is invalid. Please try again"
 msgstr ""
 
-#: src/Classes/EditUserProfile.php:123
+#: src/Classes/EditUserProfile.php:129
 msgid "Email address confirmation is invalid. Please try again"
 msgstr ""
 
-#: src/Classes/EditUserProfile.php:127
+#: src/Classes/EditUserProfile.php:133
 msgid "Email addresses do not match. Please try again"
 msgstr ""
 
-#: src/Classes/EditUserProfile.php:137
-#: src/Classes/EditUserProfile.php:146
+#: src/Classes/EditUserProfile.php:143
+#: src/Classes/EditUserProfile.php:152
 msgid "Password do not match. Please try again."
 msgstr ""
 
-#: src/Classes/EditUserProfile.php:142
+#: src/Classes/EditUserProfile.php:148
 msgid "Password is empty or do not match. Please try again."
 msgstr ""
 
-#: src/Classes/EditUserProfile.php:318
+#: src/Classes/EditUserProfile.php:324
 msgid "Something unexpected happened. Please try again"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:113
+#: src/Classes/ExtensionManager.php:115
 msgid "Accept payments and sell subscriptions via PayPal."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:120
+#: src/Classes/ExtensionManager.php:122
 msgid "Accept payments and sell subscriptions via Mollie."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:127
+#: src/Classes/ExtensionManager.php:129
 msgid "Accept payments and sell subscriptions via Razorpay."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:134
+#: src/Classes/ExtensionManager.php:136
 msgid "Accept payments and sell subscriptions via Paystack."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:141
+#: src/Classes/ExtensionManager.php:143
 msgid "Accept payments and sell subscriptions via Paddle (Merchant of Record)."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:145
+#: src/Classes/ExtensionManager.php:147
 msgid "Fixed Subscription Expiration"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:147
+#: src/Classes/ExtensionManager.php:149
 msgid "Set specific expiration dates for non-recurring membership plans."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:151
+#: src/Classes/ExtensionManager.php:153
 msgid "Pay What You Want"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:153
+#: src/Classes/ExtensionManager.php:155
 msgid "Let customers pay what they want for your products and memberships by offering a variable pricing option during checkout."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:157
+#: src/Classes/ExtensionManager.php:159
 msgid "Receipt"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:160
+#: src/Classes/ExtensionManager.php:162
 msgid "Allow customers to view, print and download as PDF, the receipt of their orders."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:167
+#: src/Classes/ExtensionManager.php:169
 msgid "Collect unlimited additional information from users besides the standard profile data."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:171
+#: src/Classes/ExtensionManager.php:173
 msgid "Email Confirmation"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:174
+#: src/Classes/ExtensionManager.php:176
 msgid "Ensure newly registered users confirm their email addresses before they can log in."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:178
+#: src/Classes/ExtensionManager.php:180
 msgid "Two-Factor Authentication (2FA)"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:181
+#: src/Classes/ExtensionManager.php:183
 msgid "Adds an additional layer of security to users accounts by requiring more than just a password to log in."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:188
+#: src/Classes/ExtensionManager.php:190
 msgid "Decide whether to approve newly registered users or not. You can also block and unblock users at any time."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:195
+#: src/Classes/ExtensionManager.php:197
 msgid "Let users easily register/login to your site using their social network accounts (Facebook, Twitter, Google, LinkedIn, Yahoo, Microsoft, Amazon, GitHub, WordPress.com, VK)."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:202
+#: src/Classes/ExtensionManager.php:204
 msgid "Let users log in to your website via a one-time URL sent to their email addresses."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:206
+#: src/Classes/ExtensionManager.php:208
 msgid "Google reCAPTCHA"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:209
+#: src/Classes/ExtensionManager.php:211
 msgid "Protect your forms against spam and bot attacks."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:216
+#: src/Classes/ExtensionManager.php:218
 msgid "Protect forms from bot submissions and automated attacks by verifying that form submissions come from real human users rather than malicious scripts or bots."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:223
+#: src/Classes/ExtensionManager.php:225
 msgid "Let guest and visitors view limited number of restricted content."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:227
+#: src/Classes/ExtensionManager.php:229
 msgid "Content Dripping"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:230
+#: src/Classes/ExtensionManager.php:232
 msgid "Release protected content to members gradually, a set number of days after they subscribe or register."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:234
+#: src/Classes/ExtensionManager.php:236
 msgid "Subscription Pausing"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:237
+#: src/Classes/ExtensionManager.php:239
 msgid "Let customers pause their subscription for a few billing periods instead of cancelling."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:241
+#: src/Classes/ExtensionManager.php:243
 msgid "Team Memberships"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:244
+#: src/Classes/ExtensionManager.php:246
 msgid "Sell membership plans with seats: one person buys for their team, invites colleagues, and everyone gets the plan's access."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:248
+#: src/Classes/ExtensionManager.php:250
+msgid "Affiliates"
+msgstr ""
+
+#: src/Classes/ExtensionManager.php:253
+msgid "Run an affiliate program: referral links, cookie tracking, coupon and lifetime commissions, creatives, payouts and an affiliate dashboard in My Account."
+msgstr ""
+
+#: src/Classes/ExtensionManager.php:257
 msgid "Advanced Courses"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:251
+#: src/Classes/ExtensionManager.php:260
 msgid "More for your courses: instructors who create and teach their own courses, assignments, quiz questions you grade by hand, actions when a student completes a course, and course announcements."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:254
+#: src/Classes/ExtensionManager.php:263
 msgid "The course builder is turned off"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:258
+#: src/Classes/ExtensionManager.php:267
 msgid "Site Creation"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:260
+#: src/Classes/ExtensionManager.php:269
 msgid "Allow users to create new sites on a multisite network via a registration form powered by ProfilePress."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:263
+#: src/Classes/ExtensionManager.php:272
 msgid "This is not a multisite installation"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:267
+#: src/Classes/ExtensionManager.php:276
 msgid "Invite Codes"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:269
+#: src/Classes/ExtensionManager.php:278
 msgid "Restrict WordPress registration to only users with invite codes."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:274
+#: src/Classes/ExtensionManager.php:283
 msgid "Auto-Renewal Checkbox"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:276
+#: src/Classes/ExtensionManager.php:285
 msgid "Allow members to decide whether to enable automatic recurring payments at specified intervals for their plan subscription during checkout."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:284
+#: src/Classes/ExtensionManager.php:293
 msgid "Subscribe members to your Mailchimp audiences when they register or subscribe to a membership plan. It can also automatically sync membership and profile changes with Mailchimp."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:291
+#: src/Classes/ExtensionManager.php:300
 msgid "Subscribe members to your Campaign Monitor lists when they register or subscribe to a membership plan. It can also automatically sync membership and profile changes with Campaign Monitor."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:298
+#: src/Classes/ExtensionManager.php:307
 msgid "Subscribe members to your MailerLite groups when they register or subscribe to a membership plan. It can also automatically sync membership and profile changes with MailerLite."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:305
+#: src/Classes/ExtensionManager.php:314
 msgid "Subscribe members to your Brevo lists when they register or subscribe to a membership plan. It can also automatically sync membership and profile changes with Brevo."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:312
+#: src/Classes/ExtensionManager.php:321
 msgid "Create WooCommerce membership sites, members-only discounts and stores, manage WooCommerce billing and shipping fields, replaces WooCommerce login and edit account forms in checkout and \"My Account\" pages with that of ProfilePress."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:315
+#: src/Classes/ExtensionManager.php:324
 msgid "WooCommerce is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:322
+#: src/Classes/ExtensionManager.php:331
 msgid "Sell access to Tutor LMS courses, and enroll users after registration to specific courses."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:325
+#: src/Classes/ExtensionManager.php:334
 msgid "Tutor LMS is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:332
+#: src/Classes/ExtensionManager.php:341
 msgid "Sell access to Academy LMS courses, and enroll users after registration to specific courses."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:335
+#: src/Classes/ExtensionManager.php:344
 msgid "Academy LMS is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:342
+#: src/Classes/ExtensionManager.php:351
 msgid "Sell access to LearnDash courses and groups, enroll users after registration to specific courses and groups, and let users view their enrolled courses from the My Account page."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:345
+#: src/Classes/ExtensionManager.php:354
 msgid "LearnDash is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:352
+#: src/Classes/ExtensionManager.php:361
 msgid "Sell access to LifterLMS courses and memberships, enroll users after registration to specific courses and memberships, and let users view their enrolled courses from the My Account page."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:355
+#: src/Classes/ExtensionManager.php:364
 msgid "LifterLMS is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:362
+#: src/Classes/ExtensionManager.php:371
 msgid "Sell access to Sensei courses and groups, and enroll users after registration to specific courses."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:365
+#: src/Classes/ExtensionManager.php:374
 msgid "Sensei LMS is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:372
+#: src/Classes/ExtensionManager.php:381
 msgid "Sell access to MasterStudy LMS courses, and enroll users after registration to specific courses."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:375
+#: src/Classes/ExtensionManager.php:384
 msgid "MasterStudy LMS is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:382
+#: src/Classes/ExtensionManager.php:391
 msgid "Sell access to FluentCommunity spaces and courses, and enroll users in specific courses and spaces after registration."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:385
+#: src/Classes/ExtensionManager.php:394
 msgid "FluentCommunity is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:391
+#: src/Classes/ExtensionManager.php:400
 msgid "Integrate ProfilePress with AffiliateWP plugin so you to create an affiliate program for your membership website."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:394
+#: src/Classes/ExtensionManager.php:403
 msgid "AffiliateWP is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:400
+#: src/Classes/ExtensionManager.php:409
 msgid "Integrate ProfilePress with SliceWP affiliate plugin so you to start an affiliate program for your membership website."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:403
+#: src/Classes/ExtensionManager.php:412
 msgid "SliceWP is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:409
+#: src/Classes/ExtensionManager.php:418
 msgid "Sell access to groups, let users select groups to join during registration and sync WordPress profile fields with BuddyPress/BuddyBoss extended profile."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:412
+#: src/Classes/ExtensionManager.php:421
 msgid "BuddyPress/BuddyBoss plugin is not active"
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:419
+#: src/Classes/ExtensionManager.php:428
 msgid "Block spam and bot user registrations with Akismet and keep your membership site safe and secured."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:425
+#: src/Classes/ExtensionManager.php:434
 msgid "It allows you to build multilingual login, registration, password reset and edit profile forms."
 msgstr ""
 
-#: src/Classes/ExtensionManager.php:428
+#: src/Classes/ExtensionManager.php:437
 msgid "Polylang plugin is not active"
 msgstr ""
 
@@ -6141,15 +6482,15 @@ msgstr ""
 msgid "Unable to save file, please try again."
 msgstr ""
 
-#: src/Classes/LoginActivity.php:179
-#: src/Classes/LoginActivity.php:198
-#: src/Classes/LoginActivity.php:215
+#: src/Classes/LoginActivity.php:182
+#: src/Classes/LoginActivity.php:201
+#: src/Classes/LoginActivity.php:218
 #: src/ShortcodeParser/MyAccount/login-activity.tmpl.php:24
 #: src/ShortcodeParser/MyAccount/MyAccountTag.php:107
 msgid "Login Activity"
 msgstr ""
 
-#: src/Classes/LoginActivity.php:203
+#: src/Classes/LoginActivity.php:206
 msgid "Browser"
 msgstr ""
 
@@ -6281,7 +6622,7 @@ msgstr ""
 msgid "Log in"
 msgstr ""
 
-#: src/Classes/RateLimiter.php:318
+#: src/Classes/RateLimiter.php:324
 #, php-format
 msgid "Too many attempts. Please try again in %d minute."
 msgid_plural "Too many attempts. Please try again in %d minutes."
@@ -6361,120 +6702,120 @@ msgstr ""
 msgid "The selected block will only be visible to users with an active subscription to the chosen membership plans below."
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:110
+#: src/ContentProtection/ContentConditions.php:115
 msgid "and"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:113
-#: src/ContentProtection/ContentConditions.php:151
+#: src/ContentProtection/ContentConditions.php:118
+#: src/ContentProtection/ContentConditions.php:156
 msgid "Select a condition"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:148
+#: src/ContentProtection/ContentConditions.php:153
 msgid "or"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:182
 #: src/ContentProtection/ContentConditions.php:187
-#: src/ContentProtection/ContentConditions.php:245
+#: src/ContentProtection/ContentConditions.php:192
+#: src/ContentProtection/ContentConditions.php:250
 msgid "OR"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:210
+#: src/ContentProtection/ContentConditions.php:215
 msgid "AND"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:279
+#: src/ContentProtection/ContentConditions.php:284
 #, php-format
 msgid "%s Archive Page"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:286
+#: src/ContentProtection/ContentConditions.php:292
 #, php-format
 msgid "All %s"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:293
+#: src/ContentProtection/ContentConditions.php:299
 #, php-format
 msgid "Selected %s"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:295
-#: src/ContentProtection/ContentConditions.php:308
-#: src/ContentProtection/ContentConditions.php:320
-#: src/ContentProtection/ContentConditions.php:397
-#: src/ContentProtection/ContentConditions.php:433
+#: src/ContentProtection/ContentConditions.php:301
+#: src/ContentProtection/ContentConditions.php:314
+#: src/ContentProtection/ContentConditions.php:326
+#: src/ContentProtection/ContentConditions.php:407
+#: src/ContentProtection/ContentConditions.php:444
 #, php-format
 msgid "Select %s"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:305
+#: src/ContentProtection/ContentConditions.php:311
 #, php-format
 msgid "Child %s of"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:306
+#: src/ContentProtection/ContentConditions.php:312
 #, php-format
 msgid "Child of Selected %s"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:317
+#: src/ContentProtection/ContentConditions.php:323
 #, php-format
 msgid "Parent %s of"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:318
+#: src/ContentProtection/ContentConditions.php:324
 #, php-format
 msgid "Parent of Selected %s"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:333
+#: src/ContentProtection/ContentConditions.php:339
 msgid "Template"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:334
+#: src/ContentProtection/ContentConditions.php:340
 #, php-format
 msgid "%s with Template"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:351
+#: src/ContentProtection/ContentConditions.php:357
 msgid "Home or Front Page"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:357
+#: src/ContentProtection/ContentConditions.php:364
 msgid "Blog or Posts Page"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:363
+#: src/ContentProtection/ContentConditions.php:371
 msgid "Search Result Page"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:369
+#: src/ContentProtection/ContentConditions.php:378
 msgid "404 Error Page"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:395
+#: src/ContentProtection/ContentConditions.php:405
 #, php-format
 msgid "%1$s with %2$s"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:419
+#: src/ContentProtection/ContentConditions.php:429
 #, php-format
 msgid "%s (%s)"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:423
+#: src/ContentProtection/ContentConditions.php:433
 #, php-format
 msgid "All %s Archive Pages"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:424
-#: src/ContentProtection/ContentConditions.php:430
+#: src/ContentProtection/ContentConditions.php:434
+#: src/ContentProtection/ContentConditions.php:441
 #, php-format
 msgid "%s Archive"
 msgstr ""
 
-#: src/ContentProtection/ContentConditions.php:431
+#: src/ContentProtection/ContentConditions.php:442
 #, php-format
 msgid "Selected %s Archive Pages"
 msgstr ""
@@ -6544,23 +6885,33 @@ msgstr ""
 msgid "This content is restricted!"
 msgstr ""
 
-#: src/ContentProtection/Frontend/PostContent.php:79
-msgid "You are not allowed to purchase this product."
+#. translators: %s: product name
+#: src/ContentProtection/Frontend/PostContent.php:86
+#, php-format
+msgid "Sorry, you are not allowed to purchase \"%s\"."
 msgstr ""
 
-#: src/ContentProtection/Frontend/PostContent.php:301
+#: src/ContentProtection/Frontend/PostContent.php:135
+msgid "Please remove it from your cart to continue."
+msgstr ""
+
+#: src/ContentProtection/Frontend/PostContent.php:429
 #, php-format
 msgid "Join %s"
 msgstr ""
 
-#: src/ContentProtection/Frontend/PostContent.php:305
+#: src/ContentProtection/Frontend/PostContent.php:433
 #, php-format
 msgid "This content is available to %s members."
 msgstr ""
 
-#: src/ContentProtection/Frontend/PostContent.php:310
+#: src/ContentProtection/Frontend/PostContent.php:438
 #, php-format
 msgid "Already a member? %sLog in%s"
+msgstr ""
+
+#: src/ContentProtection/Frontend/PostContent.php:568
+msgid "You are not allowed to purchase this product."
 msgstr ""
 
 #: src/ContentProtection/SettingsPage.php:51
@@ -6746,19 +7097,19 @@ msgstr ""
 msgid "Protected Contents"
 msgstr ""
 
-#: src/DBUpdates.php:140
+#: src/DBUpdates.php:148
 msgid "Sign in with WordPress.com"
 msgstr ""
 
-#: src/DBUpdates.php:141
+#: src/DBUpdates.php:149
 msgid "Sign in with Yahoo"
 msgstr ""
 
-#: src/DBUpdates.php:142
+#: src/DBUpdates.php:150
 msgid "Sign in with Microsoft"
 msgstr ""
 
-#: src/DBUpdates.php:143
+#: src/DBUpdates.php:151
 msgid "Sign in with Amazon"
 msgstr ""
 
@@ -15795,7 +16146,7 @@ msgstr ""
 msgid "Error: The file you uploaded is not accepted on our website."
 msgstr ""
 
-#: src/Functions/GlobalFunctions.php:2048
+#: src/Functions/GlobalFunctions.php:2121
 msgid "Invalid form submission. Please reload the page and try again."
 msgstr ""
 
@@ -16473,53 +16824,57 @@ msgid "the daily subscription check"
 msgstr ""
 
 #: src/Functions/MSFunctions.php:1015
+msgid "the subscription expiry check"
+msgstr ""
+
+#: src/Functions/MSFunctions.php:1017
 msgid "a scheduled task"
 msgstr ""
 
 #. translators: 1: status, 2: user name, payment gateway or "a scheduled task"
-#: src/Functions/MSFunctions.php:1046
+#: src/Functions/MSFunctions.php:1048
 #, php-format
 msgid "Order status set to %1$s by %2$s."
 msgstr ""
 
 #. translators: 1: status, 2: user name, payment gateway or "a scheduled task"
-#: src/Functions/MSFunctions.php:1046
+#: src/Functions/MSFunctions.php:1048
 #, php-format
 msgid "Subscription status set to %1$s by %2$s."
 msgstr ""
 
 #. translators: %s: status
-#: src/Functions/MSFunctions.php:1048
+#: src/Functions/MSFunctions.php:1050
 #, php-format
 msgid "Order status set to %s."
 msgstr ""
 
 #. translators: %s: status
-#: src/Functions/MSFunctions.php:1048
+#: src/Functions/MSFunctions.php:1050
 #, php-format
 msgid "Subscription status set to %s."
 msgstr ""
 
 #. translators: 1: old status, 2: new status, 3: user name, payment gateway or "a scheduled task"
-#: src/Functions/MSFunctions.php:1053
+#: src/Functions/MSFunctions.php:1055
 #, php-format
 msgid "Order status changed from %1$s to %2$s by %3$s."
 msgstr ""
 
 #. translators: 1: old status, 2: new status, 3: user name, payment gateway or "a scheduled task"
-#: src/Functions/MSFunctions.php:1053
+#: src/Functions/MSFunctions.php:1055
 #, php-format
 msgid "Subscription status changed from %1$s to %2$s by %3$s."
 msgstr ""
 
 #. translators: 1: old status, 2: new status
-#: src/Functions/MSFunctions.php:1055
+#: src/Functions/MSFunctions.php:1057
 #, php-format
 msgid "Order status changed from %1$s to %2$s."
 msgstr ""
 
 #. translators: 1: old status, 2: new status
-#: src/Functions/MSFunctions.php:1055
+#: src/Functions/MSFunctions.php:1057
 #, php-format
 msgid "Subscription status changed from %1$s to %2$s."
 msgstr ""
@@ -16665,10 +17020,10 @@ msgstr ""
 
 #: src/LMS/AccessRules/AccessRules.php:358
 #: src/LMS/Admin/views/builder.php:351
-#: src/LMS/Frontend.php:596
-#: src/LMS/Frontend.php:650
+#: src/LMS/Frontend.php:623
+#: src/LMS/Frontend.php:677
 #: src/LMS/templates/bundle.php:33
-#: src/Membership/CheckoutPlanGrid.php:238
+#: src/Membership/CheckoutPlanGrid.php:428
 msgid "Free"
 msgstr ""
 
@@ -16898,7 +17253,7 @@ msgid "Couldn’t save changes"
 msgstr ""
 
 #: src/LMS/Admin/CoursesPage.php:431
-#: src/LMS/Frontend.php:117
+#: src/LMS/Frontend.php:144
 msgid "Something went wrong. Please try again."
 msgstr ""
 
@@ -17081,7 +17436,7 @@ msgid "Explanation shown after answering (optional)"
 msgstr ""
 
 #: src/LMS/Admin/CoursesPage.php:478
-#: src/LMS/Frontend.php:145
+#: src/LMS/Frontend.php:172
 msgid "Correct answer"
 msgstr ""
 
@@ -17447,7 +17802,7 @@ msgid "Payment"
 msgstr ""
 
 #: src/LMS/Admin/views/builder.php:274
-#: src/Membership/CheckoutPlanGrid.php:282
+#: src/Membership/CheckoutPlanGrid.php:472
 msgid "One-time payment"
 msgstr ""
 
@@ -17554,14 +17909,14 @@ msgstr ""
 
 #: src/LMS/Admin/views/builder.php:390
 #: src/LMS/Catalog/Catalog.php:339
-#: src/LMS/Frontend.php:120
+#: src/LMS/Frontend.php:147
 #: src/LMS/templates/lesson-actions.php:34
 msgid "Previous"
 msgstr ""
 
 #: src/LMS/Admin/views/builder.php:393
 #: src/LMS/Catalog/Catalog.php:340
-#: src/LMS/Frontend.php:119
+#: src/LMS/Frontend.php:146
 #: src/LMS/templates/lesson-actions.php:62
 msgid "Next"
 msgstr ""
@@ -17794,7 +18149,7 @@ msgid "Course progress is shown to enrolled students."
 msgstr ""
 
 #: src/LMS/Blocks/Blocks.php:226
-#: src/LMS/Frontend.php:146
+#: src/LMS/Frontend.php:173
 #: src/LMS/Reports/views/student.php:45
 #: src/LMS/templates/enroll-card.php:47
 #: src/LMS/templates/focus-mode.php:70
@@ -17812,10 +18167,6 @@ msgstr ""
 
 #: src/LMS/Catalog/Catalog.php:89
 msgid "Newest"
-msgstr ""
-
-#: src/LMS/Catalog/Catalog.php:90
-msgid "Most popular"
 msgstr ""
 
 #: src/LMS/Catalog/Catalog.php:91
@@ -17857,16 +18208,16 @@ msgid "All levels"
 msgstr ""
 
 #: src/LMS/Catalog/Catalog.php:313
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:418
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:419
 msgid "Sort by"
 msgstr ""
 
 #: src/LMS/Catalog/Catalog.php:320
 #: src/ShortcodeParser/MemberDirectoryTag.php:174
 #: src/ShortcodeParser/MemberDirectoryTag.php:175
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:266
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:590
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:592
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:267
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:591
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:593
 msgid "Search"
 msgstr ""
 
@@ -17897,7 +18248,7 @@ msgstr ""
 
 #: src/LMS/Certificates/Certificates.php:191
 #: src/LMS/Certificates/templates/certificate.php:254
-#: src/LMS/Frontend.php:140
+#: src/LMS/Frontend.php:167
 msgid "Back to course"
 msgstr ""
 
@@ -18095,7 +18446,7 @@ msgid "Reply"
 msgstr ""
 
 #: src/LMS/Community/QA.php:174
-#: src/LMS/Frontend.php:144
+#: src/LMS/Frontend.php:171
 msgid "Your answer"
 msgstr ""
 
@@ -18466,8 +18817,8 @@ msgstr ""
 
 #: src/LMS/Elementor/Widgets/MyCourses.php:20
 #: src/LMS/Elementor/Widgets/MyCourses.php:30
-#: src/LMS/Frontend.php:525
-#: src/LMS/Frontend.php:536
+#: src/LMS/Frontend.php:552
+#: src/LMS/Frontend.php:563
 #: assets/js/admin/lms-blocks.js:161
 msgid "My Courses"
 msgstr ""
@@ -18598,12 +18949,12 @@ msgstr ""
 msgid "Manage Courses"
 msgstr ""
 
-#: src/LMS/Frontend.php:114
+#: src/LMS/Frontend.php:141
 #: src/LMS/templates/lesson-actions.php:54
 msgid "Mark as complete"
 msgstr ""
 
-#: src/LMS/Frontend.php:115
+#: src/LMS/Frontend.php:142
 #: src/LMS/Reports/views/course.php:191
 #: src/LMS/Reports/views/student.php:70
 #: src/LMS/templates/lesson-actions.php:50
@@ -18612,131 +18963,131 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
-#: src/LMS/Frontend.php:116
+#: src/LMS/Frontend.php:143
 #: src/LMS/templates/lesson-actions.php:52
 msgid "Complete & continue"
 msgstr ""
 
-#: src/LMS/Frontend.php:118
+#: src/LMS/Frontend.php:145
 #, php-format
 msgid "Question %1$s of %2$s"
 msgstr ""
 
-#: src/LMS/Frontend.php:121
+#: src/LMS/Frontend.php:148
 msgid "Submit quiz"
 msgstr ""
 
-#: src/LMS/Frontend.php:122
+#: src/LMS/Frontend.php:149
 msgid "Submitting…"
 msgstr ""
 
-#: src/LMS/Frontend.php:123
+#: src/LMS/Frontend.php:150
 msgid "Select an answer to continue."
 msgstr ""
 
-#: src/LMS/Frontend.php:124
+#: src/LMS/Frontend.php:151
 msgid "Select all that apply."
 msgstr ""
 
-#: src/LMS/Frontend.php:125
+#: src/LMS/Frontend.php:152
 msgid "You passed!"
 msgstr ""
 
-#: src/LMS/Frontend.php:126
+#: src/LMS/Frontend.php:153
 msgid "Not quite there yet"
 msgstr ""
 
-#: src/LMS/Frontend.php:127
+#: src/LMS/Frontend.php:154
 #, php-format
 msgid "You answered %1$s of %2$s questions correctly. Passing score is %3$s%%."
 msgstr ""
 
-#: src/LMS/Frontend.php:128
+#: src/LMS/Frontend.php:155
 #: src/LMS/templates/quiz.php:82
 msgid "Retake quiz"
 msgstr ""
 
-#: src/LMS/Frontend.php:129
+#: src/LMS/Frontend.php:156
 msgid "Type your answer"
 msgstr ""
 
-#: src/LMS/Frontend.php:130
+#: src/LMS/Frontend.php:157
 msgid "Choose…"
 msgstr ""
 
-#: src/LMS/Frontend.php:131
+#: src/LMS/Frontend.php:158
 msgid "Type your answer."
 msgstr ""
 
-#: src/LMS/Frontend.php:132
+#: src/LMS/Frontend.php:159
 msgid "Match each item with the right answer."
 msgstr ""
 
-#: src/LMS/Frontend.php:133
+#: src/LMS/Frontend.php:160
 msgid "Put the items in the correct order."
 msgstr ""
 
-#: src/LMS/Frontend.php:134
+#: src/LMS/Frontend.php:161
 msgid "Move up"
 msgstr ""
 
-#: src/LMS/Frontend.php:135
+#: src/LMS/Frontend.php:162
 msgid "Move down"
 msgstr ""
 
-#: src/LMS/Frontend.php:136
+#: src/LMS/Frontend.php:163
 msgid "Time is up. Your answers were submitted automatically."
 msgstr ""
 
-#: src/LMS/Frontend.php:137
+#: src/LMS/Frontend.php:164
 #, php-format
 msgid "Attempts left: %1$s"
 msgstr ""
 
-#: src/LMS/Frontend.php:138
+#: src/LMS/Frontend.php:165
 #: src/LMS/Quizzes/QuizAttempts.php:123
 #: src/LMS/Quizzes/QuizAttempts.php:203
 msgid "You have used all your attempts for this quiz."
 msgstr ""
 
-#: src/LMS/Frontend.php:139
-#: src/templates/checkout/plan-grid.php:105
+#: src/LMS/Frontend.php:166
+#: src/templates/checkout/plan-grid.php:179
 msgid "Continue"
 msgstr ""
 
-#: src/LMS/Frontend.php:141
+#: src/LMS/Frontend.php:168
 msgid "Review your answers"
 msgstr ""
 
-#: src/LMS/Frontend.php:142
+#: src/LMS/Frontend.php:169
 msgid "Correct"
 msgstr ""
 
-#: src/LMS/Frontend.php:143
+#: src/LMS/Frontend.php:170
 msgid "Incorrect"
 msgstr ""
 
-#: src/LMS/Frontend.php:147
+#: src/LMS/Frontend.php:174
 msgid "Waiting for grading"
 msgstr ""
 
 #. translators: 1: correct answers, 2: questions graded automatically
-#: src/LMS/Frontend.php:149
+#: src/LMS/Frontend.php:176
 #, php-format
 msgid "You got %1$s of the %2$s automatically graded questions right. Your instructor will grade the rest, and you'll be emailed the result."
 msgstr ""
 
-#: src/LMS/Frontend.php:150
+#: src/LMS/Frontend.php:177
 msgid "Your instructor will grade your answers, and you'll be emailed the result."
 msgstr ""
 
-#: src/LMS/Frontend.php:473
+#: src/LMS/Frontend.php:500
 msgid "Sorry, you are not allowed to read this comment."
 msgstr ""
 
 #. translators: %d: number of minutes
-#: src/LMS/Frontend.php:562
-#: src/LMS/Frontend.php:573
+#: src/LMS/Frontend.php:589
+#: src/LMS/Frontend.php:600
 #, php-format
 msgid "%d min"
 msgid_plural "%d mins"
@@ -18744,106 +19095,106 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of hours
-#: src/LMS/Frontend.php:569
+#: src/LMS/Frontend.php:596
 #, php-format
 msgid "%d hr"
 msgid_plural "%d hrs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/LMS/Frontend.php:607
+#: src/LMS/Frontend.php:634
 msgid "Coming soon"
 msgstr ""
 
-#: src/LMS/Frontend.php:614
+#: src/LMS/Frontend.php:641
 msgid "Review course"
 msgstr ""
 
-#: src/LMS/Frontend.php:618
+#: src/LMS/Frontend.php:645
 #: src/LMS/templates/order-courses.php:26
 msgid "Continue course"
 msgstr ""
 
-#: src/LMS/Frontend.php:622
+#: src/LMS/Frontend.php:649
 #: src/LMS/templates/order-courses.php:26
 msgid "Start course"
 msgstr ""
 
-#: src/LMS/Frontend.php:631
+#: src/LMS/Frontend.php:658
 msgid "Sign in to start"
 msgstr ""
 
-#: src/LMS/Frontend.php:633
+#: src/LMS/Frontend.php:660
 msgid "Create a free account"
 msgstr ""
 
-#: src/LMS/Frontend.php:642
+#: src/LMS/Frontend.php:669
 msgid "Enrollment closed"
 msgstr ""
 
-#: src/LMS/Frontend.php:648
+#: src/LMS/Frontend.php:675
 msgid "Enroll now"
 msgstr ""
 
-#: src/LMS/Frontend.php:648
+#: src/LMS/Frontend.php:675
 msgid "Enroll for free"
 msgstr ""
 
-#: src/LMS/Frontend.php:655
+#: src/LMS/Frontend.php:682
 msgid "Already enrolled? Sign in"
 msgstr ""
 
-#: src/LMS/Frontend.php:674
+#: src/LMS/Frontend.php:701
 msgid "This lesson isn’t available yet"
 msgstr ""
 
 #. translators: %s: date
-#: src/LMS/Frontend.php:677
+#: src/LMS/Frontend.php:704
 #, php-format
 msgid "It unlocks on %s. Keep going with the lessons available to you in the meantime."
 msgstr ""
 
-#: src/LMS/Frontend.php:686
+#: src/LMS/Frontend.php:713
 msgid "Complete the previous lessons first"
 msgstr ""
 
-#: src/LMS/Frontend.php:687
+#: src/LMS/Frontend.php:714
 msgid "This course is designed to be taken in order. Finish the earlier lessons to unlock this one."
 msgstr ""
 
-#: src/LMS/Frontend.php:688
+#: src/LMS/Frontend.php:715
 msgid "Go to my next lesson"
 msgstr ""
 
-#: src/LMS/Frontend.php:692
+#: src/LMS/Frontend.php:719
 msgid "This lesson isn’t available right now"
 msgstr ""
 
-#: src/LMS/Frontend.php:693
+#: src/LMS/Frontend.php:720
 msgid "It will be back soon. Keep going with the other lessons in the meantime."
 msgstr ""
 
-#: src/LMS/Frontend.php:698
+#: src/LMS/Frontend.php:725
 msgid "Sign in to continue"
 msgstr ""
 
-#: src/LMS/Frontend.php:699
+#: src/LMS/Frontend.php:726
 msgid "Sign in or create a free account to access this lesson and track your progress."
 msgstr ""
 
-#: src/LMS/Frontend.php:700
+#: src/LMS/Frontend.php:727
 msgid "Sign in"
 msgstr ""
 
-#: src/LMS/Frontend.php:706
+#: src/LMS/Frontend.php:733
 msgid "This lesson is part of a paid course"
 msgstr ""
 
-#: src/LMS/Frontend.php:707
+#: src/LMS/Frontend.php:734
 msgid "Enroll in the course to unlock every lesson, track your progress and pick up where you left off."
 msgstr ""
 
-#: src/LMS/Frontend.php:744
+#: src/LMS/Frontend.php:771
 msgid "Lesson video"
 msgstr ""
 
@@ -19629,22 +19980,22 @@ msgstr ""
 msgid "Phone"
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:260
+#: src/Membership/CheckoutPlanGrid.php:450
 msgid "3 months"
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:261
+#: src/Membership/CheckoutPlanGrid.php:451
 msgid "6 months"
 msgstr ""
 
 #. translators: %s: free trial length, e.g. One Week
-#: src/Membership/CheckoutPlanGrid.php:278
+#: src/Membership/CheckoutPlanGrid.php:468
 #, php-format
 msgid "Free trial: %s"
 msgstr ""
 
 #. translators: %d: number of payments
-#: src/Membership/CheckoutPlanGrid.php:285
+#: src/Membership/CheckoutPlanGrid.php:475
 #, php-format
 msgid "%d payment"
 msgid_plural "%d payments"
@@ -19652,45 +20003,41 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: sign-up fee amount
-#: src/Membership/CheckoutPlanGrid.php:290
+#: src/Membership/CheckoutPlanGrid.php:480
 #, php-format
 msgid "Plus a %s sign-up fee"
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:298
+#: src/Membership/CheckoutPlanGrid.php:488
 msgid "Get started"
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:298
-msgid "Choose plan"
-msgstr ""
-
-#: src/Membership/CheckoutPlanGrid.php:314
+#: src/Membership/CheckoutPlanGrid.php:504
 #, php-format
 msgid "Your cart is currently empty. Click <a href=\"%s\">here</a> to get started."
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:387
+#: src/Membership/CheckoutPlanGrid.php:589
 msgid "Admin notice: [profilepress-plans] has no active plans to show. Check its group or plans attribute."
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:409
+#: src/Membership/CheckoutPlanGrid.php:705
 msgid "Admin notice: no plans are chosen in \"Plans to Show\", so there's nothing to show here."
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:410
+#: src/Membership/CheckoutPlanGrid.php:706
 msgid "Admin notice: none of the plans chosen in \"Plans to Show\" are active."
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:412
+#: src/Membership/CheckoutPlanGrid.php:708
 msgid "Choose plans"
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:414
+#: src/Membership/CheckoutPlanGrid.php:710
 msgid "Admin notice: there are no active membership plans to show here."
 msgstr ""
 
-#: src/Membership/CheckoutPlanGrid.php:416
+#: src/Membership/CheckoutPlanGrid.php:712
 msgid "Create a membership plan"
 msgstr ""
 
@@ -19730,7 +20077,7 @@ msgstr ""
 
 #: src/Membership/Controllers/CheckoutController.php:221
 #: src/Membership/Controllers/CheckoutController.php:272
-#: src/Membership/Controllers/CheckoutController.php:685
+#: src/Membership/Controllers/CheckoutController.php:703
 msgid "Please enter a plan ID."
 msgstr ""
 
@@ -20032,6 +20379,7 @@ msgid "Downgrade"
 msgstr ""
 
 #: src/Membership/Models/Subscription/SubscriptionBillingFrequency.php:19
+#: src/templates/checkout/plan-grid.php:120
 msgid "Monthly"
 msgstr ""
 
@@ -20052,6 +20400,7 @@ msgid "Every 6 months"
 msgstr ""
 
 #: src/Membership/Models/Subscription/SubscriptionBillingFrequency.php:24
+#: src/templates/checkout/plan-grid.php:121
 msgid "Yearly"
 msgstr ""
 
@@ -20416,7 +20765,7 @@ msgid "We're having trouble checking your VAT number. Please try again or contac
 msgstr ""
 
 #. translators: 1: source subscription ID, 2: subscription it was switched to
-#: src/Membership/Services/SubscriptionService.php:314
+#: src/Membership/Services/SubscriptionService.php:315
 #, php-format
 msgid "Plan change not applied: subscription #%1$d had already been changed to subscription #%2$d. This subscription was cancelled. Review the payment and refund it if needed."
 msgstr ""
@@ -20446,14 +20795,6 @@ msgstr ""
 #: src/NavigationMenuLinks/NavigationBlock.php:117
 #: src/NavigationMenuLinks/NavigationBlock.php:120
 msgid "Shown to logged-out visitors."
-msgstr ""
-
-#: src/NavigationMenuLinks/NavigationBlock.php:118
-#: src/NavigationMenuLinks/NavigationBlock.php:119
-#: src/ShortcodeParser/Builder/GlobalShortcodes.php:290
-#: src/Widgets/UserPanel.php:30
-#: src/Widgets/UserPanel.php:71
-msgid "Log Out"
 msgstr ""
 
 #: src/NavigationMenuLinks/NavigationBlock.php:118
@@ -20523,10 +20864,6 @@ msgstr ""
 #: src/ShortcodeParser/Builder/GlobalShortcodes.php:225
 #: src/Themes/DragDrop/AbstractTheme.php:133
 msgid "Reset Password"
-msgstr ""
-
-#: src/RegisterActivation/Base.php:207
-msgid "Member Directory"
 msgstr ""
 
 #: src/RegisterActivation/Base.php:258
@@ -20622,7 +20959,7 @@ msgstr ""
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:919
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:982
 #: src/ShortcodeParser/Builder/FieldsShortcodeCallback.php:1034
-#: src/ShortcodeParser/Builder/FrontendProfileBuilder.php:368
+#: src/ShortcodeParser/Builder/FrontendProfileBuilder.php:372
 msgid "Field key is missing"
 msgstr ""
 
@@ -20670,7 +21007,7 @@ msgstr ""
 msgid "You have not made any comment."
 msgstr ""
 
-#: src/ShortcodeParser/Builder/FrontendProfileBuilder.php:685
+#: src/ShortcodeParser/Builder/FrontendProfileBuilder.php:689
 msgid "No post written yet."
 msgstr ""
 
@@ -20904,7 +21241,7 @@ msgstr ""
 msgid "Subscription successfully cancelled."
 msgstr ""
 
-#: src/ShortcodeParser/MyAccount/MyAccountTag.php:691
+#: src/ShortcodeParser/MyAccount/MyAccountTag.php:693
 msgid "Cover Photo (min. width: 1000px)"
 msgstr ""
 
@@ -21096,41 +21433,50 @@ msgstr ""
 msgid "Select membership plan"
 msgstr ""
 
-#: src/templates/checkout/plan-grid.php:34
-#: src/templates/checkout/plan-grid.php:110
+#: src/templates/checkout/plan-grid.php:51
+#: src/templates/checkout/plan-grid.php:184
 msgid "Your current plan"
 msgstr ""
 
-#: src/templates/checkout/plan-grid.php:42
-#: src/templates/checkout/plan-grid.php:92
+#: src/templates/checkout/plan-grid.php:59
+#: src/templates/checkout/plan-grid.php:166
 msgid "You can switch plans once your current subscription is active and paid."
 msgstr ""
 
 #. translators: %s: plan name
-#: src/templates/checkout/plan-grid.php:44
-#: src/templates/checkout/plan-grid.php:55
+#: src/templates/checkout/plan-grid.php:61
+#: src/templates/checkout/plan-grid.php:72
 #, php-format
 msgid "Switch to %s"
 msgstr ""
 
-#: src/templates/checkout/plan-grid.php:88
+#: src/templates/checkout/plan-grid.php:124
+msgid "Billing period"
+msgstr ""
+
+#: src/templates/checkout/plan-grid.php:124
+#, php-format
+msgid "Showing %s plans."
+msgstr ""
+
+#: src/templates/checkout/plan-grid.php:162
 msgid "Choose a plan. You can switch later."
 msgstr ""
 
-#: src/templates/checkout/plan-grid.php:90
+#: src/templates/checkout/plan-grid.php:164
 msgid "Choose the plan to switch to."
 msgstr ""
 
-#: src/templates/checkout/plan-grid.php:98
-#: src/templates/checkout/plan-grid.php:105
+#: src/templates/checkout/plan-grid.php:172
+#: src/templates/checkout/plan-grid.php:179
 msgid "Switch plan"
 msgstr ""
 
-#: src/templates/checkout/plan-grid.php:115
+#: src/templates/checkout/plan-grid.php:189
 msgid "Choose a plan"
 msgstr ""
 
-#: src/templates/checkout/plan-grid.php:116
+#: src/templates/checkout/plan-grid.php:190
 msgid "Pick the plan that suits you. You can change or cancel it later from your account."
 msgstr ""
 
@@ -21169,7 +21515,7 @@ msgid "Description Appearance"
 msgstr ""
 
 #: src/Themes/DragDrop/AbstractBuildScratch.php:125
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:227
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:228
 msgid "Standard"
 msgstr ""
 
@@ -21288,11 +21634,6 @@ msgstr ""
 msgid "Flat"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractBuildScratch.php:326
-#: src/Themes/DragDrop/AbstractBuildScratch.php:481
-msgid "Layout"
-msgstr ""
-
 #: src/Themes/DragDrop/AbstractBuildScratch.php:333
 msgid "Small"
 msgstr ""
@@ -21384,156 +21725,199 @@ msgstr ""
 msgid "Text Focused"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:145
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:146
 #, php-format
 msgid "%s Members"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:146
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:147
 #, php-format
 msgid "%s Member"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:147
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:148
 msgid "We could not find any user that matches your search criteria"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:164
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:165
 msgid "User Roles to Display"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:165
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:166
 msgid "If you do not want to show all members, select the user roles to appear in this directory."
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:173
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:181
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:174
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:182
 msgid "Example: 1, 6, 32"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:174
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:175
 msgid "Comma Separated List of Users ID to Only Show"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:182
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:183
 msgid "Comma Separated List of Users ID to Exclude"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:195
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:196
 msgid "Search & Filter Fields Text"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:200
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:201
 msgid "Search & Filter Fields Border"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:205
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:206
 msgid "Pagination Links"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:210
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:211
 msgid "Pagination Active Link Color"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:215
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:216
 msgid "Pagination Active Link Background"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:244
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:245
 msgid "Sorting"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:247
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:248
 msgid "Default Sorting method"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:253
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:254
 msgid "Enable custom sorting"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:258
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:259
 msgid "Sorting Method Fields"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:261
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:262
 msgid "Fields to show in sorting dropdown menu"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:269
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:270
 msgid "Display Search Form"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:274
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:275
 msgid "Search Fields"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:277
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:278
 msgid "Select fields to search in."
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:286
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:287
 msgid "Enable Filters"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:288
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:289
 msgid "If enabled, users will be able to filter members in this directory"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:293
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:294
 msgid "Filter Fields"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:306
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:307
 msgid "Select custom fields that members can be filtered by. Only Select, Checkbox, Radio, Country and Date/Time fields are supported."
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:317
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:318
 #, php-format
 msgid "%sUpgrade to ProfilePress premium%s if you don't have the custom field addon so you can enable search and filtering by custom fields."
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:324
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:325
 msgid "Result & Pagination"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:327
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:328
 msgid "Show Results Only After a Search"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:329
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:330
 msgid "Enable to only show members after a search is performed"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:333
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:334
 msgid "Number of Members per Page"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:338
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:339
 msgid "Results Text"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:343
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:344
 msgid "Single Result Text"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:348
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:349
 msgid "No Result Text"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:387
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:388
 msgid "Newest Users First"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:388
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:389
 msgid "Oldest Users First"
 msgstr ""
 
-#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:464
+#: src/Themes/DragDrop/AbstractMemberDirectoryTheme.php:465
 msgid "More Filters"
 msgstr ""
 
 #: src/Themes/DragDrop/AbstractTheme.php:249
 msgid "Bio"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:387
+#: src/Themes/DragDrop/UserProfile/Dixon.php:152
+msgid "Facebook"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:396
+#: src/Themes/DragDrop/UserProfile/Dixon.php:157
+msgid "X (Twitter)"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:405
+#: src/Themes/DragDrop/UserProfile/Dixon.php:162
+msgid "LinkedIn"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:417
+msgid "Instagram"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:441
+msgid "Pinterest"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:449
+msgid "Bluesky"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:466
+msgid "Threads"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:475
+msgid "YouTube"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:487
+msgid "VK"
+msgstr ""
+
+#: src/Themes/DragDrop/AbstractTheme.php:499
+msgid "GitHub"
 msgstr ""
 
 #: src/Themes/DragDrop/Login/PerfectoLite.php:46
@@ -21549,11 +21933,6 @@ msgstr ""
 #: src/Themes/DragDrop/Login/PerfectoLite.php:61
 #: src/Themes/DragDrop/Registration/PerfectoLite.php:63
 msgid "Button Background"
-msgstr ""
-
-#: src/Themes/DragDrop/Login/PerfectoLite.php:66
-#: src/Themes/DragDrop/Registration/PerfectoLite.php:68
-msgid "Button Text"
 msgstr ""
 
 #: src/Themes/DragDrop/MemberDirectory/DefaultTemplate.php:46
@@ -21749,26 +22128,6 @@ msgstr ""
 msgid "Select Form"
 msgstr ""
 
-#: src/Widgets/Form.php:74
-msgid "Login Form"
-msgstr ""
-
-#: src/Widgets/Form.php:87
-msgid "Registration Form"
-msgstr ""
-
-#: src/Widgets/Form.php:100
-msgid "Password Reset Form"
-msgstr ""
-
-#: src/Widgets/Form.php:113
-msgid "Edit Profile Form"
-msgstr ""
-
-#: src/Widgets/Form.php:126
-msgid "Melange Form"
-msgstr ""
-
 #: src/Widgets/Form.php:141
 msgid "Hide when a user is logged in:"
 msgstr ""
@@ -21795,22 +22154,6 @@ msgstr ""
 msgid "Edit your profile"
 msgstr ""
 
-#: src/Widgets/TabbedWidget.php:241
-msgid "Login / Sign up"
-msgstr ""
-
-#: src/Widgets/TabbedWidget.php:247
-msgid "Have an account?"
-msgstr ""
-
-#: src/Widgets/TabbedWidget.php:253
-msgid "Don't have an account?"
-msgstr ""
-
-#: src/Widgets/TabbedWidget.php:259
-msgid "Forgot Password?"
-msgstr ""
-
 #: src/Widgets/TabbedWidgetDependency.php:33
 msgid "Unable to log in. Please try again"
 msgstr ""
@@ -21829,15 +22172,6 @@ msgstr ""
 
 #: src/Widgets/UserPanel.php:13
 msgid "Display currently logged in user's avatar and links to logout and edit the profile."
-msgstr ""
-
-#: src/Widgets/UserPanel.php:29
-#: src/Widgets/UserPanel.php:70
-msgid "Edit your Profile"
-msgstr ""
-
-#: src/Widgets/UserPanel.php:68
-msgid "User Panel"
 msgstr ""
 
 #: assets/js/admin/lms-blocks.js:42

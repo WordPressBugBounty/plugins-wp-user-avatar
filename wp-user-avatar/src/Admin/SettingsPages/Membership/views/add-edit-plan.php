@@ -3,6 +3,7 @@
 use ProfilePress\Core\Admin\SettingsPages\Membership\PlanIntegrationsMetabox;
 use ProfilePress\Core\Admin\SettingsPages\Membership\SettingsFieldsParser;
 use ProfilePress\Core\Classes\ExtensionManager;
+use ProfilePress\Core\Membership\CheckoutPlanGrid;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionBillingFrequency;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionTrialPeriod;
 
@@ -141,6 +142,45 @@ $meta_box_settings = apply_filters('ppress_admin_membership_plan_metabox_setting
                 '<a target="_blank" href="' . $file_downloads_setting_url . '">', '</a>'
             ),
             'priority'    => 15
+        ]
+    ],
+    'pricing_table'    => [
+        'tab_title' => esc_html__('Pricing Table', 'wp-user-avatar'),
+        [
+            'id'             => CheckoutPlanGrid::EXTRA_FEATURED,
+            'type'           => 'checkbox',
+            'label'          => esc_html__('Highlight this plan', 'wp-user-avatar'),
+            'checkbox_label' => esc_html__('Show this plan as the featured one, with a badge, in pricing tables and on the checkout page\'s list of plans.', 'wp-user-avatar'),
+            'priority'       => 5
+        ],
+        [
+            'id'          => CheckoutPlanGrid::EXTRA_BADGE,
+            'type'        => 'text',
+            'label'       => esc_html__('Badge Text', 'wp-user-avatar'),
+            'placeholder' => esc_html__('Most popular', 'wp-user-avatar'),
+            'description' => esc_html__('The badge on the highlighted plan. Leave blank for "Most popular".', 'wp-user-avatar'),
+            'priority'    => 10
+        ],
+        [
+            'id'          => CheckoutPlanGrid::EXTRA_FEATURES,
+            'type'        => 'textarea',
+            'rows'        => 6,
+            'label'       => esc_html__('Features', 'wp-user-avatar'),
+            'placeholder' => esc_html__("Every story, no limits\nMonthly call with the newsroom", 'wp-user-avatar'),
+            'description' => esc_html__('One feature a line, as plain text. They are listed on the plan\'s card, under its description.', 'wp-user-avatar'),
+            'priority'    => 15
+        ],
+        [
+            'id'          => CheckoutPlanGrid::EXTRA_BUTTON_TEXT,
+            'type'        => 'text',
+            'label'       => esc_html__('Button Text', 'wp-user-avatar'),
+            'placeholder' => esc_html__('Choose plan', 'wp-user-avatar'),
+            'description' => sprintf(
+            /* translators: %s: button_text="..." */
+                esc_html__('The text of the plan\'s sign-up button. Leave blank to use the pricing table\'s %s, or "Choose plan" ("Get started" for a free plan).', 'wp-user-avatar'),
+                '<code>button_text</code>'
+            ),
+            'priority'    => 20
         ]
     ]
 ]);

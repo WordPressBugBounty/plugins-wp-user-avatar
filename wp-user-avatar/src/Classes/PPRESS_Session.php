@@ -13,10 +13,11 @@ use WP_PPress_Session;
 class PPRESS_Session
 {
     /**
-     * Holds our session data
+     * The session, or a plain array holding values for the current request only when sessions are off
+     * (WP-CLI, cron, admin, the ppress_should_start_session filter), so set() then get() still works within
+     * a request, as it always did.
      *
-     * @var array
-     *
+     * @var WP_PPress_Session|array|null
      */
     private $session;
 
@@ -50,9 +51,12 @@ class PPRESS_Session
             require_once PROFILEPRESS_SRC . 'lib/wp_session/wp-session.php';
         }
 
-        $hook = (empty($this->session)) ? 'plugins_loaded' : 'init';
-
-        add_action($hook, [$this, 'init'], -1);
+        // Runs before wp_ppress_session_start (plugins_loaded, priority 10). Fall back to init if plugins_loaded has already fired.
+        if (did_action('plugins_loaded')) {
+            add_action('init', [$this, 'init'], -1);
+        } else {
+            add_action('plugins_loaded', [$this, 'init'], -1);
+        }
     }
 
     public function get_session_cookie_name()
@@ -77,12 +81,54 @@ class PPRESS_Session
     {
         $this->session = WP_PPress_Session::get_instance();
 
+        add_action('template_redirect', [$this, 'maybe_send_cookie_early'], 1);
+        add_action('wp_logout', [$this, 'end_session_on_logout']);
+
+        // A checkout AJAX handler may write the session after output has started (e.g. a PHP notice with
+        // display_errors on), when the cookie can no longer be sent. AJAX responses are never page-cached, so
+        // send it up front for ProfilePress actions only: other plugins' AJAX shouldn't hand every visitor a cookie.
+        if (wp_doing_ajax() && isset($_REQUEST['action']) && is_string($_REQUEST['action']) && 0 === strpos($_REQUEST['action'], 'ppress_')) {
+            if (apply_filters('ppress_session_send_cookie_early', true)) {
+                $this->session->ensure_cookie();
+            }
+        }
+
         return $this->session;
+    }
+
+    /**
+     * On a shared browser, the next person must not inherit the previous user's checkout state (coupon, tax
+     * country, plan-change order type, referrer). Discard the data and move to a fresh session ID.
+     *
+     * Not done on login: checkout auto-login happens mid-checkout, and the success page still needs the referrer.
+     */
+    public function end_session_on_logout()
+    {
+        if ( ! $this->session instanceof WP_PPress_Session) return;
+
+        $this->session->destroy();
+    }
+
+    /**
+     * The session cookie is only sent once a session gets data, but the checkout page writes session data from its
+     * shortcode, after output has started and headers can't be sent. Send the cookie before output on those pages.
+     */
+    public function maybe_send_cookie_early()
+    {
+        if ( ! $this->session instanceof WP_PPress_Session) return;
+
+        if (apply_filters('ppress_session_send_cookie_early', ppress_is_checkout())) {
+            $this->session->ensure_cookie();
+        }
     }
 
     public function get_all()
     {
-        return $this->session->toArray();
+        if (is_object($this->session) && method_exists($this->session, 'toArray')) {
+            return $this->session->toArray();
+        }
+
+        return is_array($this->session) ? $this->session : [];
     }
 
     /**
@@ -98,6 +144,13 @@ class PPRESS_Session
         $return = false;
 
         if (isset($this->session[$key]) && ! empty($this->session[$key])) {
+
+            // The wrapper only ever stores strings; anything else is foreign data, so drop it.
+            if ( ! is_string($this->session[$key]) && ! is_numeric($this->session[$key])) {
+                $this->set($key, null);
+
+                return false;
+            }
 
             preg_match('/[oO]\s*:\s*\d+\s*:\s*"\s*(?!(?i)(stdClass))/', $this->session[$key], $matches);
             if ( ! empty($matches)) {
@@ -116,7 +169,7 @@ class PPRESS_Session
                 if (is_null($maybe_json)) {
                     $is_serialized = is_serialized($this->session[$key]);
                     if ($is_serialized) {
-                        $value = @unserialize($this->session[$key]);
+                        $value = @unserialize($this->session[$key], ['allowed_classes' => false]);
                         $this->set($key, (array)$value);
                         $return = $value;
                     } else {
@@ -142,6 +195,15 @@ class PPRESS_Session
     public function set($key, $value)
     {
         $key = sanitize_key($key);
+
+        if (null === $this->session) $this->session = [];
+
+        // Clearing a value removes the key, so a cleared session is deleted rather than kept as empty strings.
+        if (null === $value) {
+            unset($this->session[$key]);
+
+            return null;
+        }
 
         if (is_array($value)) {
             $this->session[$key] = wp_json_encode($value);
@@ -187,6 +249,11 @@ class PPRESS_Session
         }
 
         if (defined('DOING_CRON') && DOING_CRON) {
+            $start_session = false;
+        }
+
+        // No browser to hold the cookie: any session data written here could never be read back.
+        if (defined('WP_CLI') && WP_CLI) {
             $start_session = false;
         }
 

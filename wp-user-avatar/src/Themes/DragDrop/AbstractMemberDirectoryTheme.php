@@ -4,6 +4,7 @@ namespace ProfilePress\Core\Themes\DragDrop;
 
 use ProfilePress\Core\Classes\ExtensionManager as EM;
 use ProfilePress\Core\Classes\PROFILEPRESS_sql;
+use ProfilePress\Core\RegisterScripts;
 use ProfilePress\Core\ShortcodeParser\Builder\FieldsShortcodeCallback;
 use WP_User_Query;
 
@@ -681,41 +682,113 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
         return (new MemberDirectoryListing($this->form_id, $user_id))->defaults($this->default_fields_settings());
     }
 
+    /**
+     * Colour settings, keyed by setting ID, and the CSS custom property each one sets.
+     *
+     * frontend.css styles the directory with these properties, falling back to the theme's colours and then to the
+     * settings' default values.
+     *
+     * @return array
+     */
+    public function color_variables()
+    {
+        return [
+            'ppress_md_search_filter_field_text_color'     => '--ppress-md-field-text',
+            'ppress_md_search_filter_field_border_color'   => '--ppress-md-field-border',
+            'ppress_md_pagination_link_color'              => '--ppress-md-pagination-link',
+            'ppress_md_pagination_active_link_color'       => '--ppress-md-pagination-active-text',
+            'ppress_md_pagination_active_background_color' => '--ppress-md-pagination-active-bg',
+        ];
+    }
+
+    /**
+     * Colour settings that are drawn on top of one another, so that when an admin changes one of them the others are
+     * printed with it, e.g. the pagination text on its background.
+     *
+     * @return array[] lists of setting IDs
+     */
+    public function color_variable_groups()
+    {
+        return [
+            ['ppress_md_pagination_active_link_color', 'ppress_md_pagination_active_background_color'],
+        ];
+    }
+
+    /**
+     * The colour settings an admin changed, as CSS custom property declarations; none while every colour is its default.
+     *
+     * Colours left at their default aren't printed, so they take the theme's colour: the defaults are made for a white
+     * page, and printing them on a dark theme would give unreadable text (e.g. #666 search text on a dark background).
+     * Only colours drawn on top of a changed colour (color_variable_groups()) are printed with it, even when they are
+     * still their default, so a colour an admin picked never gets text it wasn't chosen with.
+     *
+     * @return array property => colour
+     */
+    public function color_variable_declarations()
+    {
+        $defaults = $this->default_metabox_settings();
+        $values   = [];
+        $print    = [];
+        // without the theme's styling every colour is printed, defaults too, as before.
+        $print_all = ! RegisterScripts::follow_theme_styles();
+
+        foreach ($this->color_variables() as $setting => $property) {
+
+            $value = self::sanitize_css_color($this->get_meta($setting));
+
+            if ('' === $value) continue;
+
+            $values[$setting] = $value;
+
+            if ($print_all || strtolower($value) !== strtolower((string)($defaults[$setting] ?? ''))) {
+                $print[$setting] = true;
+            }
+        }
+
+        foreach ($this->color_variable_groups() as $group) {
+            if (array_intersect_key($print, array_flip($group))) {
+                $print += array_fill_keys($group, true);
+            }
+        }
+
+        $declarations = [];
+
+        foreach ($this->color_variables() as $setting => $property) {
+            if (isset($print[$setting], $values[$setting])) {
+                $declarations[$property] = $values[$setting];
+            }
+        }
+
+        return $declarations;
+    }
+
+    /**
+     * @param mixed $color
+     *
+     * @return string the colour, or an empty string when it isn't a hex, rgb(a)/hsl(a) or named colour.
+     */
+    public static function sanitize_css_color($color)
+    {
+        $color = is_string($color) ? trim($color) : '';
+
+        if (preg_match('/^(#[0-9a-f]{3,8}|[a-z]{3,30}|(rgb|hsl)a?\([0-9.,%\s\/]+\))$/i', $color)) {
+            return $color;
+        }
+
+        return '';
+    }
+
     public function form_css()
     {
-        $form_id   = $this->form_id;
-        $form_type = $this->form_type;
+        $declarations = $this->color_variable_declarations();
 
-        $search_filter_field_text_color   = esc_attr($this->get_meta('ppress_md_search_filter_field_text_color'));
-        $search_filter_field_border_color = esc_attr($this->get_meta('ppress_md_search_filter_field_border_color'));
+        if (empty($declarations)) return '';
 
-        $pagination_link_color        = esc_attr($this->get_meta('ppress_md_pagination_link_color'));
-        $pagination_active_link_color = esc_attr($this->get_meta('ppress_md_pagination_active_link_color'));
-        $pagination_active_bg_color   = esc_attr($this->get_meta('ppress_md_pagination_active_background_color'));
+        $css = '';
+        foreach ($declarations as $property => $value) {
+            $css .= sprintf("    %s: %s;\n", $property, $value);
+        }
 
-        return <<<CSS
-#pp-$form_type-$form_id.pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-member-directory-search-line label .ppressmd-search-line,
-#pp-$form_type-$form_id.pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-search .ppressmd-search-filter.ppressmd-text-filter-type input:not(.select2-search__field),
-#pp-$form_type-$form_id.pp-member-directory .ppressmd-member-directory-header .select2.select2-container .select2-selection {
-    border: 1px solid $search_filter_field_border_color !important;
-}
-
-#pp-$form_type-$form_id.pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-search .ppressmd-search-filter.ppressmd-text-filter-type input,
-#pp-$form_type-$form_id.pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-member-directory-search-line label .ppressmd-search-line,
-#pp-$form_type-$form_id.pp-member-directory .ppressmd-member-directory-header .ppressmd-member-directory-header-row .ppressmd-member-directory-nav-line .ppress-material-icons,
-#pp-$form_type-$form_id.pp-member-directory .ppressmd-member-directory-header .select2.select2-container .select2-selection__rendered {
-    color: $search_filter_field_text_color !important;
-}
-
-#pp-$form_type-$form_id.pp-member-directory .ppmd-pagination-wrap .page-numbers {
-    color: $pagination_link_color !important;
-}
-
-#pp-$form_type-$form_id.pp-member-directory .ppmd-pagination-wrap .page-numbers.current {
-    background: $pagination_active_bg_color !important;
-    color: $pagination_active_link_color !important;
-}
-CSS;
-
+        return sprintf("#pp-%s-%s.pp-member-directory {\n%s}\n", $this->form_type, absint($this->form_id), $css);
     }
 }

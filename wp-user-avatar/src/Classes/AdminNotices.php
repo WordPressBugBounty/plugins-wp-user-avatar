@@ -4,6 +4,7 @@ namespace ProfilePress\Core\Classes;
 
 use ProfilePress\Core\Membership\PaymentMethods\AbstractPaymentMethod;
 use ProfilePress\Core\Membership\PaymentMethods\Stripe\Helpers;
+use ProfilePress\Core\DBUpdates;
 use ProfilePressVendor\PAnD;
 
 class AdminNotices
@@ -61,6 +62,8 @@ class AdminNotices
         do_action('ppress_admin_notices');
 
         $this->test_mode_notice();
+
+        $this->db_index_update_failed();
 
         $this->seo_friendly_permalink_not_set();
 
@@ -123,6 +126,52 @@ class AdminNotices
             </div>
             <?php
         }
+    }
+
+    /**
+     * The database update that indexes the orders tables (DBUpdates::update_routine_20()) failed, e.g. because the
+     * database user may not alter tables. Later updates wait behind it, and it's only retried once a day, so admins are
+     * told on ProfilePress screens and the dashboard. Dismissing it hides it until the next failed attempt.
+     */
+    public function db_index_update_failed()
+    {
+        // ppress_db_ver is autoloaded: no query once the update is done.
+        if ((int)get_option('ppress_db_ver', 0) >= 20) return;
+
+        if ( ! current_user_can('manage_options')) return;
+
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if ( ! ppress_is_admin_page() && ( ! $screen || 'dashboard' !== $screen->id)) return;
+
+        $failure = get_option(DBUpdates::INDEX_UPDATE_ERROR);
+        if ( ! is_array($failure) || empty($failure['time'])) return;
+
+        if ( ! PAnD::is_admin_notice_active(DBUpdates::INDEX_UPDATE_NOTICE . '-forever')) return;
+
+        $errors = isset($failure['errors']) && is_array($failure['errors']) ? $failure['errors'] : [];
+
+        $details = '';
+        foreach ($errors as $error) {
+            if ( ! empty($error['error'])) {
+                $details .= sprintf('<p>%s <code>%s</code></p>', esc_html__('Database error:', 'wp-user-avatar'), esc_html($error['error']));
+            }
+        }
+
+        $sql = implode("\n", wp_list_pluck($errors, 'sql'));
+        if ('' !== $sql) {
+            $details .= sprintf('<p>%s</p><pre style="white-space:pre-wrap">%s</pre>', esc_html__('The SQL to run:', 'wp-user-avatar'), esc_html($sql));
+        }
+
+        printf(
+            '<div data-dismissible="%1$s-forever" class="notice notice-error is-dismissible"><p><strong>%2$s</strong> %3$s</p>%4$s</div>',
+            esc_attr(DBUpdates::INDEX_UPDATE_NOTICE),
+            esc_html__('ProfilePress couldn\'t update its database.', 'wp-user-avatar'),
+            esc_html(sprintf(
+                __('Adding indexes to the orders tables failed on %s, and later database updates wait until it succeeds. It is tried again once a day. To fix it, ask your host to give the database user the ALTER permission, or run the SQL below on your database.', 'wp-user-avatar'),
+                ppress_format_date_time((int)$failure['time'])
+            )),
+            $details
+        );
     }
 
     /**

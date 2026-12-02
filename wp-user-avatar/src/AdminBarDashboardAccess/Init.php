@@ -131,7 +131,10 @@ class Init
 
             $intersect = array_intersect($current_user_roles, $disable_admin_bar_roles);
 
-            return empty($intersect);
+            // hide for the ticked roles; leave everyone else to WordPress (their toolbar preference and other plugins).
+            if ( ! empty($intersect)) return false;
+
+            return $show_admin_bar;
         }
 
         return false;

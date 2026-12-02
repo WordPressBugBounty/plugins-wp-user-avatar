@@ -205,7 +205,7 @@ class DefaultTemplate extends AbstractTheme
         ?>
         <div class="ppress-default-profile-cover" data-ratio="<?php echo esc_attr($cover_ratio); ?>">
             <div class="ppress-default-profile-cover-e" data-ratio="<?php echo esc_attr($cover_ratio); ?>">
-                <img src="[profile-cover-image-url]">
+                <img src="[profile-cover-image-url]" alt="">
             </div>
         </div>
         <?php
@@ -435,7 +435,7 @@ class DefaultTemplate extends AbstractTheme
             <?php endif; ?>
 
             <div class="ppress-dpf-profile-photo">
-                <img src="[profile-avatar-url]" width="190" height="190">
+                <img src="[profile-avatar-url]" width="190" height="190" alt="<?= $this->profile_avatar_alt('hide' === $header_display_name ? '' : $header_display_name) ?>">
             </div>
 
             <div class="ppress-dpf-profile-meta">

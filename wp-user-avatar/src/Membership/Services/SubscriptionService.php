@@ -85,7 +85,8 @@ class SubscriptionService
                 }
             }
 
-            $expiration_datetime = $period->toDateTimeString();
+            // calculated in site time so months and days follow the local calendar, stored in UTC like the gateways do.
+            $expiration_datetime = $period->utc()->toDateTimeString();
         }
 
         return apply_filters('ppress_plan_expiration_datetime', $expiration_datetime, $plan_id, $plan);

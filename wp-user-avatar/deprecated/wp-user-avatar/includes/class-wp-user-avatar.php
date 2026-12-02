@@ -10,6 +10,7 @@ use ProfilePress\Core\Classes\ImageUploader;
 class WP_User_Avatar
 {
     public static $cover_photo_upload_error = false;
+    private static $wpua_upload_extension = '';
 
     public function __construct()
     {
@@ -76,7 +77,7 @@ class WP_User_Avatar
             <input type="submit" name="submit" class="button" value="<?php esc_attr_e('Upload', 'wp-user-avatar'); ?>">
         </div>
         <div class="ppress-cover-photo-wrap" style="margin-top: 10px">
-            <img style="width: 450px;height:auto" src="<?= ppress_get_cover_image_url($user->ID) ?>">
+            <img style="width: 450px;height:auto" src="<?= esc_url(ppress_get_cover_image_url($user->ID)) ?>">
             <?php if (ppress_user_has_cover_image($user->ID)) : ?>
                 <br>
                 <a href="#" class="button ppress-remove-cover-photo" data-user_id="<?= esc_attr($user->ID) ?>"><?php esc_attr_e('Remove', 'wp-user-avatar'); ?></a>
@@ -175,12 +176,12 @@ class WP_User_Avatar
         $edit_attachment_link = esc_url(add_query_arg(array('post' => $wpua, 'action' => 'edit'), admin_url('post.php')));
         // Chck if admin page
         ?>
-        <input type="hidden" name="wp-user-avatar" id="<?php echo ($user == 'add-new-user') ? 'wp-user-avatar' : 'wp-user-avatar-existing' ?>" value="<?php echo $wpua; ?>"/>
+        <input type="hidden" name="wp-user-avatar" id="<?php echo ($user == 'add-new-user') ? 'wp-user-avatar' : 'wp-user-avatar-existing' ?>" value="<?php echo esc_attr($wpua); ?>"/>
         <input type="hidden" name="wp-user-avatar-is-dirty" id="wp-user-avatar-is-dirty" value="false"/>
         <?php if ($wp_user_avatar->wpua_is_author_or_above()) : // Button to launch Media Uploader ?>
 
         <p id="<?php echo ($user == 'add-new-user') ? 'wpua-add-button' : 'wpua-add-button-existing' ?>">
-            <button type="button" class="button" id="<?php echo ($user == 'add-new-user') ? 'wpua-add' : 'wpua-add-existing' ?>" name="<?php echo ($user == 'add-new-user') ? 'wpua-add' : 'wpua-add-existing' ?>" data-title="<?php _e('Choose Image', 'wp-user-avatar'); ?>: <?php echo(! empty($user->display_name) ? $user->display_name : ''); ?>"><?php _e('Choose Image', 'wp-user-avatar'); ?></button>
+            <button type="button" class="button" id="<?php echo ($user == 'add-new-user') ? 'wpua-add' : 'wpua-add-existing' ?>" name="<?php echo ($user == 'add-new-user') ? 'wpua-add' : 'wpua-add-existing' ?>" data-title="<?php esc_attr_e('Choose Image', 'wp-user-avatar'); ?>: <?php echo esc_attr(! empty($user->display_name) ? $user->display_name : ''); ?>"><?php _e('Choose Image', 'wp-user-avatar'); ?></button>
         </p>
 
     <?php elseif ( ! $wp_user_avatar->wpua_is_author_or_above()) : // Upload button ?>
@@ -195,11 +196,11 @@ class WP_User_Avatar
     <?php endif; ?>
         <div id="<?php echo ($user == 'add-new-user') ? 'wpua-images' : 'wpua-images-existing' ?>" class="<?php echo $hide_images; ?>">
             <p id="<?php echo ($user == 'add-new-user') ? 'wpua-preview' : 'wpua-preview-existing' ?>">
-                <img src="<?php echo $avatar_medium; ?>" alt=""/>
+                <img src="<?php echo esc_url($avatar_medium); ?>" alt=""/>
                 <span class="description"><?php _e('Original Size', 'wp-user-avatar'); ?></span>
             </p>
             <p id="<?php echo ($user == 'add-new-user') ? 'wpua-thumbnail' : 'wpua-thumbnail-existing' ?>">
-                <img src="<?php echo $avatar_thumbnail; ?>" alt=""/>
+                <img src="<?php echo esc_url($avatar_thumbnail); ?>" alt=""/>
                 <span class="description"><?php _e('Thumbnail', 'wp-user-avatar'); ?></span>
             </p>
             <p id="<?php echo ($user == 'add-new-user') ? 'wpua-remove-button' : 'wpua-remove-button-existing' ?>" class="<?php echo $hide_remove; ?>">
@@ -247,12 +248,13 @@ class WP_User_Avatar
 
         if ( ! $this->wpua_is_author_or_above()) {
 
-            if ($update && ! empty($_FILES['wpua-file'])) {
+            if ($update && ! empty($_FILES['wpua-file']['name']) && ! empty($_FILES['wpua-file']['tmp_name'])) {
                 $size       = $_FILES['wpua-file']['size'];
-                $type       = $_FILES['wpua-file']['type'];
                 $upload_dir = wp_upload_dir();
-                // Allow only JPG, GIF, PNG
-                if ( ! empty($type) && ! preg_match('/(jpe?g|gif|png)$/i', $type)) {
+                $tmp_name   = $_FILES['wpua-file']['tmp_name'];
+                // personal_options_update runs first and moves a valid upload out of tmp.
+                // A missing temp file means that check already accepted it; do not fail the profile save.
+                if (is_string($tmp_name) && is_file($tmp_name) && ! self::wpua_validate_image_file($tmp_name, $_FILES['wpua-file']['name'])) {
                     $errors->add('wpua_file_type', __('This file is not an image. Please try another.', 'wp-user-avatar'));
                 }
                 // Upload size limit
@@ -287,10 +289,162 @@ class WP_User_Avatar
                 $errors->add('wpua_file_size', __('Memory exceeded. Please try another smaller file.', 'wp-user-avatar'));
             }, 10);
 
-            return;
+            $file['error'] = __('Memory exceeded. Please try another smaller file.', 'wp-user-avatar');
         }
 
         return $file;
+    }
+
+    /**
+     * Image types allowed for profile picture uploads.
+     *
+     * @return array
+     */
+    public static function wpua_allowed_image_mimes()
+    {
+        return array(
+            'jpg|jpeg|jpe' => 'image/jpeg',
+            'gif'          => 'image/gif',
+            'png'          => 'image/png',
+        );
+    }
+
+    /**
+     * Validate an image file using its extension and actual image MIME type.
+     *
+     * @param string $file
+     * @param string $filename
+     * @return bool
+     */
+    public static function wpua_validate_image_file($file, $filename)
+    {
+        return false !== self::wpua_get_validated_image_extension($file, $filename);
+    }
+
+    /**
+     * Get the canonical extension for a validated image file.
+     *
+     * @param string $file
+     * @param string $filename
+     * @return string|false
+     */
+    public static function wpua_get_validated_image_extension($file, $filename)
+    {
+        if ( ! is_string($file) || ! is_string($filename) || ! is_file($file) || ! is_readable($file)) return false;
+
+        $image_mimes    = self::wpua_allowed_image_mimes();
+        $extension_type = wp_check_filetype($filename, $image_mimes);
+        $filetype       = wp_check_filetype_and_ext($file, $filename, $image_mimes);
+
+        if (empty($extension_type['ext']) || empty($extension_type['type']) || empty($filetype['ext']) || empty($filetype['type'])) {
+            return false;
+        }
+
+        $image_mime = wp_get_image_mime($file);
+
+        if ($filetype['type'] !== $extension_type['type'] || $image_mime !== $filetype['type']) {
+            return false;
+        }
+
+        $mime_extensions = array(
+            'image/jpeg' => 'jpg',
+            'image/gif'  => 'gif',
+            'image/png'  => 'png',
+        );
+
+        return isset($mime_extensions[$image_mime]) ? $mime_extensions[$image_mime] : false;
+    }
+
+    /**
+     * Reject a prefiltered upload before WordPress moves it to the uploads directory.
+     *
+     * @param array $file
+     * @return array
+     */
+    public static function wpua_validate_upload_prefilter($file)
+    {
+        self::$wpua_upload_extension = '';
+
+        if ( ! empty($file['error'])) return $file;
+
+        $extension = empty($file['name']) || empty($file['tmp_name']) ? false : self::wpua_get_validated_image_extension($file['tmp_name'], $file['name']);
+        if (false === $extension) {
+            $file['error'] = __('This file is not an image. Please try another.', 'wp-user-avatar');
+        } else {
+            self::$wpua_upload_extension = $extension;
+            $file['name'] = self::wpua_generate_random_upload_filename($extension);
+        }
+
+        return $file;
+    }
+
+    /**
+     * Generate a random upload filename with its validated extension.
+     *
+     * @param string $extension
+     * @return string
+     */
+    public static function wpua_generate_random_upload_filename($extension)
+    {
+        try {
+            $filename = bin2hex(random_bytes(16));
+        } catch (Exception $e) {
+            $filename = wp_generate_password(32, false, false);
+        }
+
+        return $filename . '.' . $extension;
+    }
+
+    /**
+     * Create a unique random upload filename using the validated extension.
+     *
+     * @param string $directory
+     * @param string $name
+     * @param string $extension
+     * @return string
+     */
+    public static function wpua_unique_upload_filename($directory, $name, $extension)
+    {
+        if (empty(self::$wpua_upload_extension)) return self::wpua_generate_random_upload_filename('');
+
+        do {
+            $filename = self::wpua_generate_random_upload_filename(self::$wpua_upload_extension);
+        } while (file_exists(trailingslashit($directory) . $filename));
+
+        return $filename;
+    }
+
+    /**
+     * Reassert the validated random filename after other filename filters run.
+     *
+     * @param string $filename
+     * @param string $extension
+     * @param string $directory
+     * @param callable $unique_filename_callback
+     * @return string
+     */
+    public static function wpua_enforce_upload_filename($filename, $extension, $directory, $unique_filename_callback)
+    {
+        if (empty(self::$wpua_upload_extension)) return $filename;
+
+        return self::wpua_unique_upload_filename($directory, $filename, '.' . self::$wpua_upload_extension);
+    }
+
+    /**
+     * Validate a saved upload and remove it when it is not an allowed image.
+     *
+     * @param string $file
+     * @return bool
+     */
+    public static function wpua_validate_and_cleanup_upload($file)
+    {
+        if (is_string($file) && self::wpua_validate_image_file($file, basename($file))) return true;
+
+        if (is_string($file) && file_exists($file)) {
+            wp_delete_file($file);
+        }
+
+        return false;
     }
 
     /**
@@ -317,11 +471,23 @@ class WP_User_Avatar
 
         // Check if user has publish_posts capability
         if ($wp_user_avatar->wpua_is_author_or_above()) {
-            $wpua_id = isset($_POST['wp-user-avatar']) ? strip_tags($_POST['wp-user-avatar']) : "";
+            $wpua_id = isset($_POST['wp-user-avatar']) ? absint($_POST['wp-user-avatar']) : 0;
+
+            if ( ! empty($wpua_id)) {
+                $current_wpua_id = absint(get_user_meta($user_id, $wpdb->get_blog_prefix($blog_id) . 'user_avatar', true));
+                // Only accept an image attachment the current user can edit, or the one already assigned to this user.
+                $is_valid_wpua = wp_attachment_is_image($wpua_id) && ($wpua_id === $current_wpua_id || current_user_can('edit_post', $wpua_id));
+                // Invalid selection: leave the existing avatar untouched.
+                if ( ! $is_valid_wpua) return;
+            }
+
+            $wpua_id = ! empty($wpua_id) ? $wpua_id : "";
             // Remove old attachment postmeta
             delete_metadata('post', null, '_wp_attachment_wp_user_avatar', $user_id, true);
             // Create new attachment postmeta
-            add_post_meta($wpua_id, '_wp_attachment_wp_user_avatar', $user_id);
+            if ( ! empty($wpua_id)) {
+                add_post_meta($wpua_id, '_wp_attachment_wp_user_avatar', $user_id);
+            }
             // Update usermeta
             update_user_meta($user_id, $wpdb->get_blog_prefix($blog_id) . 'user_avatar', $wpua_id);
 
@@ -363,19 +529,51 @@ class WP_User_Avatar
             }
 
             // Create attachment from upload
-            if (isset($_POST['submit']) && $_POST['submit'] && ! empty($_FILES['wpua-file'])) {
+            if (isset($_POST['submit']) && $_POST['submit'] && ! empty($_FILES['wpua-file']['name']) && ! empty($_FILES['wpua-file']['tmp_name'])) {
 
+                if (get_current_user_id() !== (int)$user_id && ! current_user_can('edit_user', $user_id)) return;
+
+                $upload = $_FILES['wpua-file'];
+                if ( ! is_string($upload['tmp_name']) || ! is_string($upload['name']) || ! is_uploaded_file($upload['tmp_name']) || ! self::wpua_validate_image_file($upload['tmp_name'], $upload['name'])) {
+                    return;
+                }
+
+                $size_prefilter_added = false;
                 if ( ! $wp_user_avatar->wpua_is_author_or_above()) {
                     // Prefilter upload size. @see https://developer.wordpress.org/reference/hooks/wp_handle_upload_prefilter/#comment-2359
                     add_filter('wp_handle_upload_prefilter', array(__CLASS__, 'wpua_handle_upload_prefilter'));
+                    $size_prefilter_added = true;
                 }
 
-                $name       = $_FILES['wpua-file']['name'];
-                $file       = wp_handle_upload($_FILES['wpua-file'], array('test_form' => false));
-                $type       = $_FILES['wpua-file']['type'];
+                $image_mimes = self::wpua_allowed_image_mimes();
+                $name = $upload['name'];
+
+                // Run after other prefilters so a changed filename is also checked before WordPress saves the file.
+                add_filter('wp_handle_upload_prefilter', array(__CLASS__, 'wpua_validate_upload_prefilter'), PHP_INT_MAX);
+                add_filter('wp_unique_filename', array(__CLASS__, 'wpua_enforce_upload_filename'), PHP_INT_MAX, 4);
+                try {
+                    $file = wp_handle_upload($upload, array(
+                        'test_form'                => false,
+                        'mimes'                    => $image_mimes,
+                        'unique_filename_callback' => array(__CLASS__, 'wpua_unique_upload_filename'),
+                    ));
+                } finally {
+                    remove_filter('wp_handle_upload_prefilter', array(__CLASS__, 'wpua_validate_upload_prefilter'), PHP_INT_MAX);
+                    remove_filter('wp_unique_filename', array(__CLASS__, 'wpua_enforce_upload_filename'), PHP_INT_MAX);
+                    self::$wpua_upload_extension = '';
+                    if ($size_prefilter_added) {
+                        remove_filter('wp_handle_upload_prefilter', array(__CLASS__, 'wpua_handle_upload_prefilter'));
+                    }
+                }
+
+                if ( ! is_array($file) || ! empty($file['error']) || empty($file['file'])) return;
+
+                if ( ! self::wpua_validate_and_cleanup_upload($file['file'])) return;
+
+                $type       = wp_get_image_mime($file['file']);
                 $upload_dir = wp_upload_dir();
                 if (is_writeable($upload_dir['path'])) {
-                    if ( ! empty($type) && preg_match('/(jpe?g|gif|png)$/i', $type)) {
+                    if ( ! empty($type)) {
                         // Resize uploaded image
                         if ((bool)$wpua_resize_upload == 1) {
                             // Original image

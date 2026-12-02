@@ -39,7 +39,7 @@ if ( ! empty($billing_fields)) {
     if (
         TaxService::init()->is_tax_enabled() &&
         TaxService::init()->is_eu_vat_enabled() &&
-        in_array(ppressPOST_var('country'), TaxService::init()->get_eu_countries(), true)
+        in_array(ppressPOST_var('country'), TaxService::init()->get_vat_number_countries(), true)
     ) {
 
         $billing_fields[CheckoutFields::VAT_NUMBER] = [

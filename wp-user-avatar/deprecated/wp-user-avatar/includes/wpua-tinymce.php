@@ -10,7 +10,7 @@
  */
 function wpua_add_buttons() {
   // Add only in Rich Editor mode
-  if(get_user_option('rich_editing') == 'true') {
+  if(current_user_can('edit_posts') && get_user_option('rich_editing') == 'true') {
     add_filter('mce_external_plugins', 'wpua_add_tinymce_plugin');
     add_filter('mce_buttons', 'wpua_register_button');
   }
@@ -41,6 +41,10 @@ function wpua_add_tinymce_plugin($plugins) {
  * Call TinyMCE window content via admin-ajax
  */
 function wpua_ajax_tinymce() {
+  // Only users who can write posts use the editor button; it lists site users.
+  if(!current_user_can('edit_posts')) {
+    wp_die(-1, 403);
+  }
   include_once(WPUA_INC.'tinymce/window.php');
   die();
 }

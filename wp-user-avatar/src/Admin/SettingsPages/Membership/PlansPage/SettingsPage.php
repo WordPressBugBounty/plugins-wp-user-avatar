@@ -3,6 +3,7 @@
 namespace ProfilePress\Core\Admin\SettingsPages\Membership\PlansPage;
 
 use ProfilePress\Core\Admin\SettingsPages\AbstractSettingsPage;
+use ProfilePress\Core\Membership\CheckoutPlanGrid;
 use ProfilePress\Core\Membership\CurrencyFormatter;
 use ProfilePress\Core\Membership\Models\Customer\CustomerFactory;
 use ProfilePress\Core\Membership\Models\Subscription\SubscriptionStatus;
@@ -176,6 +177,9 @@ class SettingsPage extends AbstractSettingsPage
             if (in_array($key, $skip_props)) continue;
             $plan_extras[$key] = ppress_clean($value);
         }
+
+        // the "Pricing Table" settings: plain text, unslashed (the loop above keeps the slashes WordPress adds).
+        $plan_extras = array_merge($plan_extras, CheckoutPlanGrid::sanitize_plan_settings(wp_unslash($_POST)));
 
         $plan->update_meta('plan_extras', $plan_extras);
 

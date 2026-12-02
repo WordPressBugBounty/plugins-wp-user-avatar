@@ -509,11 +509,13 @@ class MyAccountTag extends FormProcessor
 
         if ($tab_key) {
 
-            $query_vars = $wp->query_vars;
-            unset($query_vars['page']);
-            unset($query_vars['pagename']);
+            // the dashboard is showing unless another tab is. Other query vars (e.g. ?s= or a page_id without
+            // pretty permalinks) don't change the tab.
+            if ($tab_key == 'ppmyac-dashboard') {
+                foreach (self::myaccount_tabs() as $key => $tab) {
+                    if ('ppmyac-dashboard' != $key && isset($wp->query_vars[$key])) return false;
+                }
 
-            if ($tab_key == 'ppmyac-dashboard' && empty($query_vars)) {
                 return true;
             }
 

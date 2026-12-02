@@ -101,7 +101,9 @@ class SettingsPage
                 'eu_vat_same_country_rule'  => [
                     'type'        => 'select',
                     'label'       => esc_html__('Same Country Rule', 'wp-user-avatar'),
-                    'description' => esc_html__('What should happen if a customer is from the same EU country as your business?.', 'wp-user-avatar'),
+                    'description' => esc_html__('What should happen if a customer is from the same EU country as your business?', 'wp-user-avatar'),
+                    // what checkout does until this is saved; without it the first option would show and be saved.
+                    'value'       => 'charge_always',
                     'options'     => [
                         'no_charge'          => esc_html__('Do not charge tax', 'wp-user-avatar'),
                         'charge_unvalidated' => esc_html__('Charge tax unless VAT number is validated', 'wp-user-avatar'),

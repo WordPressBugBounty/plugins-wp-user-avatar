@@ -56,6 +56,21 @@ class OrderService
         return false;
     }
 
+    /**
+     * Whether the logged-in customer can't get the free trial of a plan because they have had one before.
+     *
+     * With the "One Time Trials" setting, a customer who has had a trial of the plan (or of any plan, with the
+     * ppress_checkout_global_onetime_free_trial filter) gets no trial of it again.
+     *
+     * Whatever the setting, a plan change (an upgrade, downgrade or switch from one of their subscriptions) gets no
+     * trial when the customer has had a free trial of any plan before, the current subscription's included. Otherwise
+     * moving from plan to plan would start a new free trial each time, for nothing. Return true from the
+     * ppress_allow_free_trial_on_plan_change filter to give trials on plan changes again.
+     *
+     * @param int|string $plan_id
+     *
+     * @return bool
+     */
     public function customer_has_trialled($plan_id = '')
     {
         if (ppress_settings_by_key('one_time_trial') == 'true' && is_user_logged_in()) {
@@ -97,6 +112,43 @@ class OrderService
                             )
                         );
                     }
+
+                    wp_cache_set($cache_key, $trials_count, '', MINUTE_IN_SECONDS);
+                }
+
+                if (absint($trials_count) > 0) return true;
+            }
+        }
+
+        // get_pro_rated_upgrade_cost() sets the order type for this checkout once the plan change is allowed.
+        if (
+            is_user_logged_in() &&
+            in_array(CheckoutSessionData::get_order_type($plan_id), [OrderType::UPGRADE, OrderType::DOWNGRADE], true)
+        ) {
+
+            $customer = CustomerFactory::fromUserId(get_current_user_id());
+
+            if ($customer->exists() && ! apply_filters('ppress_allow_free_trial_on_plan_change', false, $customer, $plan_id)) {
+
+                $cache_key = sprintf('ppress_has_trialled_%s_any', $customer->id);
+
+                $trials_count = wp_cache_get($cache_key);
+
+                if (false === $trials_count) {
+
+                    global $wpdb;
+
+                    $table = Base::subscriptions_db_table();
+
+                    // any plan, the subscription being changed included. Pending ones are checkouts not completed.
+                    $trials_count = $wpdb->get_var(
+                        $wpdb->prepare(
+                            "SELECT COUNT(*) FROM $table WHERE status != %s AND customer_id = %d AND trial_period != %s",
+                            SubscriptionStatus::PENDING,
+                            $customer->id,
+                            SubscriptionTrialPeriod::DISABLED
+                        )
+                    );
 
                     wp_cache_set($cache_key, $trials_count, '', MINUTE_IN_SECONDS);
                 }
@@ -153,6 +205,33 @@ class OrderService
     }
 
     /**
+     * When the subscription's current billing period started: its expiration date minus one billing period.
+     *
+     * Falls back to the created date when that would be earlier than the created date (the first period, or a free
+     * trial shorter than a billing period), when the subscription is still in its unpaid free trial (the trial is its
+     * only period so far, see SubscriptionEntity::is_unpaid_trial()), or when the expiration date is more than one
+     * billing period away (e.g. set by hand, or kept from the previous plan on a downgrade).
+     *
+     * @param SubscriptionEntity $subscription
+     *
+     * @return CarbonImmutable in UTC
+     */
+    protected function get_current_billing_period_start($subscription)
+    {
+        $created_date = CarbonImmutable::parse($subscription->created_date, 'UTC');
+
+        if ($subscription->is_unpaid_trial()) return $created_date;
+
+        $period_start = $subscription->subtract_billing_period(CarbonImmutable::parse($subscription->expiration_date, 'UTC'));
+
+        if ($period_start->lessThan($created_date) || $period_start->greaterThan(CarbonImmutable::now('UTC'))) {
+            return $created_date;
+        }
+
+        return $period_start;
+    }
+
+    /**
      * @param int $from_sub_id Subscription ID being upgraded from
      * @param int $to_plan_id Plan ID being upgraded to
      * @param string $old_price
@@ -173,11 +252,15 @@ class OrderService
             return Calculator::init($new_price)->minus($old_price)->val();
         }
 
-        $subscription_length_seconds = CarbonImmutable::parse($fromSub->created_date, 'UTC')->diffInSeconds(CarbonImmutable::parse($fromSub->expiration_date, 'UTC'));
+        // The billing period the customer last paid for, not the whole life of the subscription: renewals move the
+        // expiration date forward but not the created date.
+        $period_start = $this->get_current_billing_period_start($fromSub);
+
+        $subscription_length_seconds = $period_start->diffInSeconds(CarbonImmutable::parse($fromSub->expiration_date, 'UTC'));
         $seconds_until_expires       = CarbonImmutable::parse($fromSub->expiration_date, 'UTC')->diffInSeconds(CarbonImmutable::now('UTC'));
         $seconds_used                = Calculator::init($subscription_length_seconds)->minus($seconds_until_expires)->val();
 
-        // If the subscription has been purchased within the minimum time fall back on cost-based
+        // If the subscription has been purchased (or renewed) within the minimum time fall back on cost-based
         if (apply_filters('ppress_get_time_based_pro_rated_minimum_time', DAY_IN_SECONDS) >= $seconds_used) {
             return Calculator::init($new_price)->minus($old_price)->val();
         }
@@ -187,7 +270,7 @@ class OrderService
         if ($fromSub->is_active()) {
             // "Unused" price of current subscription
             $credit = Calculator::init($old_price)->multipliedBy(
-                $this->prorateUpcomingBillingCycle($fromSub->created_date, $fromSub->expiration_date)
+                $this->prorateUpcomingBillingCycle($period_start->toDateTime(), $fromSub->expiration_date)
             )->val();
         }
 
@@ -235,7 +318,14 @@ class OrderService
             'order_type' => $order_type,
         ]);
 
-        if ($proration_method == 'cost-based') {
+        if ($fromSub->is_unpaid_trial() && Calculator::init($new_price)->isGreaterThan($old_price)) {
+            // Moving to a pricier plan while still in its free trial: the customer hasn't paid for any time yet, so
+            // there is nothing to credit. Also when the trial was cancelled, or started by the free checkout and so
+            // marked active (see SubscriptionEntity::is_unpaid_trial()). It ends the trial and charges the new plan's
+            // full price, and its period starts now. A downgrade or a switch to a plan at the same price goes the
+            // normal way (order_type calls a same-price switch an upgrade).
+            $prorated = $new_price;
+        } elseif ($proration_method == 'cost-based') {
             $prorated = Calculator::init($new_price)->minus($old_price)->val();
         } else {
             $prorated = $this->get_time_based_pro_rated_upgrade_cost($from_sub_id, $to_plan_id, $old_price, $new_price);

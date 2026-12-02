@@ -52,7 +52,7 @@ class FormShortcodeDefaults
 <h1>[profile-username]'s Profile</h1>
 
 <div class="profile-avatar">
-    <img class="avatar" src="[profile-avatar-url]">
+    <img class="avatar" src="[profile-avatar-url]" alt="">
 </div>
 
 <div class="profile-detail">

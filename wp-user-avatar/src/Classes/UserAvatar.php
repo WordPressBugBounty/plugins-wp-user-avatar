@@ -199,6 +199,9 @@ class UserAvatar
 
         $alt_attr = apply_filters('ppress_avatar_img_alt', ! empty($alt) ? " alt=\"{$alt}\"" : '', $id_or_email);
 
+        // an image with no alt is read out by its file name; like get_avatar(), the default is alt="" (decorative).
+        if ('' === trim((string)$alt_attr)) $alt_attr = ' alt=""';
+
         return "<img data-del=\"avatar\"" . $alt_attr . " src='{$avatar_url}' class='avatar pp-user-avatar avatar-{$size} photo {$class}' height='{$size}' width='{$size}'$css_id/>";
     }
 

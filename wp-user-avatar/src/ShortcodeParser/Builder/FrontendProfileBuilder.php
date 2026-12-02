@@ -337,9 +337,13 @@ class FrontendProfileBuilder
      */
     public function profile_bio()
     {
+        $bio = ppress_strip_shortcodes(self::$user_data->description);
+        $bio = ppress_decode_basic_html($bio);
+        $bio = wp_kses_post(make_clickable(wpautop($bio)));
+
         return apply_filters(
                 'ppress_profile_bio',
-                make_clickable(wpautop(ppress_decode_basic_html(wp_kses_post(ppress_strip_shortcodes(self::$user_data->description))))),
+                $bio,
                 self::$user_data
         );
     }

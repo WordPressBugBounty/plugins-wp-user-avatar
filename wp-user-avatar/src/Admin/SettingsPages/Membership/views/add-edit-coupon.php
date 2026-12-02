@@ -113,7 +113,9 @@ if (ppressGET_var('ppress_coupon_action') == 'edit' && ! $coupon_data->exists())
     return;
 }
 
-add_action('add_meta_boxes', function () use ($coupon_details, $redemption_settings, $coupon_data) {
+$extra_sections = \ProfilePress\Core\Admin\SettingsPages\Membership\CouponsPage\SettingsPage::extra_sections($coupon_data);
+
+add_action('add_meta_boxes', function () use ($coupon_details, $redemption_settings, $coupon_data, $extra_sections) {
 
     add_meta_box(
         'ppress-membership-coupon-content',
@@ -136,6 +138,27 @@ add_action('add_meta_boxes', function () use ($coupon_details, $redemption_setti
         },
         'ppmembershipcoupon'
     );
+
+    // sections add-ons add with the "ppress_admin_coupon_settings" filter, saved as the coupon's meta.
+    foreach ($extra_sections as $section_id => $section) {
+
+        $values = new \stdClass();
+        foreach ($section['fields'] as $field) {
+            $values->{$field['id']} = \ProfilePress\Core\Admin\SettingsPages\Membership\CouponsPage\SettingsPage::extra_field_value($coupon_data, $field);
+        }
+
+        add_meta_box(
+            'ppress-coupon-section-' . sanitize_key($section_id),
+            esc_html($section['title']),
+            function () use ($section, $values) {
+                if ( ! empty($section['description'])) {
+                    printf('<p class="description" style="margin:12px 12px 0">%s</p>', wp_kses_post($section['description']));
+                }
+                (new SettingsFieldsParser($section['fields'], $values))->build();
+            },
+            'ppmembershipcoupon'
+        );
+    }
 
     add_meta_box(
         'submitdiv',

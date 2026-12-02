@@ -166,7 +166,8 @@ class CreateDBTables
                       KEY transaction_id (transaction_id),
                       KEY date (date_created),
                       KEY coupon_code (coupon_code),
-                      KEY customer_id (customer_id)
+                      KEY customer_id (customer_id),
+                      KEY subscription_id (subscription_id)
                     ) $collate;
 				";
         $sqls[] = "CREATE TABLE IF NOT EXISTS $order_meta_table (
@@ -174,7 +175,9 @@ class CreateDBTables
                       ppress_order_id bigint(20) unsigned NOT NULL,
                       meta_key varchar(255) COLLATE utf8mb4_unicode_520_ci DEFAULT NULL,
                       meta_value longtext COLLATE utf8mb4_unicode_520_ci,
-                      PRIMARY KEY (meta_id)
+                      PRIMARY KEY (meta_id),
+                      KEY ppress_order_id (ppress_order_id),
+                      KEY meta_key (meta_key(191))
                     ) $collate;
 				";
         $sqls[] = "CREATE TABLE IF NOT EXISTS $coupons_table (
@@ -240,19 +243,34 @@ class CreateDBTables
                     ) $collate;
 				";
 
-        $sqls[] = "CREATE TABLE {$wpdb->prefix}ppress_sessions (
-		  session_id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-		  session_key char(32) NOT NULL,
-		  session_value LONGTEXT NOT NULL,
-		  session_expiry BIGINT(20) UNSIGNED NOT NULL,
-		  PRIMARY KEY  (session_key),
-		  UNIQUE KEY session_id (session_id)
-		) $collate;";
+        $sqls[] = self::sessions_table_sql();
 
         require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
 
         foreach ($sqls as $sql) {
             dbDelta($sql);
         }
+    }
+
+    /**
+     * Schema for the session store (src/lib/wp_session). The session_expiry index serves the expired-session cleanup.
+     *
+     * @return string
+     */
+    public static function sessions_table_sql()
+    {
+        global $wpdb;
+
+        $collate = $wpdb->has_cap('collation') ? $wpdb->get_charset_collate() : '';
+
+        return "CREATE TABLE {$wpdb->prefix}ppress_sessions (
+		  session_id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+		  session_key char(32) NOT NULL,
+		  session_value LONGTEXT NOT NULL,
+		  session_expiry BIGINT(20) UNSIGNED NOT NULL,
+		  PRIMARY KEY  (session_key),
+		  UNIQUE KEY session_id (session_id),
+		  KEY session_expiry (session_expiry)
+		) $collate;";
     }
 }

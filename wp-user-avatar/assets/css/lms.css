@@ -20,8 +20,66 @@
     --l-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 16px rgba(15, 23, 42, .06);
     --l-sidebar: 340px;
     --l-header: 64px;
+    /* white, or black on a light LMS accent setting: Frontend::register_assets() prints the colour for it. */
+    --l-on-accent: var(--_pp-lms-on-accent, #fff);
     color: var(--l-text);
     line-height: 1.6;
+}
+
+/*
+ * Theme colours. Outside focus mode (which has its own light and dark palettes) every --l-* token takes the theme's
+ * colour when there is one:
+ *   1. the LMS accent colour setting (--ppress-lms-accent, printed only when changed from the default);
+ *   2. the public --ppress-* properties a theme can set on :root, body or a wrapper
+ *      (--ppress-accent, --ppress-accent-contrast, --ppress-text, --ppress-text-muted, --ppress-bg, --ppress-surface,
+ *      --ppress-border; see "Theme colours" in frontend.css);
+ *   3. the global-styles presets of a theme with a theme.json (--wp--preset--color--primary, --contrast, --base),
+ *      through the --_pp-p-* properties RegisterScripts::theme_preset_css() prints;
+ *   4. the original colours above.
+ * --_l-t-* are private: they hold the theme's colour, or are invalid when there is none so the original applies.
+ */
+:where(body:not(.ppress-lms-focus-mode)) .ppress-lms {
+    --_l-t-accent: var(--ppress-accent, var(--_pp-p-accent));
+    --_l-t-text: var(--ppress-text, var(--_pp-p-text));
+    --_l-t-bg: var(--ppress-bg, var(--_pp-p-bg));
+    --l-accent: var(--ppress-lms-accent, var(--_l-t-accent, #2563eb));
+    --l-accent-soft: color-mix(in srgb, var(--l-accent) 10%, var(--l-bg));
+    --l-accent-strong: color-mix(in srgb, var(--l-accent) 85%, var(--_l-t-text, #000));
+    --l-text: var(--_l-t-text, #0f172a);
+    --l-muted: var(--ppress-text-muted, var(--_l-t-muted, #64748b));
+    --l-border: var(--ppress-border, var(--_l-t-border, #e2e8f0));
+    --l-border-strong: var(--ppress-border, var(--_l-t-border-strong, #cbd5e1));
+    --l-soft: var(--ppress-surface, var(--_l-t-soft, #f8fafc));
+    --l-bg: var(--_l-t-bg, #fff);
+    --l-success-soft: var(--_l-t-success-soft, #f0fdf4);
+    --l-danger-soft: var(--_l-t-danger-soft, #fef2f2);
+    --l-bar-bg: color-mix(in srgb, var(--l-bg) 96%, transparent);
+    /* mixed toward the background rather than made transparent, and mostly text, so it stays readable (4.5:1) on
+       mid-tone palettes such as Twenty Twenty-Five's Midnight. */
+    --_l-t-muted: color-mix(in oklab, var(--_l-t-text) 85%, var(--_l-t-bg, transparent));
+    --_l-t-border: color-mix(in srgb, var(--_l-t-text) 14%, transparent);
+    --_l-t-border-strong: color-mix(in srgb, var(--_l-t-text) 24%, transparent);
+    --_l-t-soft: color-mix(in srgb, var(--_l-t-text) 4%, var(--_l-t-bg));
+    --_l-t-success-soft: color-mix(in srgb, #16a34a 12%, var(--_l-t-bg));
+    --_l-t-danger-soft: color-mix(in srgb, #dc2626 12%, var(--_l-t-bg));
+    /* browsers without relative colours: the colour PHP worked out for the LMS accent setting or the theme's primary. */
+    --l-on-accent: var(--ppress-accent-contrast, var(--_pp-lms-on-accent, var(--_pp-p-on-accent, #fff)));
+}
+
+/* Text on a changed accent (the LMS setting or the theme's): black or white, whichever contrasts more (WCAG 2, the same
+   rule as RegisterScripts::accent_contrast_color(); see frontend.css). With the
+   default accent this stays invalid, so the original white is used. Focus mode keeps its own palette and only takes
+   the LMS accent setting, so its text follows that. */
+@supports (color: color(from red xyz-d65 x y z)) {
+    body.ppress-lms-focus-mode .ppress-lms {
+        --_l-t-on-accent: color(from var(--ppress-lms-accent) xyz-d65 calc(0.9505 * clamp(0, (0.1791 - y) * 100000, 1)) clamp(0, (0.1791 - y) * 100000, 1) calc(1.089 * clamp(0, (0.1791 - y) * 100000, 1)));
+        --l-on-accent: var(--_l-t-on-accent, #fff);
+    }
+
+    :where(body:not(.ppress-lms-focus-mode)) .ppress-lms {
+        --_l-t-on-accent: color(from var(--ppress-lms-accent, var(--_l-t-accent)) xyz-d65 calc(0.9505 * clamp(0, (0.1791 - y) * 100000, 1)) clamp(0, (0.1791 - y) * 100000, 1) calc(1.089 * clamp(0, (0.1791 - y) * 100000, 1)));
+        --l-on-accent: var(--ppress-accent-contrast, var(--_l-t-on-accent, #fff));
+    }
 }
 
 .ppress-lms *,
@@ -105,13 +163,13 @@
 
 .ppress-lms .ppress-lms-btn-primary {
     background: var(--l-accent);
-    color: #fff;
+    color: var(--l-on-accent, #fff);
 }
 
 .ppress-lms .ppress-lms-btn-primary:hover,
 .ppress-lms .ppress-lms-btn-primary:focus {
     background: var(--l-accent-strong);
-    color: #fff;
+    color: var(--l-on-accent, #fff);
 }
 
 .ppress-lms .ppress-lms-btn-success {
@@ -548,7 +606,7 @@ a.ppress-lms-lesson-link:hover {
 .ppress-lms-lesson.is-completed .ppress-lms-lesson-status {
     background: var(--l-accent);
     border-color: var(--l-accent);
-    color: #fff;
+    color: var(--l-on-accent, #fff);
 }
 
 .ppress-lms-lesson.is-current .ppress-lms-lesson-status {
@@ -557,7 +615,7 @@ a.ppress-lms-lesson-link:hover {
 }
 
 .ppress-lms-lesson.is-completed.is-current .ppress-lms-lesson-status {
-    color: #fff;
+    color: var(--l-on-accent, #fff);
 }
 
 .ppress-lms-lesson.is-locked .ppress-lms-lesson-status {
@@ -1300,7 +1358,7 @@ body.ppress-lms-focus-mode {
 .ppress-lms-quiz-option.is-selected .ppress-lms-quiz-letter {
     background: var(--l-accent);
     border-color: var(--l-accent);
-    color: #fff;
+    color: var(--l-on-accent, #fff);
 }
 
 .ppress-lms-quiz-top-row {
@@ -1915,9 +1973,9 @@ body.ppress-lms-focus-mode {
 }
 
 .ppress-lms-pagination .page-numbers.current {
-    background: var(--ppress-lms-accent);
-    border-color: var(--ppress-lms-accent);
-    color: #fff;
+    background: var(--l-accent, var(--ppress-lms-accent, #2563eb));
+    border-color: var(--l-accent, var(--ppress-lms-accent, #2563eb));
+    color: var(--l-on-accent, #fff);
 }
 
 /* instructors */

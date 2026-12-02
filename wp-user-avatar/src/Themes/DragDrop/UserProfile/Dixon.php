@@ -149,17 +149,17 @@ class Dixon extends AbstractTheme
             <ul>
                 <?php if ( ! empty($facebook_field)) : ?>
                     <li>
-                        <a href="<?= $facebook_field ?>"><img src="<?= $asset_url ?>/facebook.png"/></a>
+                        <a href="<?= $facebook_field ?>"><img src="<?= $asset_url ?>/facebook.png" alt="<?= esc_attr__('Facebook', 'wp-user-avatar') ?>"/></a>
                     </li>
                 <?php endif;
                 if ( ! empty($twitter_field)) : ?>
                     <li>
-                        <a href="<?= $twitter_field ?>"><img style="width: 65px;height: 65px;" src="<?= $asset_url ?>/../bash/x.svg"/></a>
+                        <a href="<?= $twitter_field ?>"><img style="width: 65px;height: 65px;" src="<?= $asset_url ?>/../bash/x.svg" alt="<?= esc_attr__('X (Twitter)', 'wp-user-avatar') ?>"/></a>
                     </li>
                 <?php endif; ?>
                 <?php if ( ! empty($linkedin_field)) : ?>
                     <li>
-                        <a href="<?= $linkedin_field ?>"><img src="<?= $asset_url ?>/linkedin.png"/></a>
+                        <a href="<?= $linkedin_field ?>"><img src="<?= $asset_url ?>/linkedin.png" alt="<?= esc_attr__('LinkedIn', 'wp-user-avatar') ?>"/></a>
                     </li>
                 <?php endif; ?>
             </ul>
@@ -177,6 +177,8 @@ class Dixon extends AbstractTheme
 
         $social_links_block = $this->social_links_block();
 
+        $avatar_alt = $this->profile_avatar_alt($this->get_meta('dixon_profile_header_text'));
+
         $profile_listing = $this->profile_listing()
                                 ->title_start_tag('<div class="dixon-section-left"><span>')
                                 ->title_end_tag('</span></div>')
@@ -191,7 +193,7 @@ class Dixon extends AbstractTheme
         <div class="dixon-container">
             <div class="dixon-img">
 			    <div class="dixon-avatar">
-                    <img src="[profile-avatar-url]" />
+                    <img src="[profile-avatar-url]" alt="$avatar_alt" />
 				</div>
             </div>
             <div class="dixon-text"> <span>$header_text</span><br>

@@ -116,9 +116,12 @@ class PlanIntegrationsMetabox
     public function textarea($name, $options)
     {
         $placeholder = $options['placeholder'] ?? '';
+        $rows        = absint($options['rows'] ?? 0);
         printf(
-            '<textarea class="short" name="%1$s" id="%1$s" placeholder="%2$s">%3$s</textarea>',
-            esc_attr($name), esc_attr($placeholder), esc_textarea($this->saved_values_bucket($name))
+            '<textarea class="short" name="%1$s" id="%1$s" placeholder="%2$s"%4$s>%3$s</textarea>',
+            esc_attr($name), esc_attr($placeholder), esc_textarea($this->saved_values_bucket($name)),
+            // the panel's textareas are 3.5em tall otherwise.
+            $rows ? sprintf(' rows="%d" style="height:auto;width:100%%"', $rows) : ''
         );
     }
 

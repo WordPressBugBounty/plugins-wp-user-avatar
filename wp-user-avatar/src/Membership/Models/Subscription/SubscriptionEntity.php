@@ -221,8 +221,8 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
             ])
         ) {
 
-            $expiration_date = CarbonImmutable::parse($this->expiration_date, wp_timezone());
-            $now             = CarbonImmutable::now(wp_timezone());
+            $expiration_date = CarbonImmutable::parse($this->expiration_date, 'UTC');
+            $now             = CarbonImmutable::now('UTC');
 
             if ($now->greaterThan($expiration_date) && $expiration_date->diffInDays($now) >= 2) {
 
@@ -342,6 +342,70 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
     public function has_trial()
     {
         return $this->is_recurring() && $this->trial_period != SubscriptionTrialPeriod::DISABLED;
+    }
+
+    /**
+     * Whether the customer has paid nothing yet for the time this subscription currently covers, because that time is
+     * a free trial.
+     *
+     * True while the subscription is trialling. Also true, until the trial's end, for a subscription that started with
+     * a free trial and has no completed payment for a billing period: one cancelled during its trial (its status is
+     * then cancelled, not trialling), or a trial started by the free checkout without a payment method (the
+     * ppress_checkout_disable_payment_for_zero_initial_payment filter; its status is then active). The parent order is
+     * left out: for a free trial it is the $0 signup, or only the signup fee. The first payment after the trial is a
+     * renewal order. After the trial's end this is false, as nobody could have paid for a period before it.
+     *
+     * @return bool
+     */
+    public function is_unpaid_trial()
+    {
+        $result = $this->status == SubscriptionStatus::TRIALLING;
+
+        if ( ! $result && $this->exists() && $this->has_trial() && $this->is_within_trial()) {
+
+            global $wpdb;
+
+            $table = Base::orders_db_table();
+
+            $paid_orders = $wpdb->get_var(
+                $wpdb->prepare(
+                    "SELECT COUNT(*) FROM $table WHERE subscription_id = %d AND status = %s AND total > 0 AND id != %d",
+                    $this->get_id(),
+                    OrderStatus::COMPLETED,
+                    $this->get_parent_order_id()
+                )
+            );
+
+            $result = absint($paid_orders) === 0;
+        }
+
+        return (bool)apply_filters('ppress_subscription_is_unpaid_trial', $result, $this);
+    }
+
+    /**
+     * Whether the free trial this subscription started with hasn't ended yet: its created date plus the trial period,
+     * as SubscriptionService::get_plan_expiration_datetime() sets the trial's end at checkout.
+     *
+     * @return bool
+     */
+    protected function is_within_trial()
+    {
+        $duration = explode('_', (string)$this->trial_period);
+
+        if (count($duration) !== 2 || absint($duration[0]) < 1 || empty($this->created_date)) return false;
+
+        try {
+            $created_date = CarbonImmutable::parse($this->created_date, 'UTC');
+
+            $trial_end = $duration[1] == 'month' ?
+                $created_date->addMonthsNoOverflow(absint($duration[0])) :
+                $created_date->add(absint($duration[0]), $duration[1]);
+
+        } catch (\Exception $e) {
+            return false;
+        }
+
+        return CarbonImmutable::now('UTC')->lessThan($trial_end);
     }
 
     public function get_parent_order_id()
@@ -732,12 +796,16 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
 
     /**
      * @param bool $check_expiration
+     * @param bool $addBuffer
+     * @param bool $include_lifetime expire a lifetime subscription too, e.g. when an admin chooses Expired. Lifetime
+     *                               subscriptions keep their empty expiration date, so reactivating one later gives back
+     *                               a normal lifetime subscription.
      *
      * @return false|void
      */
-    public function expire($check_expiration = false, $addBuffer = false)
+    public function expire($check_expiration = false, $addBuffer = false, $include_lifetime = false)
     {
-        if ($this->is_lifetime()) return false;
+        if ($this->is_lifetime() && ! $include_lifetime) return false;
 
         $expiration_date_timestamp = ppress_strtotime_utc($this->expiration_date);
 
@@ -860,6 +928,54 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
         }
 
         return $next;
+    }
+
+    /**
+     * Subtracts one billing period of this subscription's billing frequency from a date: the reverse of
+     * add_billing_period(). Given the expiration date, it returns when the current billing period started.
+     *
+     * Uses the subscription's own billing frequency, or the plan's when the subscription has none. Months and years
+     * don't overflow, and an end date clamped to a short month goes back to the billing day, so Feb 28 is reversed
+     * to Jan 31 for a subscription billed on the 31st.
+     *
+     * @param CarbonImmutable $date
+     *
+     * @return CarbonImmutable
+     */
+    public function subtract_billing_period($date)
+    {
+        $billing_frequency = ! empty($this->billing_frequency) ? $this->billing_frequency : $this->get_plan()->get_billing_frequency();
+
+        switch ($billing_frequency) {
+            case SubscriptionBillingFrequency::DAILY :
+                return $date->subDay();
+            case SubscriptionBillingFrequency::WEEKLY :
+                return $date->subWeek();
+            case SubscriptionBillingFrequency::QUARTERLY :
+                $previous = $date->subMonthsNoOverflow(3);
+                break;
+            case SubscriptionBillingFrequency::EVERY_6_MONTHS :
+                $previous = $date->subMonthsNoOverflow(6);
+                break;
+            case SubscriptionBillingFrequency::YEARLY :
+                $previous = $date->subYearNoOverflow();
+                break;
+            default:
+                $previous = $date->subMonthNoOverflow();
+                break;
+        }
+
+        if ( ! empty($this->created_date)) {
+
+            $billing_day = CarbonImmutable::createFromTimestampUTC(ppress_strtotime_utc($this->created_date))->day;
+
+            // only when $date itself was clamped to a month end.
+            if ($date->day < $billing_day && $date->day == $date->daysInMonth && $previous->day < $billing_day) {
+                $previous = $previous->setDay(min($billing_day, $previous->daysInMonth));
+            }
+        }
+
+        return $previous;
     }
 
     public function maybe_complete_subscription()
