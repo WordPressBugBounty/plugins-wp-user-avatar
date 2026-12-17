@@ -29,6 +29,36 @@ class PostTypes
         add_action('untrash_post', [$this, 'untrash_course_lessons']);
 
         add_action('deleted_post', [$this, 'cleanup_deleted_lesson'], 10, 2);
+
+        add_filter('wp_insert_post_data', [$this, 'keep_lesson_course'], 10, 2);
+    }
+
+    /**
+     * A lesson's course is its post_parent, which core's post.php (parent_id) and other save paths let anyone who can
+     * edit the lesson change. Only someone who can edit the target course may move a lesson into it; otherwise the
+     * lesson's author could slip their lesson into another instructor's (paid) course.
+     *
+     * @param array $data
+     * @param array $postarr
+     *
+     * @return array
+     */
+    public function keep_lesson_course($data, $postarr)
+    {
+        if (self::LESSON !== ($data['post_type'] ?? '')) return $data;
+
+        $new_course = (int)($data['post_parent'] ?? 0);
+        $lesson_id  = (int)($postarr['ID'] ?? 0);
+        $old_course = $lesson_id > 0 ? (int)wp_get_post_parent_id($lesson_id) : 0;
+
+        // unchanged, detached, or saved by code running without a user (WP-CLI, cron, imports).
+        if ($new_course === $old_course || 0 === $new_course || 0 === get_current_user_id()) return $data;
+
+        if (self::COURSE === get_post_type($new_course) && current_user_can('edit_post', $new_course)) return $data;
+
+        $data['post_parent'] = $old_course;
+
+        return $data;
     }
 
     public function managers_can_teach($allcaps, $caps, $args, $user)

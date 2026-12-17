@@ -22,7 +22,8 @@ class EditUserProfile
 
         $success_message = ! empty($success_message) ? $success_message : '<div class="profilepress-edit-profile-status success">' . esc_html__('Account was updated successfully.', 'wp-user-avatar') . '</div>';
 
-        return apply_filters('ppress_edit_profile_success_message', $success_message);
+        // a saved success message can use the same class as errors, so mark it as a status here, where we know it is one.
+        return ppress_form_notice_a11y(apply_filters('ppress_edit_profile_success_message', $success_message), 'success');
     }
 
     /**
@@ -42,7 +43,7 @@ class EditUserProfile
             $ajax_response = [];
 
             if (is_string($edit_profile_response)) {
-                $ajax_response['message'] = '<div class="profilepress-edit-profile-status">' . $edit_profile_response . '</div>';
+                $ajax_response['message'] = ppress_form_notice_a11y('<div class="profilepress-edit-profile-status">' . $edit_profile_response . '</div>', 'error');
             }
 
             if (is_array($edit_profile_response) && $edit_profile_response['status'] == 'success') {
@@ -57,8 +58,11 @@ class EditUserProfile
                 }
             }
 
+            // sent to window.location by the ajax handler, so only local or allowed hosts, like wp_safe_redirect().
+            $redirect = ! empty($redirect) ? wp_validate_redirect(esc_url_raw($redirect), home_url()) : '';
+
             if ( ! empty($redirect)) {
-                $ajax_response['redirect'] = esc_url_raw($redirect);
+                $ajax_response['redirect'] = $redirect;
             }
 
             return $ajax_response;
@@ -247,7 +251,7 @@ class EditUserProfile
         }
 
         // update file uploads
-        $uploads       = FileUploader::init();
+        $uploads       = FileUploader::init(self::get_current_user_id(), 'edit_profile');
         $upload_errors = '';
         foreach ($uploads as $field_key => $uploaded_filename_or_wp_error) {
             if (is_wp_error($uploaded_filename_or_wp_error)) {
@@ -368,6 +372,8 @@ class EditUserProfile
         foreach ($post_data as $key => $value) {
 
             if ($key == 'eup_submit' || in_array($key, ppress_reserved_field_keys()) || ! in_array($key, $valid_custom_usermeta)) continue;
+
+            if ( ! ppress_custom_field_user_editable($key, self::get_current_user_id(), 'edit_profile')) continue;
 
             if ( ! in_array($key, $valid_userdata)) {
                 $custom_usermeta[$key] = $value;

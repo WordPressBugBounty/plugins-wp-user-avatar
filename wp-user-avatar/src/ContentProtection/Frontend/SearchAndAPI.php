@@ -31,11 +31,23 @@ class SearchAndAPI
 
     public function exclude_protected_posts($query)
     {
-        // Determine if this query is for a frontend WP search or a REST API search.
+        // Any search outside wp-admin: the main search, secondary loops, and REST collections (/wp/v2/search, but
+        // also e.g. /wp/v2/posts?search=), which match the search against post content. Leaving restricted posts in
+        // would let anyone test words of their content by whether they come back.
+        $search = $query->get('s');
+
+        $is_search = ! is_admin() && (is_scalar($search) && '' !== trim((string)$search));
+
+        // block editor searches (page parent picker, Query Loop, link search) run as REST "edit" requests. REST
+        // already limits that context to users who can edit the post type; leave their results alone.
+        if ($is_search && defined('REST_REQUEST') && REST_REQUEST && 'edit' === ($_REQUEST['context'] ?? '') && current_user_can('edit_posts')) {
+            $is_search = false;
+        }
+
         if (
             apply_filters('ppress_is_search_and_api_exclude_posts', true) &&
             (
-                ( ! is_admin() && $query->is_main_query() && $query->is_search()) ||
+                $is_search ||
                 (defined('REST_REQUEST') && REST_REQUEST && $this->is_rest_search_request())
             )
         ) {
@@ -129,6 +141,13 @@ class SearchAndAPI
                             $excluded_posts = array_merge_recursive($excluded_posts, $restricted_content['template_cpt_posts']);
                         }
 
+                        // "<post type> with <taxonomy>" rules: their posts, looked up per post type in
+                        // get_restricted_post_ids_for_user(). Not a tax_query on this query: the request's own
+                        // tax_relation (e.g. REST tax_relation=OR) would decide how it combines.
+                        if ( ! empty($restricted_content['cpt_tax_posts']) && is_array($restricted_content['cpt_tax_posts'])) {
+                            $excluded_posts = array_merge_recursive($excluded_posts, $restricted_content['cpt_tax_posts']);
+                        }
+
                         if ( ! empty($excluded_posts)) {
 
                             // Get the current post types being queried.
@@ -178,7 +197,8 @@ class SearchAndAPI
                 'cpt_posts'          => [],
                 'cpt_post_children'  => [],
                 'cpt_post_parents'   => [],
-                'template_cpt_posts' => []
+                'template_cpt_posts' => [],
+                'cpt_tax_posts'      => [] // post type => IDs of its posts protected by "<post type> with <taxonomy>" rules
             ];
 
             if (is_array($rule_content) && ! empty($rule_content)) {
@@ -188,6 +208,22 @@ class SearchAndAPI
                     foreach ($conditions as $condition) {
 
                         if (isset($condition['condition'])) {
+
+                            // taxonomy archive conditions (tax_<taxonomy>_all/_selected) protect archive pages, not
+                            // posts; their values are term IDs, which must not be read as post IDs below.
+                            if ($this->is_taxonomy_archive_condition($condition['condition'])) continue;
+
+                            $tax_condition = $this->parse_post_type_tax_condition($condition['condition']);
+
+                            if ($tax_condition) {
+                                if ( ! empty($condition['value'])) {
+                                    [$cpt, $taxonomy]                = $tax_condition;
+                                    $existing_val                    = $response['cpt_tax_posts'][$cpt] ?? [];
+                                    $response['cpt_tax_posts'][$cpt] = array_merge($existing_val, $this->get_post_ids_by_terms($cpt, $taxonomy, (array)$condition['value']));
+                                }
+
+                                continue;
+                            }
 
                             if (strstr($condition['condition'], '_all') !== false) {
                                 $response['cpt_is_all'][] = str_replace('_all', '', $condition['condition']);
@@ -239,10 +275,87 @@ class SearchAndAPI
                 }
             }
 
+            // queries made above are done: later search queries in this request must be filtered too.
+            add_action('pre_get_posts', [$this, 'exclude_protected_posts']);
+
             $cache_bucket[$cache_key] = $response;
         }
 
         return $cache_bucket[$cache_key];
+    }
+
+    /**
+     * Taxonomy archive conditions: tax_<taxonomy>_all and tax_<taxonomy>_selected (see ContentConditions).
+     *
+     * @param string $condition
+     *
+     * @return bool
+     */
+    private function is_taxonomy_archive_condition($condition)
+    {
+        return (bool)preg_match('/^tax_(.+)_(all|selected)$/', $condition, $matches) && taxonomy_exists($matches[1]);
+    }
+
+    /**
+     * IDs of the posts of a post type that have any of the terms, in the way Checker matches them: the terms
+     * themselves, not their children.
+     *
+     * @param string $post_type
+     * @param string $taxonomy
+     * @param array $term_ids
+     *
+     * @return int[]
+     */
+    private function get_post_ids_by_terms($post_type, $taxonomy, $term_ids)
+    {
+        $term_ids = array_values(array_filter(array_map('absint', $term_ids)));
+
+        if (empty($term_ids)) return [];
+
+        $query = new \WP_Query([
+            'post_type'              => $post_type,
+            'post_status'            => 'any',
+            'posts_per_page'         => -1,
+            'fields'                 => 'ids',
+            'no_found_rows'          => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
+            'suppress_filters'       => true,
+            'tax_query'              => [
+                [
+                    'taxonomy'         => $taxonomy,
+                    'field'            => 'term_id',
+                    'terms'            => $term_ids,
+                    'include_children' => false,
+                ],
+            ],
+        ]);
+
+        return array_map('absint', $query->posts);
+    }
+
+    /**
+     * @param string $condition e.g. "post_w_category" (see ContentConditions::generate_post_type_tax_conditions()).
+     *
+     * @return array|false [post type, taxonomy], or false if it isn't a "<post type> with <taxonomy>" condition.
+     */
+    private function parse_post_type_tax_condition($condition)
+    {
+        if (false === strpos($condition, '_w_')) return false;
+
+        foreach (get_post_types() as $post_type) {
+
+            $prefix = $post_type . '_w_';
+
+            if (0 === strpos($condition, $prefix)) {
+
+                $taxonomy = substr($condition, strlen($prefix));
+
+                if (taxonomy_exists($taxonomy)) return [$post_type, $taxonomy];
+            }
+        }
+
+        return false;
     }
 
     /**

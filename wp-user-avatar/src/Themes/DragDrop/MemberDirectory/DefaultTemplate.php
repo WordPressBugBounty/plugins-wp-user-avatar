@@ -172,7 +172,8 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
                     <?php if ($cover_image_enabled) : ?>
                         <div class="ppmd-member-cover">
                             <div class="ppress-md-member-cover-e">
-                                <a href="<?= esc_url($profile_url) ?>">
+                                <?php // without a cover image the link is empty, so it is named by the member's name. ?>
+                                <a href="<?= esc_url($profile_url) ?>"<?= empty($cover_image) ? ' aria-label="' . esc_attr($display_name) . '"' : '' ?>>
                                     <?php if ( ! empty($cover_image)) : ?>
                                         <?= sprintf('<img src="%s" alt="%s">', $cover_image, esc_attr($display_name)); ?>
                                     <?php endif; ?>
@@ -183,7 +184,7 @@ class DefaultTemplate extends AbstractMemberDirectoryTheme
 
                     <?php if ($profile_picture_enabled) : ?>
                         <div class="ppmd-member-photo">
-                            <a href="<?= esc_url($profile_url) ?>">
+                            <a href="<?= esc_url($profile_url) ?>" aria-label="<?= esc_attr($display_name) ?>">
                                 [pp-user-avatar user="<?= $user->ID ?>" size=40 original=true]
                             </a>
                         </div>

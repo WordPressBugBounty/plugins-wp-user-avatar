@@ -32,6 +32,9 @@ class Frontend
 
         add_filter('get_the_excerpt', [$this, 'protect_lesson_excerpt'], 999, 2);
         add_filter('rest_prepare_' . PostTypes::LESSON, [$this, 'protect_rest_lesson'], 10, 3);
+        add_filter('rest_request_before_callbacks', [$this, 'protect_rest_unpublished_course_lesson'], 10, 3);
+        add_action('template_redirect', [$this, 'unreleased_lesson_404'], 0);
+        add_filter('oembed_request_post_id', [$this, 'unreleased_lesson_oembed'], 99);
         add_filter('comments_open', [$this, 'lesson_comments_open'], 10, 2);
         add_filter('comments_array', [$this, 'lesson_comments_array'], 10, 2);
         // comments reached outside the lesson page: REST API, widgets and comment feeds.
@@ -406,6 +409,75 @@ class Frontend
         if (Access::can_view_lesson(get_current_user_id(), new Lesson($post))) return $excerpt;
 
         return '';
+    }
+
+    /**
+     * Lessons are published even inside draft or private courses, whose content isn't out yet. True when the
+     * lesson's course isn't published and the current user can't edit it.
+     *
+     * @param \WP_Post $lesson
+     *
+     * @return bool
+     */
+    public static function is_unreleased_lesson($lesson)
+    {
+        if ( ! $lesson instanceof \WP_Post || PostTypes::LESSON !== $lesson->post_type) return false;
+
+        $course_id = (int)$lesson->post_parent;
+
+        return 'publish' !== get_post_status($course_id) && ! current_user_can('edit_post', $course_id ?: $lesson->ID);
+    }
+
+    /**
+     * The lesson page of an unreleased lesson (see is_unreleased_lesson()) is a 404, as its course's is.
+     */
+    public function unreleased_lesson_404()
+    {
+        if ( ! is_singular(PostTypes::LESSON) || ! self::is_unreleased_lesson(get_queried_object())) return;
+
+        global $wp_query;
+        $wp_query->set_404();
+        status_header(404);
+        nocache_headers();
+    }
+
+    /**
+     * oEmbed (/oembed/1.0/embed?url=) of an unreleased lesson: no post, so a 404, not its title.
+     *
+     * @param int $post_id
+     *
+     * @return int
+     */
+    public function unreleased_lesson_oembed($post_id)
+    {
+        return self::is_unreleased_lesson(get_post($post_id)) ? 0 : $post_id;
+    }
+
+    /**
+     * The collection endpoint leaves unreleased lessons out (only_published_courses()); the single-item endpoint
+     * (/wp/v2/<lesson>/<id>) returned their title and link. Refused before the controller runs, as rest_prepare_*
+     * can't return an error.
+     *
+     * @param mixed $response
+     * @param array $handler
+     * @param \WP_REST_Request $request
+     *
+     * @return mixed
+     */
+    public function protect_rest_unpublished_course_lesson($response, $handler, $request)
+    {
+        if (null !== $response || ! $request instanceof \WP_REST_Request) return $response;
+
+        $rest_base = get_post_type_object(PostTypes::LESSON)->rest_base ?? '';
+        $rest_base = $rest_base ?: PostTypes::LESSON;
+
+        if ( ! preg_match('#^/wp/v2/' . preg_quote($rest_base, '#') . '/(\d+)/?$#i', (string)$request->get_route(), $matches)) return $response;
+
+        if (self::is_unreleased_lesson(get_post((int)$matches[1]))) {
+            return new \WP_Error('rest_post_invalid_id', __('Invalid post ID.'), ['status' => 404]);
+        }
+
+        return $response;
     }
 
     /**

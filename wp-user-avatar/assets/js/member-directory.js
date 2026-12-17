@@ -44,9 +44,27 @@
             }
         });
 
-        $('.ppmd-select2').select2();
+        // Only initialise the filter fields the member directory itself renders, and never let Select2
+        // read options from data-* attributes (it would pass e.g. data-dropdown-parent straight to $(),
+        // which parses HTML). Our markup only sets data-placeholder and data-allow-clear.
+        $('.pp-member-directory select.ppmd-select2').each(function () {
+            var $el = $(this),
+                options = {
+                    placeholder: String($el.attr('data-placeholder') || ''),
+                    allowClear: $el.attr('data-allow-clear') === 'true',
+                    dropdownParent: $(document.body)
+                };
 
-        $('input.ppmd-date').each(function () {
+            $.each($.map(this.attributes, function (attr) {
+                return attr.name.indexOf('data-') === 0 ? attr.name : null;
+            }), function (i, name) {
+                $el.removeAttr(name);
+            });
+
+            $el.removeData().select2(options);
+        });
+
+        $('.pp-member-directory input.ppmd-date').each(function () {
             $(this).flatpickr($(this).data('config'));
         })
     });

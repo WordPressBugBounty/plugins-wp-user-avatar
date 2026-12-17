@@ -52,7 +52,7 @@ $success_message = apply_filters('ppress_password_change_confirmation_message', 
 
 
                 <div class="profilepress-myaccount-form-field">
-                    <input name="submit-form" id="submit-form" type="submit" value="<?= esc_html__('Change Password', 'wp-user-avatar') ?>">
+                    <input class="<?= esc_attr(\ProfilePress\Core\RegisterScripts::theme_button_class()) ?>" name="submit-form" id="submit-form" type="submit" value="<?= esc_html__('Change Password', 'wp-user-avatar') ?>">
                 </div>
             </div>
 

@@ -23,19 +23,19 @@ class Boson implements RegistrationThemeInterface
     <div class="login">
         <h1>Sign Up</h1>
 
-        <p>[reg-username placeholder="Username"]</p>
+        <p><label for="boson-reg-username" class="screen-reader-text ppress-sr-only">Username</label>[reg-username id="boson-reg-username" placeholder="Username"]</p>
 
-        <p>[reg-password placeholder="Password"]</p>
+        <p><label for="boson-reg-password" class="screen-reader-text ppress-sr-only">Password</label>[reg-password id="boson-reg-password" placeholder="Password"]</p>
 
-        <p>[reg-email placeholder="Email"]</p>
+        <p><label for="boson-reg-email" class="screen-reader-text ppress-sr-only">Email</label>[reg-email id="boson-reg-email" placeholder="Email"]</p>
 
-        <p>[reg-website placeholder="Website" required]</p>
+        <p><label for="boson-reg-website" class="screen-reader-text ppress-sr-only">Website</label>[reg-website id="boson-reg-website" placeholder="Website" required]</p>
 
-        <p>[reg-nickname placeholder="Nickname"]</p>
+        <p><label for="boson-reg-nickname" class="screen-reader-text ppress-sr-only">Nickname</label>[reg-nickname id="boson-reg-nickname" placeholder="Nickname"]</p>
 
-        <p>[reg-first-name placeholder="First Name" required]</p>
+        <p><label for="boson-reg-first-name" class="screen-reader-text ppress-sr-only">First Name</label>[reg-first-name id="boson-reg-first-name" placeholder="First Name" required]</p>
 
-        <p>[reg-last-name placeholder="Last Name" required]</p>
+        <p><label for="boson-reg-last-name" class="screen-reader-text ppress-sr-only">Last Name</label>[reg-last-name id="boson-reg-last-name" placeholder="Last Name" required]</p>
 
         <p class="submit">[reg-submit value="Register"]</p>
         

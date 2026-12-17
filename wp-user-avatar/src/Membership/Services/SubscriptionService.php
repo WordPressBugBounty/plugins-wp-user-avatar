@@ -433,15 +433,22 @@ class SubscriptionService
         );
 
         if ( ! $inserted) {
-            // take over an expired claim. The WHERE makes it a compare-and-swap, so only one request wins.
-            $inserted = $wpdb->query(
-                $wpdb->prepare(
-                    "UPDATE $wpdb->options SET option_value = %s WHERE option_name = %s AND SUBSTRING_INDEX(option_value, '|', 1) + 0 < %d",
-                    $value,
-                    $option_name,
-                    $now
-                )
+            // take over an expired claim. The UPDATE only matches the exact claim read here, so it's a
+            // compare-and-swap: of the requests that saw it expired, only the first to write wins.
+            $current = $wpdb->get_var(
+                $wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name = %s", $option_name)
             );
+
+            if (is_string($current) && (int)strtok($current, '|') < $now) {
+                $inserted = $wpdb->query(
+                    $wpdb->prepare(
+                        "UPDATE $wpdb->options SET option_value = %s WHERE option_name = %s AND option_value = %s",
+                        $value,
+                        $option_name,
+                        $current
+                    )
+                );
+            }
         }
 
         if ( ! $inserted) return false;

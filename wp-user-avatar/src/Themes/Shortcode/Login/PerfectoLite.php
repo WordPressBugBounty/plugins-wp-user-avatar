@@ -16,8 +16,10 @@ class PerfectoLite implements LoginThemeInterface
         return <<<CODE
 <div class="perfecto">
     <div class="perfecto-heading">Sign in to Your Account</div>
-    [login-username class="perfecto-input" placeholder="Username"]
-	[login-password class="perfecto-input" placeholder="Password" ]
+    <label for="perfecto-login-username" class="screen-reader-text ppress-sr-only">Username</label>
+    [login-username id="perfecto-login-username" class="perfecto-input" placeholder="Username"]
+	<label for="perfecto-login-password" class="screen-reader-text ppress-sr-only">Password</label>
+	[login-password id="perfecto-login-password" class="perfecto-input" placeholder="Password" ]
 	[login-submit class="perfecto-submit" value="Log In"]
 </div>
 CODE;

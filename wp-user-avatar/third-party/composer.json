@@ -23,6 +23,14 @@
         "platform": {
             "php": "8.0"
         },
+        "policy": {
+            "advisories": {
+                "ignore-id": {
+                    "PKSA-f7y1-63y2-26n7": "Carbon isoFormat()\/translatedFormat() slow on long format strings. ProfilePress never calls them, and the fixed Carbon 3.15.2 needs PHP 8.1 (we support 8.0).",
+                    "PKSA-4m8w-st5d-6d84": "CarbonInterval::fromString() slow on long duration strings. ProfilePress never calls it, and the fixed Carbon 3.15.2 needs PHP 8.1 (we support 8.0)."
+                }
+            }
+        },
         "allow-plugins": {
             "barryvdh\/composer-cleanup-plugin": true,
             "kylekatarnls\/update-helper": true

@@ -217,6 +217,9 @@ class PasswordReset
 
         $success_msg = ! empty($success_message) ? $success_message : apply_filters('ppress_default_password_reset_text', '<h4>' . esc_html__('Check your email for further instructions.', 'wp-user-avatar') . '</h4>');
 
+        // a saved success message can use the same class as errors, so mark it as a status here, where we know it is one.
+        $success_msg = ppress_form_notice_a11y($success_msg, 'success');
+
         if (wp_doing_ajax()) return [$success_msg];
 
         return $success_msg;

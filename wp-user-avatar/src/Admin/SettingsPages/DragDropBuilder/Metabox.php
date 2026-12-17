@@ -231,6 +231,7 @@ class Metabox
         $setting['options'] = [
             ''                                             => esc_html__('Select...', 'wp-user-avatar'),
             esc_html__('Standard Fonts', 'wp-user-avatar') => [
+                'inherit' => esc_html__('Theme font (inherit)', 'wp-user-avatar'),
                 'Arial'  => esc_html__('Arial', 'wp-user-avatar'),
                 'Lucida' => esc_html__('Lucida', 'wp-user-avatar'),
             ],

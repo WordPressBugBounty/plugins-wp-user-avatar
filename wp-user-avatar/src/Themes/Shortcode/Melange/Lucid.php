@@ -24,8 +24,10 @@ class Lucid implements MelangeThemeInterface
 		<div class="multitab-widget-content multitab-widget-content-widget-id" id="lucidLogin">
       <span id="sidebartab1">
         [pp-login-form]
-		[login-username placeholder="Username"]
-		[login-password placeholder="Password"]
+		<label for="lucid-login-username" class="screen-reader-text ppress-sr-only">Username</label>
+		[login-username id="lucid-login-username" placeholder="Username"]
+		<label for="lucid-login-password" class="screen-reader-text ppress-sr-only">Password</label>
+		[login-password id="lucid-login-password" placeholder="Password"]
 		[login-submit value="Log In"]
 		[/pp-login-form]
       </span>
@@ -33,9 +35,12 @@ class Lucid implements MelangeThemeInterface
 		<div class="multitab-widget-content multitab-widget-content-widget-id" id="lucidRegistration">
       <span id="sidebartab2">
 		[pp-registration-form]
-		[reg-username placeholder="Username"]
-		[reg-email placeholder="Email Address"]
-		[reg-password placeholder="Password"]
+		<label for="lucid-reg-username" class="screen-reader-text ppress-sr-only">Username</label>
+		[reg-username id="lucid-reg-username" placeholder="Username"]
+		<label for="lucid-reg-email" class="screen-reader-text ppress-sr-only">Email Address</label>
+		[reg-email id="lucid-reg-email" placeholder="Email Address"]
+		<label for="lucid-reg-password" class="screen-reader-text ppress-sr-only">Password</label>
+		[reg-password id="lucid-reg-password" placeholder="Password"]
 		[reg-submit value="Register"]
 		[/pp-registration-form]
       </span>
@@ -43,7 +48,8 @@ class Lucid implements MelangeThemeInterface
 		<div class="multitab-widget-content multitab-widget-content-widget-id" id="lucidReset">
       <span id="sidebartab3">
         [pp-password-reset-form]
-		[user-login value="Username or Email"]
+		<label for="lucid-user-login" class="screen-reader-text ppress-sr-only">Username or Email</label>
+		[user-login id="lucid-user-login" value="Username or Email"]
 		[reset-submit value="Get New Password"]
 		[/pp-password-reset-form]
       </span>
@@ -82,7 +88,7 @@ CODE;
     font-size: 15px;
     line-height: 1.471;
     padding: 10px;
-    background-color: #e74c3c;
+    background-color: #c0392b;
     color: #ffffff;
     font-weight: normal;
     display: block;
@@ -102,7 +108,7 @@ CODE;
     font-size: 15px;
     line-height: 1.471;
     padding: 10px;
-    background-color: #e74c3c;
+    background-color: #c0392b;
     color: #ffffff;
     font-weight: normal;
     display: block;
@@ -122,7 +128,7 @@ CODE;
     font-size: 15px;
     line-height: 1.471;
     padding: 10px;
-    background-color: #e74c3c;
+    background-color: #c0392b;
     color: #ffffff;
     font-weight: normal;
     display: block;
@@ -141,7 +147,7 @@ CODE;
   font-size: 15px;
   line-height: 1.471;
   padding: 10px;
-  background-color: #2ecc71;
+  background-color: #1f874b;
   color: #ffffff;
   font-weight: normal;
   display: block;

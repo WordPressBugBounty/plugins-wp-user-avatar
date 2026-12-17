@@ -43,21 +43,25 @@ $billing_frequency = $plan->is_recurring() ? ' ' . SubscriptionBillingFrequency:
 
                 <?php if (apply_filters('ppress_checkout_show_discount', ppress_is_any_active_coupon())) : ?>
 
+                    <?php // a <dl> may only hold dt/dd groups, so the coupon form is one: its term is for screen readers only. ?>
                     <div class="ppress-checkout_order_summary__discount">
-                        <p>
-                            <?php printf(
-                                esc_html__('Have a coupon? %sClick here to enter your code%s', 'wp-user-avatar'),
-                                '<a class="ppress-checkout__link ppress-coupon-code-link" href="#">',
-                                '</a>'
-                            ) ?>
-                        </p>
+                        <dt><?php esc_html_e('Coupon', 'wp-user-avatar') ?></dt>
+                        <dd>
+                            <p>
+                                <?php printf(
+                                    esc_html__('Have a coupon? %sClick here to enter your code%s', 'wp-user-avatar'),
+                                    '<a class="ppress-checkout__link ppress-coupon-code-link" href="#">',
+                                    '</a>'
+                                ) ?>
+                            </p>
 
-                        <div id="ppress-checkout-coupon-code-wrap">
-                            <div class="checkout_order_summary__discount__field_wrap">
-                                <input placeholder="<?php esc_html_e('Coupon code', 'wp-user-avatar') ?>" type="text" id="apply-discount" class="checkout_order_summary__discount__input">
-                                <input type="submit" class="ppress-apply-discount-btn" value="<?php esc_html_e('Apply', 'wp-user-avatar') ?>">
+                            <div id="ppress-checkout-coupon-code-wrap">
+                                <div class="checkout_order_summary__discount__field_wrap">
+                                    <input placeholder="<?php esc_html_e('Coupon code', 'wp-user-avatar') ?>" type="text" id="apply-discount" class="checkout_order_summary__discount__input">
+                                    <input type="submit" class="ppress-apply-discount-btn" value="<?php esc_html_e('Apply', 'wp-user-avatar') ?>">
+                                </div>
                             </div>
-                        </div>
+                        </dd>
                     </div>
                 <?php endif; ?>
 

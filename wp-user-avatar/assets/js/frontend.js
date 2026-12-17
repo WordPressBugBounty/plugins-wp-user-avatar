@@ -38,6 +38,20 @@ function Frontend() {
 
         this.myaccount_password_strength_meter();
 
+        $(this.focus_form_notice);
+
+        // the 2FA code step, after a correct password.
+        $(document).on('click', 'form[data-pp-2fa-step] .ppress-2fa-step-back', function (e) {
+            e.preventDefault();
+            _this._remove_status_notice();
+            _this.end_2fa_step($(this).closest('form'));
+        });
+
+        // a non-AJAX sign-in on this page asks for the code: show the step in place of its form.
+        if (pp_ajax_form.twofa_step) {
+            this.show_2fa_step(this.find_2fa_step_form(pp_ajax_form.twofa_step.target), pp_ajax_form.twofa_step);
+        }
+
         // only enable if pp_disable_ajax_form filter is false.
         if (pp_ajax_form.disable_ajax_form === 'true') return;
 
@@ -172,10 +186,13 @@ function Frontend() {
                 }
 
                 if ('message' in response) {
+                    // // re-enable the button first, so focus is back on it before the notice is announced.
+                    _this._remove_processing_label($editprofile_form);
+
                     // save the response error message class for early removal in next request.
                     window.edit_profile_msg_class = $(response.message).attr('class');
 
-                    $editprofile_form.before(response.message);
+                    _this._insert_notice($editprofile_form, response.message);
 
                     // Auto-scroll to the error message
                     if (response.message && response.message.includes('profilepress-edit-profile-status')) {
@@ -222,14 +239,18 @@ function Frontend() {
 
             if ('message' in response) {
                 $passwordreset_form.trigger('pp_password_reset_status');
+
+                // // re-enable the button first, so focus is back on it before the notice is announced.
+                _this._remove_processing_label($passwordreset_form);
+
                 if (is_tab_widget) {
                     // tab widget has its own class for status notice/message which is pp-tab-status thus the replacement.
                     var notice = response.message.replace('profilepress-reset-status', 'pp-tab-status');
-                    $passwordreset_form.parents('.pp-tab-widget-form').before(notice);
+                    _this._insert_notice($passwordreset_form.parents('.pp-tab-widget-form'), notice);
                 } else if ($passwordreset_form.parents('.lucidContainer').length > 0) {
-                    $passwordreset_form.parents('.lucidContainer').before(response.message)
+                    _this._insert_notice($passwordreset_form.parents('.lucidContainer'), response.message);
                 } else {
-                    $passwordreset_form.before(response.message);
+                    _this._insert_notice($passwordreset_form, response.message);
                 }
 
                 if ('status' in response && response.status === true) {
@@ -286,16 +307,19 @@ function Frontend() {
 
                     $signup_form.trigger('pp_registration_ajax_response', [response]);
 
+                    // // re-enable the button first, so focus is back on it before the notice is announced.
+                    _this._remove_processing_label($signup_form);
+
                     if (is_tab_widget) {
                         // tab widget has its own class for status notice/message which is pp-tab-status thus the replacement.
                         var notice = response.message.replace('profilepress-reg-status', 'pp-tab-status');
-                        $signup_form.parents('.pp-tab-widget-form').before(notice);
+                        _this._insert_notice($signup_form.parents('.pp-tab-widget-form'), notice);
                     }
                     // if lucid tab widget
                     else if ($signup_form.parents('.lucidContainer').length > 0) {
-                        $signup_form.parents('.lucidContainer').before(response.message)
+                        _this._insert_notice($signup_form.parents('.lucidContainer'), response.message);
                     } else {
-                        $signup_form.before(response.message);
+                        _this._insert_notice($signup_form, response.message);
                     }
 
                     // Auto-scroll to the error message
@@ -338,26 +362,179 @@ function Frontend() {
 
                 $login_form.trigger('pp_login_form_error');
 
-                if ('code' in response && response.code == 'pp2fa_auth_code_invalid') {
+                if (response.twofa_step) {
+                    // the right password, and the member uses 2FA: ask for the code on the same page.
+                    $login_form = _this.show_2fa_step($login_form, response.twofa_step);
+                } else if ($login_form.is('[data-pp-2fa-step]')) {
+                    // the step ended (timed out, locked out): back to the sign-in form, with the reason.
+                    $login_form = _this.end_2fa_step($login_form);
+                } else if ('code' in response && response.code == 'pp2fa_auth_code_invalid') {
                     $login_form.find('.pp-2fa').show();
                 }
+
+                // // re-enable the button first, so focus is back on it before the notice is announced.
+                _this._remove_processing_label($login_form);
 
                 if (is_tab_widget) {
                     // tab widget has its own class for status notice/message which is pp-tab-status thus the replacement.
                     var notice = response.message.replace('profilepress-login-status', 'pp-tab-status');
-                    $login_form.parents('.pp-tab-widget-form').before(notice);
+                    _this._insert_notice($login_form.parents('.pp-tab-widget-form'), notice);
                 }
                 // if lucid tab widget
                 else if ($login_form.parents('.lucidContainer').length > 0) {
-                    $login_form.parents('.lucidContainer').before(response.message)
+                    _this._insert_notice($login_form.parents('.lucidContainer'), response.message);
                 } else {
-                    $login_form.before(response.message);
+                    _this._insert_notice($login_form, response.message);
                 }
             }
 
             _this._remove_processing_label($login_form);
 
         }, 'json');
+    };
+
+    /**
+     * The login form a non-AJAX sign-in asked for the 2FA code from.
+     *
+     * @param {{type: string, id: number}} target
+     */
+    this.find_2fa_step_form = function (target) {
+        target = target || {};
+
+        return $('form[data-pp-form-submit="login"]').filter(function () {
+            var $form = $(this),
+                melange_id = $form.find('input[name="pp_melange_id"]');
+
+            if (target.type === 'tabbed') return $form.find('input[name="is-pp-tab-widget"]').val() === 'true';
+            if (target.type === 'melange') return melange_id.length > 0 && melange_id.val() == target.id;
+
+            return melange_id.length === 0 && $form.find('input[name="login_form_id"]').val() == target.id;
+        }).first();
+    };
+
+    /**
+     * Shows the 2FA code step in place of a login form. The step is a copy of the form, so it keeps the form's own
+     * style: the username field becomes the code field, the password and remember-me fields go, and the button says
+     * Verify. The form itself is kept aside, for "Back to sign in". Neither the username nor the password is sent with
+     * the code; the request ID stands for the sign-in.
+     *
+     * @param {jQuery} $form the login form, or the step already showing (a wrong code)
+     * @param {{request: string, texts: object}} step
+     *
+     * @return {jQuery} the step's form
+     */
+    this.show_2fa_step = function ($form, step) {
+        if (!$form || !$form.length) return $form;
+
+        var $step = $form, texts = step.texts || {};
+
+        if (!$form.is('[data-pp-2fa-step]')) {
+            var uid = 'ppress-2fa-' + Math.random().toString(36).slice(2, 10),
+                $user = $form.find('input[name="login_username"], input[name="tabbed-login-name"]').first(),
+                $pass = $form.find('input[type="password"]');
+
+            // a form the step can't be made from: leave it as it is.
+            if (!$user.length) return $form;
+
+            $step = $form.clone();
+            $step.attr('data-pp-2fa-step', 'true').removeAttr('id');
+
+            var field_wrap = function ($input, $other) {
+                var $wrap = $input.closest('.pp-form-field-wrap, li, p', $step[0]);
+                return $wrap.length && !$wrap.is($step) && $wrap.find($other).length === 0 ? $wrap : $input;
+            };
+
+            var $s_user = $step.find('input[name="login_username"], input[name="tabbed-login-name"]').first(),
+                $s_pass = $step.find('input[type="password"]'),
+                $user_wrap = field_wrap($s_user, $s_pass),
+                $code_wrap = $user_wrap.clone(),
+                $code = $code_wrap.is('input') ? $code_wrap : $code_wrap.find('input[name="login_username"], input[name="tabbed-login-name"]').first();
+
+            // the code field takes the username field's place and look.
+            $code.attr({
+                name: 'ppress_2fa_code',
+                type: 'text',
+                id: uid + '-code',
+                placeholder: texts.label,
+                title: texts.label,
+                'aria-label': texts.label,
+                'aria-describedby': uid + '-help',
+                autocomplete: 'one-time-code',
+                autocapitalize: 'characters',
+                spellcheck: 'false',
+                required: 'required'
+            }).removeAttr('value inputmode pattern minlength maxlength').val('');
+            $code_wrap.removeClass('login-username').addClass('ppress-2fa-step-field');
+            $code_wrap.find('label').attr('for', uid + '-code').text(texts.label);
+            $code_wrap.find('.pp-form-material-icons').text('lock');
+            $user_wrap.replaceWith($code_wrap);
+
+            // the password, remember me, the one-step 2FA field and CAPTCHAs aren't part of this step.
+            $s_pass.each(function () {
+                field_wrap($(this), $code).remove();
+            });
+            $step.find('input[name="login_remember"], input[name="tabbed-login-remember-me"]').each(function () {
+                var $wrap = $(this).closest('.pp-form-field-wrap, li, p, label', $step[0]);
+                ($wrap.length && !$wrap.is($step) && $wrap.find($code).length === 0 ? $wrap : $(this)).remove();
+            });
+            $step.find('.pp-2fa, input[name="ppress_2fa_code"]').not($code).not($code_wrap).remove();
+            $step.find('.pp-g-recaptcha, .g-recaptcha, .cf-turnstile, .pp-turnstile, [name="g-recaptcha-response"], [name="cf-turnstile-response"]').remove();
+
+            // heading and help.
+            var $help = $('<div class="ppress-2fa-step-help"></div>').attr('id', uid + '-help').text(texts.help),
+                $headline = $step.find('.ppbs-headline').first();
+
+            if ($headline.length) {
+                $headline.text(texts.heading).after($help);
+            } else {
+                $code_wrap.before($('<div class="ppress-2fa-step-heading-added"></div>').text(texts.heading), $help);
+            }
+
+            $step.find('input[type="submit"], button[type="submit"]').each(function () {
+                var $btn = $(this);
+                $btn.is('input') ? $btn.val(texts.button) : $btn.text(texts.button);
+                $btn.attr({'data-pp-submit-label': texts.button, disabled: null}).css('opacity', '');
+            });
+
+            var $back = $('<a href="#" class="ppress-2fa-step-back"></a>').text('\u2190 ' + texts.back),
+                $links = $step.find('.ppress-form-bottom-links');
+            if ($links.length) {
+                $links.first().empty().append($back);
+                $links.not(':first').remove();
+            } else {
+                $step.append($('<div class="ppress-2fa-step-back-wrap"></div>').append($back));
+            }
+
+            $step.append($('<input type="hidden" name="ppress_2fa_request">'));
+
+            $form.after($step);
+            $step.data('pp-2fa-original', $form.detach());
+        }
+
+        $step.find('input[name="ppress_2fa_request"]').val(step.request);
+        $step.find('input[name="ppress_2fa_code"]').val('').trigger('focus');
+
+        return $step;
+    };
+
+    /**
+     * Puts the login form back in place of the 2FA code step, with an empty password.
+     *
+     * @param {jQuery} $step
+     *
+     * @return {jQuery} the login form
+     */
+    this.end_2fa_step = function ($step) {
+        var $form = $step.data('pp-2fa-original');
+
+        if (!$form) return $step;
+
+        $form.find('input[type="password"]').val('');
+        $step.replaceWith($form);
+        _this._remove_processing_label($form);
+        $form.find('input[name="login_username"], input[name="tabbed-login-name"]').first().trigger('focus');
+
+        return $form;
     };
 
     this.delete_avatar = function (e) {
@@ -437,6 +614,10 @@ function Frontend() {
 
     this._add_processing_label = function (obj) {
         var submit_btn = obj.find('input[data-pp-submit-label]');
+        // disabling the focused button drops focus to the page. Remember it, to put focus back when it is re-enabled.
+        submit_btn.not(':disabled').each(function () {
+            $(this).data('pp-had-focus', this === document.activeElement);
+        });
         submit_btn.attr({
             'value': submit_btn.data('pp-processing-label'),
             'disabled': 'disabled',
@@ -451,10 +632,62 @@ function Frontend() {
             // set to null to remove. See https://api.jquery.com/attr/#attr-attributeName-value
             'disabled': null,
         }).css("opacity", "");
+
+        var had_focus = submit_btn.filter(function () {
+            return $(this).data('pp-had-focus') === true;
+        }).first();
+        submit_btn.removeData('pp-had-focus');
+        if (had_focus.length && (!document.activeElement || document.activeElement === document.body)) {
+            had_focus[0].focus();
+        }
     };
 
     this._remove_status_notice = function () {
         $('.profilepress-login-status,.pp-tab-status,.profilepress-edit-profile-success,.profilepress-edit-profile-status,.pp-reset-success,.profilepress-reset-status,.profilepress-reg-status').remove();
+    };
+
+    /**
+     * Insert the notice from an AJAX response before $target.
+     *
+     * The server gives errors role="alert" and success notices role="status". An element with role="alert" is
+     * announced as soon as it is inserted, but screen readers only reliably announce a role="status" region
+     * that is already in the page when its content changes. So a status notice goes in empty and gets its
+     * content a moment later. Focus stays on the submit button: the notice is announced, and the visitor stays on
+     * the form.
+     */
+    this._insert_notice = function ($target, notice) {
+        var $notice = $($.parseHTML($.trim(notice), document, true));
+
+        $notice.filter('[role="status"]').each(function () {
+            var $status = $(this), $content = $status.contents().detach();
+            setTimeout(function () {
+                $status.append($content);
+            }, 100);
+        });
+
+        $target.before($notice);
+    };
+
+    /**
+     * After a full-page submit, the notice is in the page as it loads, so screen readers do not announce it.
+     * Move focus to it, as with an error summary, so it is read out. Errors come before success notices.
+     */
+    this.focus_form_notice = function () {
+        var $notices = $('[role="alert"],[role="status"]')
+                .filter('.profilepress-login-status,.profilepress-reg-status,.profilepress-reset-status,.profilepress-edit-profile-status,.pp-tab-status,.profilepress-myaccount-alert,.pp-form-container > *')
+                .filter(':visible'),
+            $notice = $notices.filter('[role="alert"]').first();
+
+        if (!$notice.length) $notice = $notices.first();
+
+        if (!$notice.length) return;
+
+        // focusable by script only, and without a focus ring: it is not a control, and should look as before.
+        $notice.attr('tabindex', '-1').css('outline', 'none').one('blur', function () {
+            $(this).removeAttr('tabindex').css('outline', '');
+        });
+
+        $notice[0].focus();
     };
 
     this.scroll_to_notices = function (scrollElement) {

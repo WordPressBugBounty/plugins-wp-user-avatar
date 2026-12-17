@@ -6,6 +6,9 @@ class TabbedWidget extends \WP_Widget
 {
     public $widget_status;
 
+    /** how many logged-out tabbed widgets this page has shown, so each one's tab panels get their own IDs. */
+    private static $rendered = 0;
+
     /**
      * Register widget with WordPress.
      */
@@ -27,8 +30,8 @@ class TabbedWidget extends \WP_Widget
     {
         if (isset($_POST['tabbed_login_submit'])) {
             $this->widget_status = @TabbedWidgetDependency::login(
-                trim(wp_unslash($_POST['tabbed-login-name'])), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-                $_POST['tabbed-login-password'] // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
+                trim(wp_unslash($_POST['tabbed-login-name'] ?? '')), // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                $_POST['tabbed-login-password'] ?? '' // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash
             );
         }
 
@@ -45,6 +48,10 @@ class TabbedWidget extends \WP_Widget
         }
     }
 
+    /**
+     * Switches tabs. Each widget's tabs switch its own panels only: a page can show several tabbed widgets. No // comments
+     * in the script: ppress_minify_js() puts it on one line.
+     */
     public function script()
     {
         ob_start();
@@ -55,17 +62,18 @@ class TabbedWidget extends \WP_Widget
                     $('.pp-tab-widget').on('click', 'li a', function (e) {
                         e.preventDefault();
                         var $tab = $(this),
-                            href = $tab.attr('href');
+                            $widget = $tab.closest('.pp-tab-widget-form'),
+                            $panel = $widget.find('.pp-form-action').filter('#' + $tab.attr('href').replace(/^#/, ''));
 
-                        $('.pp-active').removeClass('pp-active');
+                        $widget.find('.pp-tab-widget a.pp-active').removeClass('pp-active');
                         $tab.addClass('pp-active');
 
-                        $('.pp-show')
+                        $widget.find('.pp-form-action.pp-show')
                             .removeClass('pp-show')
                             .addClass('pp-hide')
                             .hide();
 
-                        $(href)
+                        $panel
                             .removeClass('pp-hide')
                             .addClass('pp-show')
                             .hide()
@@ -82,7 +90,14 @@ class TabbedWidget extends \WP_Widget
     {
         add_action('wp_footer', [$this, 'script']);
 
-        $title = apply_filters('widget_title', $instance['title']);
+        // a widget shown before its settings are saved (just added in the Customizer, say) has none: it gets the
+        // defaults its settings form offers. Saved settings are kept, even empty ones.
+        $instance = wp_parse_args((array)$instance, [
+            'title'      => esc_html__('Login / Sign up', 'wp-user-avatar'),
+            'tabbed_css' => self::default_css(),
+        ]);
+
+        $title = apply_filters('widget_title', $instance['title'], $instance, $this->id_base);
 
         $processing_label         = apply_filters('ppress_tab_widget_processing_label', esc_html__('Processing', 'wp-user-avatar'));
         $login_btn_label          = esc_html__('Log In', 'wp-user-avatar');
@@ -105,23 +120,32 @@ class TabbedWidget extends \WP_Widget
         if ( ! is_user_logged_in()) {
             echo $args['before_widget'];
 
-            if ( ! empty($this->widget_status) && is_string($this->widget_status)) echo '<div class="pp-tab-status">', wp_kses_post($this->widget_status), '</div>';
+            if ( ! empty($this->widget_status) && is_string($this->widget_status)) {
+                // login messages are always errors: a successful login redirects.
+                $status_type = isset($_POST['tabbed_login_submit']) ? 'error' : TabbedWidgetDependency::$last_status_type;
+                echo ppress_form_notice_a11y('<div class="pp-tab-status">' . wp_kses_post($this->widget_status) . '</div>', $status_type);
+            }
+            // the first widget keeps the IDs pp-login, pp-register and pp-reset; others on the page add -2, -3...
+            $panel_suffix = ++self::$rendered > 1 ? '-' . self::$rendered : '';
+            $login_panel  = 'pp-login' . $panel_suffix;
+            $reg_panel    = 'pp-register' . $panel_suffix;
+            $reset_panel  = 'pp-reset' . $panel_suffix;
             ?>
             <div class="pp-tab-widget-form">
                 <ul class="pp-tab-widget">
                     <li>
-                        <a href="#pp-login" class="pp-active"><?php echo apply_filters('ppress_tab_login_text', esc_html__('Login', 'wp-user-avatar')); ?></a>
+                        <a href="#<?php echo esc_attr($login_panel); ?>" class="pp-active"><?php echo apply_filters('ppress_tab_login_text', esc_html__('Login', 'wp-user-avatar')); ?></a>
                     </li>
                     <li>
-                        <a href="#pp-register"><?php echo apply_filters('ppress_tab_register_text', esc_html__('Register', 'wp-user-avatar')); ?></a>
+                        <a href="#<?php echo esc_attr($reg_panel); ?>"><?php echo apply_filters('ppress_tab_register_text', esc_html__('Register', 'wp-user-avatar')); ?></a>
                     </li>
                     <li>
-                        <a href="#pp-reset"><?php echo apply_filters('ppress_tab_password_reset_text', esc_html__('Forgot?', 'wp-user-avatar')); ?></a>
+                        <a href="#<?php echo esc_attr($reset_panel); ?>"><?php echo apply_filters('ppress_tab_password_reset_text', esc_html__('Forgot?', 'wp-user-avatar')); ?></a>
                     </li>
                 </ul>
-                <div id="pp-login" class="pp-form-action pp-show">
+                <div id="<?php echo esc_attr($login_panel); ?>" class="pp-form-action pp-show">
                     <div class="heading"><?php echo isset($instance['login_text']) ? $instance['login_text'] : 'Have an account?'; ?></div>
-                    <form data-pp-form-submit="login" method="post" action="<?php echo esc_url_raw($_SERVER['REQUEST_URI']); ?>">
+                    <form data-pp-form-submit="login" method="post" action="<?php echo self::form_action_url(); ?>">
                         <ul class="tab-widget" style="list-style: none">
                             <li>
                                 <?php
@@ -139,10 +163,11 @@ class TabbedWidget extends \WP_Widget
                                 ?>
                                 <input type="hidden" name="is-pp-tab-widget" value="true">
                                 <?php echo ppress_form_signature_field(0, 'tabbed'); ?>
-                                <input type="text" name="tabbed-login-name" value="<?php echo esc_attr(ppress_var($_POST, 'tabbed-login-name', '')); ?>" placeholder="<?php echo $login_placeholder; ?>" required/>
+                                <input type="text" name="tabbed-login-name" value="<?php echo self::request_value('tabbed-login-name'); ?>" placeholder="<?php echo $login_placeholder; ?>" required/>
                             </li>
                             <li>
-                                <input name="tabbed-login-password" value="<?php echo esc_attr(ppress_var($_POST, 'tabbed-login-password', '')); ?>" type="password" placeholder="<?php echo esc_html__('Password', 'wp-user-avatar'); ?>" required/>
+                                <?php // the password isn't sent back to the page that asks for the 2FA code. ?>
+                                <input name="tabbed-login-password" value="<?php echo \ProfilePress\Core\ShortcodeParser\FormProcessor::login_2fa_step_for_page() ? '' : self::request_value('tabbed-login-password'); ?>" type="password" placeholder="<?php echo esc_html__('Password', 'wp-user-avatar'); ?>" required/>
                             </li>
 
                             <li class="pp-2fa">
@@ -154,24 +179,33 @@ class TabbedWidget extends \WP_Widget
                             </li>
                         </ul>
                     </form>
+                    <?php
+                    /**
+                     * After the Tabbed Widget's login form, inside its Login tab: add-ons add other ways to sign in
+                     * here, such as the Passkeys add-on's "Sign in with a passkey" button.
+                     *
+                     * @param array $instance the widget's settings.
+                     */
+                    do_action('ppress_tab_widget_login_form_after', $instance);
+                    ?>
                 </div>
                 <!--/#login.pp-form-action-->
-                <div id="pp-register" class="pp-form-action pp-hide">
+                <div id="<?php echo esc_attr($reg_panel); ?>" class="pp-form-action pp-hide">
                     <div class="heading"><?php echo isset($instance['reg_text']) ? $instance['reg_text'] : 'Don\'t have an account?'; ?></div>
 
                     <div class="tab-widget">
-                        <form data-pp-form-submit="signup" method="post" action="<?php echo esc_url_raw($_SERVER['REQUEST_URI']); ?>">
+                        <form data-pp-form-submit="signup" method="post" action="<?php echo self::form_action_url(); ?>">
                             <ul class="tab-widget" style="list-style: none">
                                 <li>
                                     <input type="hidden" name="is-pp-tab-widget" value="true">
                                 <?php echo ppress_form_signature_field(0, 'tabbed'); ?>
-                                    <input type="text" name="tabbed-reg-username" placeholder="<?php echo esc_html__('Username', 'wp-user-avatar'); ?>" value="<?php echo esc_attr(ppress_var($_POST, 'tabbed-reg-username', '')); ?>" required/>
+                                    <input type="text" name="tabbed-reg-username" placeholder="<?php echo esc_html__('Username', 'wp-user-avatar'); ?>" value="<?php echo self::request_value('tabbed-reg-username'); ?>" required/>
                                 </li>
                                 <li>
-                                    <input type="email" name="tabbed-reg-email" placeholder="<?php echo esc_html__('Email', 'wp-user-avatar'); ?>" value="<?php echo esc_attr(ppress_var($_POST, 'tabbed-reg-email', '')); ?>" required/>
+                                    <input type="email" name="tabbed-reg-email" placeholder="<?php echo esc_html__('Email', 'wp-user-avatar'); ?>" value="<?php echo self::request_value('tabbed-reg-email'); ?>" required/>
                                 </li>
                                 <li>
-                                    <input type="password" name="tabbed-reg-password" placeholder="<?php echo esc_html__('Password', 'wp-user-avatar'); ?>" value="<?php echo esc_attr(ppress_var($_POST, 'tabbed-reg-password', '')); ?>" required/>
+                                    <input type="password" name="tabbed-reg-password" placeholder="<?php echo esc_html__('Password', 'wp-user-avatar'); ?>" value="<?php echo self::request_value('tabbed-reg-password'); ?>" required/>
                                 </li>
                                 <li>
                                     <input data-pp-submit-label="<?= $signup_btn_label ?>" data-pp-processing-label="<?= $processing_label ?>" name="tabbed_reg_submit" type="submit" value="<?= $signup_btn_label ?>" class="tb-button"/>
@@ -181,16 +215,16 @@ class TabbedWidget extends \WP_Widget
                     </div>
                 </div>
 
-                <div id="pp-reset" class="pp-form-action pp-hide">
+                <div id="<?php echo esc_attr($reset_panel); ?>" class="pp-form-action pp-hide">
                     <div class="heading">
                         <?php echo isset($instance['lostp_text']) ? $instance['lostp_text'] : 'Forgot Password?'; ?>
                     </div>
 
                     <div class="tab-widget">
-                        <form data-pp-form-submit="passwordreset" method="post" action="<?php echo esc_url($_SERVER['REQUEST_URI']); ?>">
+                        <form data-pp-form-submit="passwordreset" method="post" action="<?php echo self::form_action_url(); ?>">
                             <ul class="tab-widget" style="list-style: none">
                                 <li>
-                                    <input name="tabbed-user-login" value="<?php echo esc_attr(ppress_var($_POST, 'tabbed-user-login', '')); ?>" type="text" placeholder="<?php echo esc_html__('Username or E-mail:', 'wp-user-avatar'); ?>" required/>
+                                    <input name="tabbed-user-login" value="<?php echo self::request_value('tabbed-user-login'); ?>" type="text" placeholder="<?php echo esc_html__('Username or E-mail:', 'wp-user-avatar'); ?>" required/>
                                     <input type="hidden" name="is-pp-tab-widget" value="true">
                                 <?php echo ppress_form_signature_field(0, 'tabbed'); ?>
                                 </li>
@@ -530,4 +564,27 @@ CSS;
         return $instance;
     }
 
+
+    /**
+     * A posted value refilled into a field. The block render path runs the widget's HTML through do_shortcode(), so
+     * brackets in request values must not form shortcodes (see 6842f47d).
+     *
+     * @param string $key
+     *
+     * @return string escaped for an attribute.
+     */
+    protected static function request_value($key)
+    {
+        $value = ppress_var($_POST, $key, '');
+
+        return is_scalar($value) ? esc_attr(ppress_neutralize_shortcodes(wp_unslash((string)$value))) : '';
+    }
+
+    /**
+     * @return string the current URL for the forms' action attribute, escaped, with shortcode brackets neutralized.
+     */
+    protected static function form_action_url()
+    {
+        return ppress_neutralize_shortcodes(esc_url(wp_unslash($_SERVER['REQUEST_URI'] ?? '')));
+    }
 }

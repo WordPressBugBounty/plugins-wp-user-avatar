@@ -60,7 +60,8 @@
     margin-bottom: 15px;
 }
 
-.ppress-checkout__form .ppress-main-checkout-form__block .ppress-main-checkout-form__login_form_wrap .ppress-main-checkout-form__block__item.ppress-login-submit-btn p {
+.ppress-checkout__form .ppress-main-checkout-form__block .ppress-main-checkout-form__login_form_wrap .ppress-main-checkout-form__block__item.ppress-login-submit-btn p,
+.ppress-checkout__form .ppress-main-checkout-form__block .ppress-main-checkout-form__login_form_wrap .ppress-main-checkout-form__block__item.ppress-login-continue p {
     padding: 0;
     margin: 10px 0;
 }
@@ -174,7 +175,8 @@
 
 .ppress-checkout__form .ppress-main-checkout-form__block legend {
     border: 0;
-    color: var(--_pp-t-text, #000);
+    /* the text colour around the form, so legends stay readable in a dark section of a light theme */
+    color: var(--ppress-text, currentColor);
     font-size: var(--ppress-heading-fs, 22px);
     font-weight: bold;
     line-height: 1.7;
@@ -203,6 +205,26 @@
 
 .ppress-checkout__form .ppress-checkout_order_summary__discount {
     margin: 0 0 5px;
+}
+
+/* The coupon form is a dt/dd group of the order summary's <dl>. Its term is for screen readers only, and its
+   description is laid out like the plain block it replaced, whatever the theme does to dt and dd. */
+.ppress-checkout__form .ppress-checkout_order_summary__discount > dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.ppress-checkout__form .ppress-checkout_order_summary__discount > dd {
+    all: unset;
+    display: block;
 }
 
 .ppress-checkout__form .ppress-checkout_order_summary__discount p {
@@ -257,8 +279,46 @@
     color: #b91c1c;
 }
 
+/* red mixed with the surrounding text colour: a dark red on light backgrounds, a light red on dark ones,
+   at least 4.5:1 wherever the theme's own text is readable. */
+@supports (color: color-mix(in oklab, red, currentColor)) {
+    .ppress-checkout__form .ppress-checkout-field-inline-message {
+        color: color-mix(in oklab, #b91c1c 55%, currentColor);
+    }
+}
+
+/* When that mix is light (light text on a dark or mid-tone page), make it a lighter red: on a mid-tone page such as
+   Twenty Twenty-Five "Midnight" the mix alone is below 4.5:1. s = clamp(0, (l - .55) * 100, 1) is 1 for a light mix
+   and 0 for a dark one, so on light pages the colour stays the mix above. */
+@supports (color: oklch(from color-mix(in oklab, red 50%, currentColor) calc(l + 0) c h)) {
+    .ppress-checkout__form .ppress-checkout-field-inline-message {
+        color: oklch(from color-mix(in oklab, #b91c1c 55%, currentColor)
+            calc(l + (1 - l) * .4 * clamp(0, (l - .55) * 100, 1))
+            calc(c + (.1 - c) * clamp(0, (l - .55) * 100, 1))
+            calc(h + (25 - h) * clamp(0, (l - .55) * 100, 1)));
+    }
+}
+
+/* not only colour: a warning sign before the message, drawn in its colour */
+.ppress-checkout__form .ppress-checkout-field-inline-message::before {
+    content: "!";
+    content: "!" / "";
+    display: inline-block;
+    box-sizing: border-box;
+    width: 15px;
+    height: 15px;
+    margin-right: 5px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 12px;
+    text-align: center;
+    vertical-align: -2px;
+}
+
 .ppress-checkout__form .ppress-checkout-field-inline-message a {
-    color: #b91c1c;
+    color: inherit;
     text-decoration: underline;
     cursor: pointer;
     font-weight: 500;
@@ -396,7 +456,7 @@
     cursor: pointer;
 }
 
-.ppress-checkout__form .ppress-checkout-section input:not([type=checkbox]):not([type=radio]):focus,
+.ppress-checkout__form .ppress-checkout-section input:not([type=checkbox]):not([type=radio]):not([type=submit]):focus,
 .ppress-checkout__form .ppress-checkout-section textarea:focus,
 .ppress-checkout__form .ppress-checkout-section #ppress-stripe-card-element:focus {
     outline: 2px solid transparent;
@@ -407,6 +467,14 @@
 
 .ppress-checkout__form .ppress-checkout-section input[type=submit]:hover {
     filter: brightness(85%);
+}
+
+/* a ring in the text colour with a gap in the background colour, so one of them shows on light and dark pages
+   and against any button colour. */
+.ppress-checkout__form .ppress-checkout-section input[type=submit]:focus-visible {
+    outline: 2px solid var(--_pp-t-text, #000);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--_pp-t-bg, #fff);
 }
 
 .ppress-checkout__form .ppress-checkout-section label {
@@ -528,6 +596,8 @@
 
 .ppress-checkout__form .ppress-checkout-form__payment_method .ppress-checkout-form__payment_method__content_wrap {
     background: var(--_pp-t-surface, #f4f4f4);
+    /* text to match the theme-coloured surface; without theme colours this is invalid, so the text is inherited as before */
+    color: var(--_pp-t-text);
     border-top: 1px solid var(--_pp-t-border, #ddd);
     margin: 0 !important;
     padding: 20px 10px;

@@ -22,7 +22,9 @@
     border-color: var(--_pp-t-border, rgb(229 231 235));
     display: grid;
     column-gap: 8px;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 12px;
+    /* two equal halves (details, actions) where both fit; on phones and narrow content columns, one under the other */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     border-bottom: 1px solid var(--_pp-t-border, rgb(229 231 235));
 }
 
@@ -32,8 +34,8 @@
     margin: 0;
     font-size: 14px;
     line-height: 20px;
-    grid-template-columns: auto auto auto;
-    grid-column: span 2/span 2;
+    /* columns may shrink below their longest word, so a narrow card wraps its text instead of overflowing */
+    grid-template-columns: repeat(3, minmax(0, auto));
 }
 
 .profilepress-myaccount-orders-subs .ppress-my-account-order-sub-header--actions a:not(a:first-child) {
@@ -54,7 +56,8 @@
 .profilepress-myaccount-orders-subs .profilepress-myaccount-orders-subs-wrap .ppress-my-account-order-sub-header--actions {
     justify-content: flex-end;
     display: flex;
-    grid-column: span 2/span 2;
+    flex-wrap: wrap;
+    row-gap: 8px;
     align-items: center;
 }
 

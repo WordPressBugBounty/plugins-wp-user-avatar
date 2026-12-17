@@ -44,6 +44,18 @@ class FormProcessor
         return isset($GLOBALS['pp_form_processor_' . $key]) ? $GLOBALS['pp_form_processor_' . $key] : false;
     }
 
+    /**
+     * The 2FA code step a sign-in on this page asks for, for frontend.js, with the form it replaces ('target').
+     *
+     * @return array|null
+     */
+    public static function login_2fa_step_for_page()
+    {
+        $step = self::get_global_state_error('login_2fa_step');
+
+        return is_array($step) ? $step : null;
+    }
+
     public function restore_form_error($key)
     {
         $form_id = isset($GLOBALS['pp_form_processor_form_id_' . $key]) ? $GLOBALS['pp_form_processor_form_id_' . $key] : false;
@@ -238,7 +250,7 @@ class FormProcessor
             $error = esc_html__('Authentication failed. Please try again', 'wp-user-avatar');
 
             if ($_GET['pp-sl-error'] != 'true') {
-                $error = sanitize_text_field(rawurldecode($_GET['pp-sl-error']));
+                $error = ppress_neutralize_shortcodes(sanitize_text_field(rawurldecode($_GET['pp-sl-error'])));
             }
 
             $this->login_form_error = '<div class="profilepress-login-status">' . $error . '</div>';
@@ -251,8 +263,12 @@ class FormProcessor
                 return $this->restore_form_error($state_key);
             }
 
-            $username       = trim($_POST['login_username']);
-            $password       = $_POST['login_password'];
+            // this sign-in already asks for the 2FA code (melange forms run this a second time).
+            if (self::login_2fa_step_for_page()) return;
+
+            // a form may post no username or password field, e.g. a login form with only the Passwordless Login field.
+            $username       = isset($_POST['login_username']) && is_string($_POST['login_username']) ? trim($_POST['login_username']) : '';
+            $password       = isset($_POST['login_password']) && is_string($_POST['login_password']) ? $_POST['login_password'] : '';
             $remember_login = sanitize_text_field($_POST['login_remember'] ?? '');
 
             $is_melange = ! empty($_POST['pp_melange_id']);
@@ -271,20 +287,34 @@ class FormProcessor
                 $is_melange ? ($_POST['pp_melange_sig'] ?? '') : ($_POST['ppress_form_sig'] ?? '')
             );
 
-            $login_status = $is_valid_form ?
-                LoginAuth::login_auth($username, $password, $remember_login, $form_id, $redirect) :
-                new \WP_Error('ppress_invalid_form', ppress_invalid_form_submission_message());
+            if ( ! empty($_POST['ppress_2fa_request'])) {
+                // the second step: the member's 2FA code, for the sign-in that waited for it.
+                $login_status = LoginAuth::login_2fa_step(LoginAuth::STEP_LOGIN_FORM);
+            } else {
+                $login_status = $is_valid_form ?
+                    LoginAuth::login_auth($username, $password, $remember_login, $form_id, $redirect, LoginAuth::STEP_LOGIN_FORM) :
+                    new \WP_Error('ppress_invalid_form', ppress_invalid_form_submission_message());
+            }
 
             $login_error = '';
 
             if (is_wp_error($login_status)) {
-                if ($login_status->get_error_code() == 'pp2fa_auth_code_invalid') {
+                $twofa_step = LoginAuth::login_step_of($login_status);
+
+                if ($twofa_step) {
+                    // frontend.js shows the step in place of this form. See self::login_2fa_step_for_page().
+                    $twofa_step['target'] = ['type' => $is_melange ? 'melange' : 'login', 'id' => $form_id];
+                    self::set_global_state('login_2fa_step', $twofa_step);
+                } elseif ($login_status->get_error_code() == 'pp2fa_auth_code_invalid') {
                     self::set_global_state('is_2fa', true, $form_id);
                 }
 
-                $login_error = '<div class="profilepress-login-status">';
-                $login_error .= $login_status->get_error_message();
-                $login_error .= '</div>';
+                // asking for the 2FA code is not an error; a wrong code is.
+                if ('' !== $login_status->get_error_message()) {
+                    $login_error = '<div class="profilepress-login-status">';
+                    $login_error .= $login_status->get_error_message();
+                    $login_error .= '</div>';
+                }
             }
 
             if ( ! empty($login_error)) {

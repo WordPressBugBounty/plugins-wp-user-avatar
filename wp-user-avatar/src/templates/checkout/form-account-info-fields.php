@@ -31,7 +31,24 @@ foreach (CheckoutFields::account_info_fields() as $field_key => $field) {
                 ppress_var($field, 'required') == 'true' ? '<span class="ppress-required">*</span>' : ''
         );
     }
-    echo CheckoutFields::render_field($field_key, $is_required);
+    // tell password managers these make a new account, so they offer a new password here and fill a saved one only in
+    // the "Already have an account?" sign-in fields (form-login.php), which share this form.
+    $extra_attr = [];
+
+    switch ($field_key) {
+        case CheckoutFields::ACCOUNT_EMAIL_ADDRESS:
+            $extra_attr['autocomplete'] = 'email';
+            break;
+        case CheckoutFields::ACCOUNT_USERNAME:
+            $extra_attr['autocomplete'] = 'username';
+            break;
+        case CheckoutFields::ACCOUNT_PASSWORD:
+        case CheckoutFields::ACCOUNT_CONFIRM_PASSWORD:
+            $extra_attr['autocomplete'] = 'new-password';
+            break;
+    }
+
+    echo CheckoutFields::render_field($field_key, $is_required, $extra_attr);
     echo '</div>';
 }
 

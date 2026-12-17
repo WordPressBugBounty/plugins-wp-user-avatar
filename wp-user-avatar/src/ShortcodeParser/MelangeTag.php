@@ -61,6 +61,8 @@ class MelangeTag extends FormProcessor
         // pp_login_error_output is used by modules eg email confirmation to output custom login notices.
         if (empty($response)) $response = apply_filters('ppress_login_error_output', '');
 
+        $response = ppress_form_notice_a11y($response ?? '');
+
         $attribution_start = apply_filters('ppress_hide_attribution', '<!-- This (Melange) form was created and powered by ProfilePress WordPress plugin - https://profilepress.com -->' . "\r\n");
         $attribution_end   = apply_filters('ppress_hide_attribution', "\r\n" . '<!-- / ProfilePress WordPress plugin. -->' . "\r\n");
 
@@ -118,7 +120,7 @@ class MelangeTag extends FormProcessor
         // if no id is set return
         if ( ! isset($melange_id)) return '';
 
-        $melange_css = FR::get_form_meta($melange_id, FR::MELANGE_TYPE, FR::FORM_CSS);
+        $melange_css = ppress_strip_form_google_fonts(FR::get_form_meta($melange_id, FR::MELANGE_TYPE, FR::FORM_CSS), $melange_id, FR::MELANGE_TYPE);
 
         return "<style type=\"text/css\">\r\n $melange_css \r\n</style>";
     }

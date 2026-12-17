@@ -299,7 +299,7 @@ class RegistrationAuth
 
                 if (!in_array($key, $valid_userdata)) {
 
-                    if (in_array($key, array_keys(ppress_custom_fields_key_value_pair(true)))) {
+                    if (in_array($key, array_keys(ppress_custom_fields_key_value_pair(true))) && ppress_custom_field_user_editable($key, 0, 'registration')) {
                         $custom_usermeta[$key] = is_array($value) ? array_map('sanitize_textarea_field', $value) : sanitize_textarea_field($value);
                     }
                 }
@@ -319,7 +319,7 @@ class RegistrationAuth
         /* End Filter Hook */
 
         // --------START ---------   validation for file upload ----------------------//
-        $uploads = FileUploader::init();
+        $uploads = FileUploader::init(0, 'registration');
         $upload_errors = '';
         if (!empty($uploads)) {
             foreach ($uploads as $field_key => $uploaded_filename_or_wp_error) {
@@ -483,7 +483,11 @@ class RegistrationAuth
             }
         }
 
-        return apply_filters('ppress_registration_success_message', !empty($success_message) ? wp_kses_post($success_message) : $default_success_message, $user_id, $form_id, $user_data);
+        // a saved success message can use the same class as errors, so mark it as a status here, where we know it is one.
+        return ppress_form_notice_a11y(
+            apply_filters('ppress_registration_success_message', !empty($success_message) ? wp_kses_post($success_message) : $default_success_message, $user_id, $form_id, $user_data),
+            'success'
+        );
     }
 
     /**

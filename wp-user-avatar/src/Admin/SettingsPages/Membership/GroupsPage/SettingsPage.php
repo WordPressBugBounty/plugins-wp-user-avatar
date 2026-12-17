@@ -4,6 +4,8 @@ namespace ProfilePress\Core\Admin\SettingsPages\Membership\GroupsPage;
 
 use ProfilePress\Core\Admin\SettingsPages\AbstractSettingsPage;
 use ProfilePress\Core\Membership\Models\Group\GroupFactory;
+use ProfilePress\Core\Membership\Models\Plan\PlanFactory;
+use ProfilePress\Core\Membership\Repositories\GroupRepository;
 use ProfilePress\Custom_Settings_Page_Api;
 
 class SettingsPage extends AbstractSettingsPage
@@ -151,6 +153,7 @@ class SettingsPage extends AbstractSettingsPage
     {
         if (in_array(ppressGET_var('ppress_group_action'), ['new', 'edit'])) {
             $this->admin_notices();
+            self::conflict_notice(absint(ppressGET_var('id')));
             require_once dirname(dirname(__FILE__)) . '/views/add-edit-plan-group.php';
 
             return;
@@ -159,6 +162,7 @@ class SettingsPage extends AbstractSettingsPage
         $this->groupListTable->prepare_items(); // has to be here.
 
         self::group_info_note();
+        self::conflict_notice();
 
         echo '<form method="post">';
         $this->groupListTable->display();
@@ -170,8 +174,66 @@ class SettingsPage extends AbstractSettingsPage
     public static function group_info_note()
     {
         echo '<div class="pp-custom-field-notice"><p>';
-        esc_html_e('Groups let users select a membership plan from a list of plans to purchase during checkout. It also allows members to switch (upgrade & downgrade) between plans in the same group.', 'wp-user-avatar');
+        esc_html_e('Groups let users select a membership plan from a list of plans to purchase during checkout. It also allows members to switch (upgrade & downgrade) between plans in the same group. A plan should belong to only one group.', 'wp-user-avatar');
         echo '</p></div>';
+    }
+
+    /**
+     * Returns plan ID => ['name' => plan name, 'groups' => group names] for plans that belong to more than one group.
+     *
+     * @param int $group_id Only check plans in this group. 0 checks every group.
+     *
+     * @return array
+     */
+    public static function get_multi_group_plans($group_id = 0)
+    {
+        $plan_groups = [];
+
+        foreach (GroupRepository::init()->retrieveAll(0, 1, 'ASC') as $group) {
+            foreach ($group->get_plan_ids() as $plan_id) {
+                $plan_groups[absint($plan_id)][] = $group->get_name();
+            }
+        }
+
+        $group_plan_ids = [];
+
+        if ($group_id > 0) {
+            $group_plan_ids = array_map('absint', GroupFactory::fromId($group_id)->get_plan_ids());
+        }
+
+        $conflicts = [];
+
+        foreach ($plan_groups as $plan_id => $group_names) {
+
+            if (count($group_names) < 2) continue;
+
+            if ($group_id > 0 && ! in_array($plan_id, $group_plan_ids, true)) continue;
+
+            $plan = PlanFactory::fromId($plan_id);
+
+            if ( ! $plan->exists()) continue;
+
+            $conflicts[$plan_id] = ['name' => $plan->get_name(), 'groups' => $group_names];
+        }
+
+        return $conflicts;
+    }
+
+    public static function conflict_notice($group_id = 0)
+    {
+        $conflicts = self::get_multi_group_plans($group_id);
+
+        if (empty($conflicts)) return;
+
+        echo '<div class="notice notice-warning inline ppress-group-conflict-notice"><p><strong>';
+        esc_html_e('Warning: the following plans belong to more than one group. A plan should belong to only one group, otherwise plan switching and proration may not work as expected.', 'wp-user-avatar');
+        echo '</strong></p><ul style="list-style:disc;margin-left:20px">';
+
+        foreach ($conflicts as $conflict) {
+            printf('<li>%s: %s</li>', esc_html($conflict['name']), esc_html(implode(', ', $conflict['groups'])));
+        }
+
+        echo '</ul></div>';
     }
 
     public static function get_instance()

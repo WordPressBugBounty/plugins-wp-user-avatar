@@ -229,7 +229,7 @@ HTML;
         $profile_info_background = esc_html($this->get_meta('dixon_profile_info_bg_color'));
         $profile_info_text       = esc_html($this->get_meta('dixon_profile_info_text_color'));
 
-        $google_font = apply_filters('ppress_disable_google_fonts', false) ? '' :
+        $google_font = ! ppress_form_load_google_fonts($form_id, $form_type) ? '' :
             "@import url('https://fonts.googleapis.com/css?family=Lato:300,400,600,700|Raleway:300,400,600,700&display=swap');";
 
         return <<<CSS

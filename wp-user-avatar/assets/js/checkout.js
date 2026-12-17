@@ -15,6 +15,11 @@ export default function () {
 
         $(document).on('click', '.ppress-checkout-show-login-form', this.toggle_login_form);
         $(document).on('click', '.ppress-login-submit-btn input[type="submit"]', this.process_login);
+        $(document).on('click', '.ppress-main-checkout-form__login_form_wrap .ppress-2fa-step-back', function (e) {
+            e.preventDefault();
+            _this.removeAllAlerts();
+            _this.end_2fa_step();
+        });
         $(document).on('click', '.ppress-coupon-code-link', this.toggle_discount_code_reveal);
         $(document).on('click', '.ppress-apply-discount-btn', this.apply_discount_code);
         $(document).on('click', '#ppress-remove-applied-coupon', this.remove_applied_discount_code);
@@ -312,13 +317,19 @@ export default function () {
                 if ($.trim($('#ppress_mb_checkout_form #ppmb_email').val()) === email) {
                     let message = response.data.message || '';
                     if (message) {
-                        let $msg = $('<div class="ppress-checkout-field-inline-message ppress-checkout-email-exists-message">' + message + '</div>');
+                        // role="alert": announced by screen readers as it is inserted, without moving focus.
+                        let $msg = $('<div class="ppress-checkout-field-inline-message ppress-checkout-email-exists-message" id="ppress-checkout-email-exists-message" role="alert">' + message + '</div>');
                         let $parent = $emailField.closest('.ppmb-email');
                         if ($parent.length) {
                             $parent.append($msg);
                         } else {
                             $emailField.after($msg);
                         }
+
+                        // tie the message to the field, so it is also read when the field is focused.
+                        let describedby = ($emailField.attr('aria-describedby') || '').split(/\s+/).filter(Boolean);
+                        if (describedby.indexOf('ppress-checkout-email-exists-message') === -1) describedby.push('ppress-checkout-email-exists-message');
+                        $emailField.attr({'aria-describedby': describedby.join(' '), 'aria-invalid': 'true'});
                     }
                 }
             }
@@ -326,7 +337,15 @@ export default function () {
     };
 
     this.remove_email_exists_message = function () {
-        $('.ppress-checkout-email-exists-message').remove();
+        if ($('.ppress-checkout-email-exists-message').remove().length === 0) return;
+
+        let $emailField = $('#ppress_mb_checkout_form #ppmb_email'),
+            describedby = ($emailField.attr('aria-describedby') || '').split(/\s+/).filter(function (id) {
+                return id && id !== 'ppress-checkout-email-exists-message';
+            });
+
+        // set to null to remove. See https://api.jquery.com/attr/#attr-attributeName-value
+        $emailField.attr({'aria-describedby': describedby.length ? describedby.join(' ') : null, 'aria-invalid': null});
     };
 
     this.toggle_discount_code_reveal = function (e) {
@@ -391,24 +410,73 @@ export default function () {
 
         _this.add_spinner();
 
+        let $wrap = $('#ppress_mb_checkout_form .ppress-main-checkout-form__login_form_wrap'),
+            $step_request = $wrap.find('input[name="ppress_2fa_request"]');
+
         let data = {
             'action': 'ppress_process_checkout_login',
-            'ppmb_user_login': $('#ppress_mb_checkout_form #ppmb_user_login').val(),
-            'ppmb_user_pass': $('#ppress_mb_checkout_form #ppmb_user_pass').val(),
             'ppress_checkout_nonce': $('#ppress_checkout_nonce').val(),
         };
+
+        if ($step_request.length) {
+            // the 2FA code step: the code and the waiting sign-in's request ID, no username or password.
+            data.ppress_2fa_request = $step_request.val();
+            data.ppress_2fa_code = $wrap.find('input[name="ppress_2fa_code"]').val();
+        } else {
+            data.ppmb_user_login = $('#ppress_mb_checkout_form #ppmb_user_login').val();
+            data.ppmb_user_pass = $('#ppress_mb_checkout_form #ppmb_user_pass').val();
+        }
 
         $.post(pp_ajax_form.ajaxurl, data, function (response) {
             if ('success' in response) {
                 if (response.success === true) {
                     window.location.reload();
                 } else if ('data' in response) {
-                    $('#ppress_mb_checkout_form .ppress-login-submit-btn').prepend(response.data);
+                    let alert = response.data;
+
+                    if (response.data && typeof response.data === 'object' && response.data.twofa_step) {
+                        // the right password, and the member uses 2FA: ask for the code in the sign-in box.
+                        _this.show_2fa_step(response.data.twofa_step);
+                        alert = response.data.alert;
+                    } else if ($step_request.length) {
+                        // the step ended (timed out, locked out): back to the sign-in fields, with the reason.
+                        _this.end_2fa_step();
+                    }
+
+                    if (alert) $('#ppress_mb_checkout_form .ppress-login-submit-btn').first().prepend(alert);
                 }
             }
 
             _this.remove_spinner();
         });
+    };
+
+    /**
+     * Shows the 2FA code step in the checkout's sign-in box, keeping the username and password fields aside.
+     *
+     * @param {{request: string, html: string}} step
+     */
+    this.show_2fa_step = function (step) {
+        let $wrap = $('#ppress_mb_checkout_form .ppress-main-checkout-form__login_form_wrap');
+
+        if (!$wrap.find('input[name="ppress_2fa_request"]').length) {
+            // taken out of the form, so Enter in the code field verifies the code rather than signing in again.
+            $wrap.data('pp-2fa-original', $wrap.children().detach());
+            $wrap.html(step.html);
+        }
+
+        $wrap.find('input[name="ppress_2fa_request"]').val(step.request);
+        $wrap.find('input[name="ppress_2fa_code"]').val('').trigger('focus');
+    };
+
+    this.end_2fa_step = function () {
+        let $wrap = $('#ppress_mb_checkout_form .ppress-main-checkout-form__login_form_wrap'),
+            $original = $wrap.data('pp-2fa-original');
+
+        if (!$original) return;
+
+        $wrap.empty().append($original).removeData('pp-2fa-original');
+        $wrap.find('#ppmb_user_pass').val('').trigger('focus');
     };
 
     this.process_checkout = function (e) {
@@ -493,7 +561,8 @@ export default function () {
         var is_marked_up = typeof message.indexOf !== 'undefined' && message.indexOf('ppress-checkout-alert') !== -1,
             msg = '';
 
-        if (!is_marked_up) msg = '<div class="ppress-checkout-alert ppress-' + type + '"><p>';
+        // errors and warnings get role="alert" so screen readers announce them as they are inserted.
+        if (!is_marked_up) msg = '<div class="ppress-checkout-alert ppress-' + type + '" ' + (type === 'success' || type === 'info' ? 'role="status" aria-live="polite"' : 'role="alert"') + '><p>';
 
         msg += message;
 

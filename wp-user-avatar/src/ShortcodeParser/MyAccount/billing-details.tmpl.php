@@ -23,9 +23,9 @@ endif;
 if ( ! empty($this->edit_profile_form_error)) :
 
     if (strpos($this->edit_profile_form_error, 'profilepress-edit-profile-status') !== false) :
-        echo $this->edit_profile_form_error;
+        echo ppress_form_notice_a11y($this->edit_profile_form_error);
     else :
-        echo '<div class="profilepress-edit-profile-status">';
+        echo '<div class="profilepress-edit-profile-status" role="alert">';
         echo $this->edit_profile_form_error;
         echo '</div>';
     endif;
@@ -86,7 +86,7 @@ if (is_array($billing_details_fields) && ! empty($billing_details_fields)) :
 endif;
 
 echo '<div class="profilepress-myaccount-form-field">';
-echo '[edit-profile-submit]';
+echo '[edit-profile-submit class="' . esc_attr(\ProfilePress\Core\RegisterScripts::theme_button_class()) . '"]';
 echo '</div>';
 echo '</div>';
 

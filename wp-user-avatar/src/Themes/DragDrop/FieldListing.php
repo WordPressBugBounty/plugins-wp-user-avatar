@@ -65,12 +65,86 @@ class FieldListing
         return isset($field_setting['required']) && ($field_setting['required'] === true || $field_setting['required'] == 'true' || $field_setting['required'] == '1');
     }
 
+    /**
+     * Fields that render a group of radio buttons or checkboxes. Their label names the group, not a single input.
+     *
+     * @param array $field_setting
+     *
+     * @return bool
+     */
+    protected function is_choice_group($field_setting)
+    {
+        $field_type = $field_setting['fieldType'];
+
+        if (str_replace(['-radio-buttons', '-checkbox-list'], '', $field_type) != $field_type) return true;
+
+        return strpos($field_type, '-cpf') !== false && in_array($field_setting['definedFieldType'] ?? '', ['radio', 'checkbox'], true);
+    }
+
+    /**
+     * Fields that have no single input to label, or that print their own label next to the input.
+     *
+     * @param array $field_setting
+     *
+     * @return bool
+     */
+    protected function has_own_label_or_no_input($field_setting)
+    {
+        $field_type = $field_setting['fieldType'];
+
+        if (in_array($field_type, ['login-remember', 'pp-custom-html', 'pp-recaptcha', 'pp-turnstile', 'pp-user-avatar', 'pp-user-cover-image'], true)) return true;
+
+        if (str_replace(['agreeable', '-single-checkbox', '-password-meter'], '', $field_type) != $field_type) return true;
+
+        return strpos($field_type, '-cpf') !== false && in_array($field_setting['definedFieldType'] ?? '', ['agreeable', 'file'], true);
+    }
+
+    /**
+     * Text for the visually hidden label of a field that has no visible label, e.g. in placeholder-only designs.
+     *
+     * @param array $field_setting
+     *
+     * @return string plain text, not escaped.
+     */
+    protected function hidden_label_text($field_setting)
+    {
+        foreach (['placeholder', 'fieldBarTitle', 'fieldTitle', 'title'] as $key) {
+            if ( ! empty($field_setting[$key]) && is_string($field_setting[$key])) {
+                $text = trim(wp_strip_all_tags(html_entity_decode($field_setting[$key], ENT_QUOTES, 'UTF-8')));
+                if ('' !== $text) return $text;
+            }
+        }
+
+        return '';
+    }
+
     protected function label_structure($field_setting, $field_id)
     {
         $field_type = $field_setting['fieldType'];
 
-        if ( ! in_array($field_type, ['login-remember']) && strpos($field_type, 'agreeable') === false && ! empty($field_setting['label'])) {
-            $output = sprintf('<div class="pp-form-label-wrap"><label for="%s" class="pp-form-label">', $field_id);
+        $is_choice_group = $this->is_choice_group($field_setting);
+
+        // a group label can't point at one input with "for"; the group points back at it with aria-labelledby.
+        $for_or_id = $is_choice_group ? sprintf('id="%s"', esc_attr($field_id . '-label')) : sprintf('for="%s"', esc_attr($field_id));
+
+        if (empty($field_setting['label']) || ! is_string($field_setting['label'])) {
+
+            if ($this->has_own_label_or_no_input($field_setting)) return '';
+
+            $text = $this->hidden_label_text($field_setting);
+
+            if ('' === $text) return '';
+
+            // no visible label in this design: keep the look, but give screen readers a real label.
+            return sprintf(
+                '<label %s class="pp-form-label-sr screen-reader-text ppress-sr-only">%s</label>',
+                $for_or_id,
+                esc_html($text)
+            );
+        }
+
+        if ( ! in_array($field_type, ['login-remember']) && strpos($field_type, 'agreeable') === false) {
+            $output = sprintf('<div class="pp-form-label-wrap"><label %s class="pp-form-label">', $for_or_id);
             $output .= wp_kses_post($field_setting['label']);
 
             if ($this->is_field_required($field_setting)) {
@@ -80,7 +154,7 @@ class FieldListing
             if (isset($field_setting['description_appearance']) && $field_setting['description_appearance'] == 'tooltip' && ! empty($field_setting['description'])) {
                 $output .= sprintf(
                     ' <span class="ppress-hint-tooltip ppress-hint-wrap hint--top hint--medium hint--bounce" aria-label="%s"><i class="pp-form-material-icons">help</i></span>',
-                    sanitize_text_field($field_setting['description'])
+                    esc_attr(sanitize_text_field($field_setting['description']))
                 );
             }
 
@@ -88,6 +162,8 @@ class FieldListing
 
             return $output;
         }
+
+        return '';
     }
 
     public function is_avatar($field_type)
@@ -121,7 +197,10 @@ class FieldListing
 
         foreach ($this->field_settings as $field_setting) {
 
-            $field_type = $field_setting['fieldType'];
+            $field_type = $field_setting['fieldType'] ?? '';
+
+            // the field type becomes the shortcode's name below: only shortcode-name characters.
+            if ( ! is_string($field_type) || ! preg_match('/^[a-z0-9_-]+$/i', $field_type)) continue;
 
             if ($this->is_recaptcha($field_type) && ! EM::is_enabled(EM::RECAPTCHA)) continue;
 
@@ -166,26 +245,26 @@ class FieldListing
                 unset($field_setting['label_display']);
             }
 
-            $pp_form_field_wrap_classes .= ' fld-' . $label_display;
+            $pp_form_field_wrap_classes .= ' fld-' . esc_attr($label_display);
 
             if ( ! $this->is_buildscratch) {
                 $pp_form_field_wrap_classes = '';
             }
 
             if ( ! $this->is_recaptcha_v3($field_type)) {
-                $output .= sprintf('<div class="pp-form-field-wrap %s%s">', str_replace('_', '-', $field_type), $pp_form_field_wrap_classes);
+                $output .= sprintf('<div class="pp-form-field-wrap %s%s">', esc_attr(str_replace('_', '-', $field_type)), $pp_form_field_wrap_classes);
             }
 
             $field_setting = apply_filters("ppress_form_field_listing_setting_{$field_type}", $field_setting);
 
             if (strpos($field_type, 'reg-cpf') !== false) {
-                $field_type = sprintf('reg-cpf key="%s"', $field_setting['definedFieldKey']);
+                $field_type = sprintf('reg-cpf key="%s"', ppress_neutralize_shortcodes(esc_attr((string)($field_setting['definedFieldKey'] ?? ''))));
                 unset($field_setting['definedFieldKey']);
                 unset($field_setting['definedFieldType']);
             }
 
             if (strpos($field_type, 'edit-profile-cpf') !== false) {
-                $field_type = sprintf('edit-profile-cpf key="%s"', $field_setting['definedFieldKey']);
+                $field_type = sprintf('edit-profile-cpf key="%s"', ppress_neutralize_shortcodes(esc_attr((string)($field_setting['definedFieldKey'] ?? ''))));
                 unset($field_setting['definedFieldKey']);
                 unset($field_setting['definedFieldType']);
             }
@@ -195,11 +274,25 @@ class FieldListing
                 $field_id .= '_' . $field_setting['key'];
             }
 
-            $field_id = ppress_md5($field_id);
+            // unique per page, so a label can't point at the same field of another copy of the form.
+            $field_id = ppress_unique_html_id(ppress_md5($field_id));
 
-            $output .= $this->label_structure($raw_field_setting, $field_id);
+            $label_html = $this->label_structure($raw_field_setting, $field_id);
+
+            $output .= $label_html;
 
             $field_description = $field_setting['description'] ?? '';
+
+            $description_id = '';
+            if ( ! empty($field_description)) {
+                $description_id = $field_id . '-description';
+                $field_setting['aria-describedby'] = $description_id;
+            }
+
+            if ($label_html !== '' && $this->is_choice_group($raw_field_setting)) {
+                // read by the radio/checkbox shortcodes, which put role="group" and aria-labelledby on the options' container.
+                $field_setting['group_label_id'] = $field_id . '-label';
+            }
 
             unset($field_setting['label']);
             unset($field_setting['description']);
@@ -226,6 +319,10 @@ class FieldListing
             $attributes = sprintf('id="%s" ', $field_id);
 
             foreach ($field_setting as $key => $value) {
+
+                // setting names become shortcode attribute names.
+                if ( ! is_string($key) || ! preg_match('/^[a-z0-9_-]+$/i', $key)) continue;
+
                 // the str_replace sorcery/ritual checks if field type contains any of the strings https://stackoverflow.com/a/42311760/2648410
                 if ($key == 'options' && str_replace(['-select-dropdown', '-checkbox-list', '-radio-buttons'], '', $field_type) != $field_type) {
                     /** @source https://stackoverflow.com/a/3997367/2648410 */
@@ -233,7 +330,8 @@ class FieldListing
                     $value = implode(',', $value);
                 }
 
-                $val = esc_attr($value);
+                // a "]" would end the shortcode, even inside quotes.
+                $val = ppress_neutralize_shortcodes(esc_attr(is_scalar($value) ? (string)$value : ''));
                 //do not escape custom HTML
                 if ($key == 'custom_html') {
                     $val = base64_encode($value);
@@ -268,7 +366,7 @@ class FieldListing
 
             $output .= apply_filters('ppress_form_after_field_listing', '', $raw_field_setting, $this->form_id, $this->form_type);
             if ( ! empty($field_description)) {
-                $output .= '<div class="pp-form-field-description">';
+                $output .= sprintf('<div class="pp-form-field-description" id="%s">', esc_attr($description_id));
                 $output .= wp_kses_post($field_description);
                 $output .= '</div>';
             }

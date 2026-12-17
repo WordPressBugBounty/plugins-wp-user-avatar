@@ -149,6 +149,18 @@ class FrontendProfileTag
      */
     public static function get_user_profile_structure($id)
     {
+        return FrontendProfileBuilder::render_template(function () use ($id) {
+            return self::render_user_profile_structure($id);
+        });
+    }
+
+    /**
+     * @param int $id
+     *
+     * @return string
+     */
+    protected static function render_user_profile_structure($id)
+    {
         if (FR::is_drag_drop($id, FR::USER_PROFILE_TYPE)) {
             $form_instance = FR::dnd_class_instance($id, FR::USER_PROFILE_TYPE);
             if ( ! $form_instance) return esc_html__('Form class not found. Please check if this user profile actually exist in ProfilePress.', 'wp-user-avatar');
@@ -175,7 +187,7 @@ class FrontendProfileTag
             if ( ! $form_instance) return '';
             $user_profile_css = $form_instance->minified_form_css();
         } else {
-            $user_profile_css = FR::get_form_meta($id, FR::USER_PROFILE_TYPE, FR::FORM_CSS);
+            $user_profile_css = ppress_strip_form_google_fonts(FR::get_form_meta($id, FR::USER_PROFILE_TYPE, FR::FORM_CSS), $id, FR::USER_PROFILE_TYPE);
         }
 
         return "<style type=\"text/css\">\r\n $user_profile_css \r\n</style>";

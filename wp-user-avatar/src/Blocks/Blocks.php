@@ -283,7 +283,7 @@ class Blocks
     {
         $choices = [self::no_group_choice()];
 
-        foreach (\ProfilePress\Core\Membership\Repositories\GroupRepository::init()->retrieveAll() as $group) {
+        foreach ((array)\ProfilePress\Core\Membership\Repositories\GroupRepository::init()->retrieveAll() as $group) {
             $choices[] = self::form_choice($group->get_id(), wp_strip_all_tags($group->get_name()));
         }
 
@@ -299,7 +299,7 @@ class Blocks
     {
         $choices = [self::default_featured_choice(), self::no_featured_choice()];
 
-        foreach (CheckoutPlanGrid::plans(CheckoutPlanGrid::SHOW_ALL) as $plan) {
+        foreach ((array)CheckoutPlanGrid::plans(CheckoutPlanGrid::SHOW_ALL) as $plan) {
             $choices[] = self::form_choice($plan->get_id(), wp_strip_all_tags($plan->get_name()));
         }
 
@@ -547,12 +547,18 @@ class Blocks
             if ( ! is_array($item)) return $item;
 
             // posts, pages, templates and patterns. The raw content is only returned in the edit context.
-            if (isset($item['content']['raw'])) {
+            // Each level is checked to be an array: other endpoints can return objects here, which can't be read as arrays.
+            if (isset($item['content']) && is_array($item['content']) && isset($item['content']['raw']) && is_string($item['content']['raw'])) {
                 $item['content']['raw'] = self::refresh_form_choices($item['content']['raw']);
             }
 
-            // block widgets, in the widgets editor and the customizer.
-            if (isset($item['instance']['raw']['content']) && is_array($item['instance']['raw'])) {
+            // block widgets, in the widgets editor and the customizer. A widget with an empty instance has a stdClass
+            // as its raw instance.
+            if (
+                isset($item['instance']) && is_array($item['instance']) &&
+                isset($item['instance']['raw']) && is_array($item['instance']['raw']) &&
+                isset($item['instance']['raw']['content']) && is_string($item['instance']['raw']['content'])
+            ) {
                 $item['instance']['raw']['content'] = self::refresh_form_choices($item['instance']['raw']['content']);
             }
 
@@ -617,7 +623,34 @@ class Blocks
     {
         if ( ! is_string($html) || trim($html) === '') return '';
 
-        return sprintf('<div %s>%s</div>', get_block_wrapper_attributes(), $html);
+        return sprintf('<div %s>%s</div>', get_block_wrapper_attributes(), self::neutralize_shortcodes($html));
+    }
+
+    /**
+     * Block output is fully rendered, but do_blocks runs at the_content priority 9 and core's do_shortcode at 11
+     * then parses it again, so a request value echoed into a field (e.g. a refilled input) would run as a shortcode.
+     * Encodes the opening bracket of every registered shortcode left in the HTML. Only registered tags are touched,
+     * so CSS selectors like input[type="text"] in inline styles are left alone.
+     *
+     * @param string $html
+     *
+     * @return string
+     */
+    private static function neutralize_shortcodes($html)
+    {
+        if (strpos($html, '[') === false) return $html;
+
+        $pattern = '/' . get_shortcode_regex() . '/';
+
+        // loop: encoding an enclosing shortcode leaves the ones nested in its content to match on the next pass.
+        // each pass removes at least one "[", so this ends.
+        while (preg_match($pattern, $html)) {
+            $html = preg_replace_callback($pattern, function ($m) {
+                return '&#x5B;' . substr($m[0], 1);
+            }, $html);
+        }
+
+        return $html;
     }
 
     /**

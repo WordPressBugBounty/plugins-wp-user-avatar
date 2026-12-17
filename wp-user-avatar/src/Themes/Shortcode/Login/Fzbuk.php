@@ -22,10 +22,12 @@ class Fzbuk implements LoginThemeInterface
 	<div class="fzbuk-login-form">
 
 		<label>
+			<span class="screen-reader-text ppress-sr-only">Username</span>
 			[login-username placeholder="Username" id="fzbuk-username"]
 		</label>
 
 		<label>
+			<span class="screen-reader-text ppress-sr-only">Password</span>
 			[login-password placeholder="Password" id="fzbuk-password"]
 		</label>
 

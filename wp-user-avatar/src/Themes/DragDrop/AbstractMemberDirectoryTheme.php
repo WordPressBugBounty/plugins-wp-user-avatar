@@ -152,7 +152,8 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
 
         $data['ppress_md_pagination_link_color']              = '#666666';
         $data['ppress_md_pagination_active_link_color']       = '#ffffff';
-        $data['ppress_md_pagination_active_background_color'] = '#007bff';
+        // #0072ed: the smallest darkening of the original #007bff that gives the white page number 4.5:1.
+        $data['ppress_md_pagination_active_background_color'] = '#0072ed';
 
         return $data;
     }
@@ -418,7 +419,7 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
         <div class="ppressmd-member-directory-sorting">
             <span><?= esc_html__('Sort by', 'wp-user-avatar') ?>:&nbsp;</span>
             <div class="ppressmd-member-directory-sorting-a">
-                <a href=" <?= esc_url(add_query_arg([$sortby_query_key => $default_sort_field])) ?>" class="ppressmd-member-directory-sorting-a-text">
+                <a href=" <?= ppress_neutralize_shortcodes(esc_url(add_query_arg([$sortby_query_key => $default_sort_field]))) ?>" class="ppressmd-member-directory-sorting-a-text">
                     <?= $this->get_sort_field_label($default_sort_field) ?>
                     <span class="ppress-material-icons">keyboard_arrow_down</span> </a>
 
@@ -426,7 +427,7 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
                     <ul>
                         <?php foreach ($custom_sort_fields as $field) : ?>
                             <li>
-                                <a href="<?= esc_url(add_query_arg([$sortby_query_key => $field])) ?>">
+                                <a href="<?= ppress_neutralize_shortcodes(esc_url(add_query_arg([$sortby_query_key => $field]))) ?>">
                                     <?= $this->get_sort_field_label($field) ?>
                                 </a>
                             </li>
@@ -619,7 +620,7 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
 
         <div class="ppressmd-member-directory-header ppressmd-form<?= $is_filters_expanded ? ' ppmd-filters-expand' : ''; ?>">
 
-            <form action="<?= ppress_get_current_url_query_string() ?>" method="get">
+            <form action="<?= ppress_neutralize_shortcodes(ppress_get_current_url_query_string()) ?>" method="get">
 
                 <?php $this->search_form(); ?>
 
@@ -715,6 +716,19 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
     }
 
     /**
+     * Earlier defaults of colour settings, keyed by setting ID. Forms saved in the builder store every setting, so a
+     * saved earlier default is a colour nobody picked: it counts as unchanged and the current default applies.
+     *
+     * @return array[] setting ID => list of colours
+     */
+    public function former_color_defaults()
+    {
+        return [
+            'ppress_md_pagination_active_background_color' => ['#007bff'],
+        ];
+    }
+
+    /**
      * The colour settings an admin changed, as CSS custom property declarations; none while every colour is its default.
      *
      * Colours left at their default aren't printed, so they take the theme's colour: the defaults are made for a white
@@ -727,6 +741,7 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
     public function color_variable_declarations()
     {
         $defaults = $this->default_metabox_settings();
+        $former   = $this->former_color_defaults();
         $values   = [];
         $print    = [];
         // without the theme's styling every colour is printed, defaults too, as before.
@@ -740,7 +755,9 @@ abstract class AbstractMemberDirectoryTheme extends AbstractTheme
 
             $values[$setting] = $value;
 
-            if ($print_all || strtolower($value) !== strtolower((string)($defaults[$setting] ?? ''))) {
+            $unchanged = array_map('strtolower', array_merge([(string)($defaults[$setting] ?? '')], $former[$setting] ?? []));
+
+            if ($print_all || ! in_array(strtolower($value), $unchanged, true)) {
                 $print[$setting] = true;
             }
         }

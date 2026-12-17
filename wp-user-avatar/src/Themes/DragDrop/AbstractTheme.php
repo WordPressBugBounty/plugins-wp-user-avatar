@@ -341,8 +341,9 @@ abstract class AbstractTheme implements ThemeInterface
 
     public function form_submit_button()
     {
-        $submit_button_text = $this->get_meta('submit_button_text');
-        $processing_label   = $this->get_meta('submit_button_processing_label');
+        // placed inside shortcode attributes: a quote or "]" in the saved text must not end them.
+        $submit_button_text = ppress_neutralize_shortcodes(esc_attr((string)$this->get_meta('submit_button_text')));
+        $processing_label   = ppress_neutralize_shortcodes(esc_attr((string)$this->get_meta('submit_button_processing_label')));
 
         return sprintf(
             '[%s-submit class="ppform-submit-button" value="%s" processing_label="%s"]',
@@ -512,10 +513,13 @@ abstract class AbstractTheme implements ThemeInterface
     {
         static $instance = [];
 
-        $cache_key = $form_id . '_' . $form_type;
+        $class = get_called_class();
+
+        // On PHP 8.1+ every theme class shares this static, so the class must be part of the key: otherwise
+        // a form ID that was used with one theme returns that theme for every other theme too.
+        $cache_key = $class . '_' . $form_id . '_' . $form_type;
 
         if ( ! isset($instance[$cache_key])) {
-            $class                = get_called_class();
             $instance[$cache_key] = new $class($form_id, $form_type);
         }
 

@@ -122,7 +122,8 @@ class FieldsShortcodeCallback
             'field_width',
             'icon',
             'checked_state',
-            'billing_country'
+            'billing_country',
+            'group_label_id'
         );
 
         $valid_atts = array();
@@ -150,7 +151,7 @@ class FieldsShortcodeCallback
         }
 
         if ( ! in_array($field_name, ['ignore_value'])) {
-            $atts['value'] = isset($_POST[$field_name]) ? esc_attr($_POST[$field_name]) :
+            $atts['value'] = isset($_POST[$field_name]) ? ppress_neutralize_shortcodes(esc_attr($_POST[$field_name])) :
                 (isset($atts['value']) && is_string($atts['value']) ? esc_attr($atts['value']) : '');
         }
 
@@ -483,7 +484,11 @@ class FieldsShortcodeCallback
 
         $attributes = $this->field_attributes('ignore_value', $this->valid_field_atts(ppress_normalize_attributes($atts)));
 
-        $value = isset($_POST[$field_name]) ? wp_kses_post($_POST[$field_name]) : wp_kses_post(ppress_var($atts, 'value', ''));
+        // The value lands in the RCDATA body of a <textarea>, so it must be escaped for that context.
+        // wp_kses_post() is not enough: it keeps </textarea> and attribute-bearing markup, letting a
+        // reflected request value (e.g. ?eup_bio=</textarea><div ...>) break out of the field.
+        $value = isset($_POST[$field_name]) ? wp_unslash($_POST[$field_name]) : ppress_var($atts, 'value', '');
+        $value = is_scalar($value) ? ppress_neutralize_shortcodes(esc_textarea((string)$value)) : '';
 
         $html = "<textarea name=\"$field_name\" $attributes>$value</textarea>";
 
@@ -747,12 +752,15 @@ class FieldsShortcodeCallback
 
         $key = ppress_sanitize_key($atts['key']);
 
-        $value = isset($_POST[$key]) ? esc_textarea($_POST[$key]) : esc_textarea($atts['value'] ?? '');
+        $value = isset($_POST[$key]) ? wp_unslash($_POST[$key]) : ($atts['value'] ?? '');
 
         if ($this->form_type == FormRepository::EDIT_PROFILE_TYPE) {
-            $db_data = isset($atts['value']) && ppress_is_valid_data($atts['value']) ? esc_textarea($atts['value']) : ($this->current_user->$key ?? '');
-            $value   = isset($_POST[$key]) ? esc_textarea($_POST[$key]) : $db_data;
+            $db_data = isset($atts['value']) && ppress_is_valid_data($atts['value']) ? $atts['value'] : ($this->current_user->$key ?? '');
+            $value   = isset($_POST[$key]) ? wp_unslash($_POST[$key]) : $db_data;
         }
+
+        // escape for the <textarea> body context, the stored user meta included.
+        $value = is_scalar($value) ? ppress_neutralize_shortcodes(esc_textarea((string)$value)) : '';
 
         $attributes = $this->field_attributes($key, $this->valid_field_atts(ppress_normalize_attributes($atts)));
 
@@ -855,6 +863,44 @@ class FieldsShortcodeCallback
         return $html;
     }
 
+    /**
+     * Splits the "id" attribute off a radio or checkbox field. Each option gets its own id built from it, so the
+     * field-level id must not be repeated on every option.
+     *
+     * @param array $atts
+     * @param string $key field key, the fallback base for option ids.
+     *
+     * @return array [$atts without id, $base_id]
+     */
+    protected function choice_field_base_id($atts, $key)
+    {
+        $base_id = ! empty($atts['id']) ? $atts['id'] : 'ppress-' . $key;
+        unset($atts['id']);
+
+        return [$atts, sanitize_html_class($base_id, 'ppress-' . md5($key))];
+    }
+
+    /**
+     * Opening tag of the element that wraps a group of radio buttons or checkboxes.
+     *
+     * @param string $class
+     * @param array $atts
+     * @param string $role
+     *
+     * @return string
+     */
+    protected function choice_group_open_tag($class, $atts, $role)
+    {
+        if (empty($atts['group_label_id'])) return sprintf('<div class="%s">', $class);
+
+        return sprintf(
+            '<div class="%s" role="%s" aria-labelledby="%s">',
+            $class,
+            $role,
+            esc_attr($atts['group_label_id'])
+        );
+    }
+
     public function radio_buttons_field($atts)
     {
         if (empty($atts)) $atts = [];
@@ -869,16 +915,20 @@ class FieldsShortcodeCallback
             return esc_html__('No radio choice found.', 'wp-user-avatar');
         }
 
-        $attributes = $this->field_attributes('ignore_value', $this->valid_field_atts(ppress_normalize_attributes($atts)));
+        [$field_atts, $base_id] = $this->choice_field_base_id($atts, $key);
+
+        $attributes = $this->field_attributes('ignore_value', $this->valid_field_atts(ppress_normalize_attributes($field_atts)));
 
         $option_values = explode(',', $atts['options']);
 
         $_POST = $this->GET_POST();
 
-        $html = '<div class="pp-radios-container">';
+        $html = $this->choice_group_open_tag('pp-radios-container', $atts, 'radiogroup');
 
-        foreach ($option_values as $value) {
+        foreach ($option_values as $index => $value) {
             $value = esc_attr(trim($value));
+
+            $option_id = esc_attr(ppress_unique_html_id($base_id . '-' . ($index + 1)));
 
             $checked = @checked($_POST[$key], $value, false);
 
@@ -897,8 +947,8 @@ class FieldsShortcodeCallback
             }
 
             $html .= '<div class="pp-radio-wrap">';
-            $html .= "<input type='radio' name=\"$key\" value=\"$value\" id=\"$value\" $checked $attributes>";
-            $html .= "<label class=\"pp-form-label{$backward_compat_class}\" for=\"$value\">$value</label>";
+            $html .= "<input type='radio' name=\"$key\" value=\"$value\" id=\"$option_id\" $checked $attributes>";
+            $html .= "<label class=\"pp-form-label{$backward_compat_class}\" for=\"$option_id\">$value</label>";
             $html .= '</div>';
         }
 
@@ -926,19 +976,23 @@ class FieldsShortcodeCallback
 
         $atts['required'] = 'false';
 
-        $attributes = $this->field_attributes('ignore_value', $this->valid_field_atts(ppress_normalize_attributes($atts)));
+        [$field_atts, $base_id] = $this->choice_field_base_id($atts, $key);
+
+        $attributes = $this->field_attributes('ignore_value', $this->valid_field_atts(ppress_normalize_attributes($field_atts)));
 
         $checkbox_tag_key = "{$key}[]";
 
         $option_values = explode(',', $atts['options']);
 
-        $html = '<div class="pp-checkboxes-container">';
+        $html = $this->choice_group_open_tag('pp-checkboxes-container', $atts, 'group');
 
         $_POST = $this->GET_POST();
 
-        foreach ($option_values as $value) {
+        foreach ($option_values as $index => $value) {
 
             $value = esc_attr(trim($value));
+
+            $option_id = esc_attr(ppress_unique_html_id($base_id . '-' . ($index + 1)));
 
             $checked = isset($_POST[$key]) && is_array($_POST[$key]) && in_array($value, $_POST[$key]) ? 'checked="checked"' : checked($_POST[$key] ?? '', $value, false);
 
@@ -954,8 +1008,8 @@ class FieldsShortcodeCallback
             }
 
             $html .= '<div class="pp-checkbox-wrap pp-multi-checkbox">';
-            $html .= "<input type='checkbox' name=\"$checkbox_tag_key\" value=\"$value\" id=\"$value\" $attributes $checked>";
-            $html .= "<label class='pp-form-label' for=\"$value\">$value</label>";
+            $html .= "<input type='checkbox' name=\"$checkbox_tag_key\" value=\"$value\" id=\"$option_id\" $attributes $checked>";
+            $html .= "<label class='pp-form-label' for=\"$option_id\">$value</label>";
             $html .= '</div>';
         }
 
@@ -977,11 +1031,15 @@ class FieldsShortcodeCallback
 
         unset($atts['placeholder']);
 
-        $attributes = $this->field_attributes('ignore_value', $this->valid_field_atts(ppress_normalize_attributes($atts)));
-
         if (empty($atts['key'])) return esc_html__('Field key is missing', 'wp-user-avatar');
 
         $key = ppress_sanitize_key($atts['key']);
+
+        // one id on the input, shared with its label. A passed id wins so a form-builder label can point at it too.
+        $checkbox_id = esc_attr(! empty($atts['id']) ? $atts['id'] : ppress_unique_html_id($key));
+        unset($atts['id']);
+
+        $attributes = $this->field_attributes('ignore_value', $this->valid_field_atts(ppress_normalize_attributes($atts)));
 
         $html        = '<div class="pp-checkbox-wrap pp-single-checkbox">';
         $field_label = isset($atts['checkbox_text']) ? wp_kses_post(html_entity_decode($atts['checkbox_text'])) : '';
@@ -1004,8 +1062,8 @@ class FieldsShortcodeCallback
         }
 
         $html .= "<input type='hidden' name=\"$key\" value=\"false\" style='display: none'>";
-        $html .= "<input type='checkbox' name=\"$key\" value=\"true\" id=\"$key\" $checked $attributes>";
-        $html .= "<label class='pp-form-label' for=\"$key\">$field_label</label>";
+        $html .= "<input type='checkbox' name=\"$key\" value=\"true\" id=\"$checkbox_id\" $checked $attributes>";
+        $html .= "<label class='pp-form-label' for=\"$checkbox_id\">$field_label</label>";
         $html .= '</div>';
 
         if ($this->form_type == FormRepository::REGISTRATION_TYPE && $this->is_field_required($atts)) {

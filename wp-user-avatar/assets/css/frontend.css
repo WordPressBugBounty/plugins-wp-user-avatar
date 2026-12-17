@@ -61,7 +61,7 @@
  * The --_pp-t-* properties are private. Each holds the theme's value, or is invalid when the theme has none,
  * so that "var(--_pp-t-border, #ddd)" means "the theme's border colour, else #ddd".
  */
-:where(.ppress-checkout__form, #profilepress-myaccount-wrapper, .profilepress-myaccount-orders-subs, .ppress-details-table, .ppress-paywall-message-wrap, .pp-member-directory) {
+:where(.ppress-checkout__form, #profilepress-myaccount-wrapper, .profilepress-myaccount-orders-subs, .ppress-details-table, .ppress-paywall-message-wrap, .pp-member-directory, .ppress-default-profile) {
     --_pp-t-accent: var(--ppress-accent, var(--_pp-p-accent));
     /* browsers without relative colours: the colour RegisterScripts::theme_preset_css() worked out for a hex primary. */
     --_pp-t-on-accent: var(--ppress-accent-contrast, var(--_pp-p-on-accent));
@@ -88,8 +88,19 @@
    RegisterScripts::accent_contrast_color(). The x and z of white are D65's. Without a theme accent this stays invalid,
    so the original white is used. */
 @supports (color: color(from red xyz-d65 x y z)) {
-    :where(.ppress-checkout__form, #profilepress-myaccount-wrapper, .profilepress-myaccount-orders-subs, .ppress-details-table, .ppress-paywall-message-wrap, .pp-member-directory) {
+    :where(.ppress-checkout__form, #profilepress-myaccount-wrapper, .profilepress-myaccount-orders-subs, .ppress-details-table, .ppress-paywall-message-wrap, .pp-member-directory, .ppress-default-profile) {
         --_pp-t-on-accent: var(--ppress-accent-contrast, color(from var(--_pp-t-accent) xyz-d65 calc(0.9505 * clamp(0, (0.1791 - y) * 100000, 1)) clamp(0, (0.1791 - y) * 100000, 1) calc(1.089 * clamp(0, (0.1791 - y) * 100000, 1))));
+    }
+}
+
+/* The Default profile's tab bar: a dark band, as the original #444 was, made from the theme's text or background colour,
+   whichever is darker, with the lighter of the two on it, so it reads on light and dark themes alike. Without a theme
+   colour these are invalid and the original #444, #555 and white are used. */
+@supports (color: oklch(from red l c h)) {
+    .ppress-default-profile {
+        --_pp-dpf-nav-bg: oklch(from var(--_pp-t-text) min(l, 0.32) min(c, 0.06) h);
+        --_pp-dpf-nav-text: oklch(from var(--_pp-t-bg) max(l, 0.97) min(c, 0.02) h);
+        --_pp-dpf-nav-hover: oklch(from var(--_pp-t-text) calc(min(l, 0.32) + 0.08) min(c, 0.06) h);
     }
 }
 
@@ -185,9 +196,10 @@
     transition: border-color .25s ease, box-shadow .25s ease;
 }
 
+/* #148667: the smallest darkening of the original #1ab188 (white text 2.73:1) that reaches 4.5:1 (4.53). */
 .pp-password-reset-handler-wrap .pp-reset-password-form input:focus {
     outline: 0;
-    border-color: #1ab188;
+    border-color: #148667;
 }
 
 .pp-password-reset-handler-wrap .pp-reset-password-form .pp-reset-button {
@@ -199,7 +211,7 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: .1em;
-    background: #1ab188;
+    background: #148667;
     color: #ffffff;
     -webkit-transition: all 0.5s ease;
     transition: all 0.5s ease;
@@ -210,7 +222,14 @@
 
 .pp-password-reset-handler-wrap .pp-reset-password-form .pp-reset-button:hover,
 .pp-password-reset-handler-wrap .pp-reset-password-form .pp-reset-button:focus {
-    background: #179b77;
+    background: #117156;
+}
+
+/* keyboard focus: a ring in the text colour with a gap in the background colour, as on the checkout buttons. */
+.pp-password-reset-handler-wrap .pp-reset-password-form .pp-reset-button:focus-visible {
+    outline: 2px solid var(--ppress-text, var(--_pp-p-text, #000));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--ppress-bg, var(--_pp-p-bg, #fff));
 }
 
 .pp-password-reset-handler-wrap .pp-reset-password-form .pp-reset-button-block {
@@ -672,9 +691,72 @@ html .pp-form-container .select2 input.select2-search__field {
 
 /* buildscratch form css BEGIN ------------------------------------ */
 
-.pp-form-container .pp-form-wrapper.ppBuildScratch,
-.pp-form-container .pp-form-wrapper.ppBuildScratch * {
-    font-family: 'Merriweather', sans-serif;
+/*
+ * Themes can restyle these forms by setting custom properties on :root, body or .pp-form-container,
+ * instead of out-ranking the selectors below:
+ *   --ppress-form-accent           submit button background (default: the form's builder setting, else #000000)
+ *   --ppress-form-accent-contrast  submit button text (default: the form's builder setting, else #ffffff)
+ *   --ppress-form-radius           corner radius of fields and buttons in the Round and Pill layouts (default 6px / 25px)
+ *   --ppress-form-font             font family (default: the form's builder setting, else the theme's font)
+ *   --ppress-form-bg               form card background (default: the builder setting, see below)
+ *   --ppress-form-text             headline and label colour on the card (default: the builder setting, see below)
+ *   --ppress-form-border           field border colour (default: the builder setting, see below)
+ *
+ * While every colour of the card and its fields is left at its builder default, the card follows the theme:
+ * its background is --ppress-form-bg, else --ppress-surface, else --ppress-bg, else the theme.json "base" preset,
+ * and its text, fields and borders take --ppress-text, --ppress-text-muted, --ppress-bg and --ppress-border (or
+ * the "contrast" and "base" presets). Without any of them every colour is the builder default, as before. Once
+ * an admin changes any of those colours, all of them are printed as set; only --ppress-form-bg, -text and -border
+ * still override them.
+ *
+ * The --_pp-f-* properties are private. Each holds the theme's value, or is invalid when the theme has none, so
+ * "var(--_pp-f-bg, #ffffff)" means "the theme's card background, else #ffffff". --_pp-p-* are set on body by
+ * RegisterScripts::theme_preset_css() on theme.json themes (in builds that have it); elsewhere they are unset.
+ *
+ * A background or text colour is only taken from the theme when the theme also gives the other one, so a theme
+ * that sets, say, only --ppress-surface never puts the default dark labels on a dark card. "color-mix(in srgb,
+ * A 100%, B 0%)" is A, but invalid when B is. The --ppress-form-* properties are explicit and always apply.
+ */
+:where(.pp-form-container, .pp-form-container .pp-form-wrapper.ppBuildScratch) {
+    --_pp-f-bg-in: var(--ppress-form-bg, var(--ppress-surface, var(--ppress-bg, var(--_pp-p-bg))));
+    --_pp-f-text-in: var(--ppress-form-text, var(--ppress-text, var(--_pp-p-text)));
+    --_pp-f-bg: var(--ppress-form-bg, color-mix(in srgb, var(--_pp-f-bg-in) 100%, var(--_pp-f-text-in) 0%));
+    --_pp-f-text: var(--ppress-form-text, color-mix(in srgb, var(--_pp-f-text-in) 100%, var(--_pp-f-bg-in) 0%));
+    --_pp-f-muted: color-mix(in srgb, var(--ppress-text-muted, color-mix(in oklab, var(--_pp-f-text) 85%, var(--_pp-f-bg))) 100%, var(--_pp-f-bg) 0%);
+    /* fields, and the links under the card, sit on the page background */
+    --_pp-f-field-bg: color-mix(in srgb, var(--ppress-bg, var(--_pp-p-bg)) 100%, var(--ppress-text, var(--_pp-p-text)) 0%);
+    --_pp-f-field-text: color-mix(in srgb, var(--ppress-text, var(--_pp-p-text)) 100%, var(--ppress-bg, var(--_pp-p-bg)) 0%);
+    --_pp-f-field-muted: color-mix(in srgb, var(--ppress-text-muted, color-mix(in oklab, var(--_pp-f-field-text) 85%, var(--_pp-f-field-bg))) 100%, var(--_pp-f-field-bg) 0%);
+    /* placeholders: lighter than muted text, so they don't read as a typed value */
+    --_pp-f-placeholder: color-mix(in srgb, var(--ppress-text-muted, color-mix(in oklab, var(--_pp-f-field-text) 60%, var(--_pp-f-field-bg))) 100%, var(--_pp-f-field-bg) 0%);
+    --_pp-f-border: var(--ppress-form-border, color-mix(in srgb, var(--ppress-border, color-mix(in srgb, var(--_pp-f-field-text) 18%, transparent)) 100%, var(--_pp-f-field-bg) 0%));
+    /* the "Flat" layout's filled fields: a tint of the card */
+    --_pp-f-flat: color-mix(in srgb, var(--_pp-f-text) 5%, var(--_pp-f-bg));
+}
+
+/* visually hidden, still read by screen readers. Used for field labels in placeholder-only form designs. */
+.ppress-sr-only {
+    border: 0 !important;
+    clip: rect(1px, 1px, 1px, 1px) !important;
+    -webkit-clip-path: inset(50%) !important;
+    clip-path: inset(50%) !important;
+    height: 1px !important;
+    width: 1px !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    position: absolute !important;
+    white-space: nowrap !important;
+    word-wrap: normal !important;
+}
+
+.pp-form-container .pp-form-wrapper.ppBuildScratch {
+    font-family: var(--ppress-form-font, inherit);
+}
+
+/* zero specificity: a theme's own rules for form controls still apply */
+:where(.pp-form-container .pp-form-wrapper.ppBuildScratch) * {
+    font-family: inherit;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch .ppbs-headline,
@@ -911,13 +993,13 @@ html .pp-form-container .select2 input.select2-search__field {
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppfl-pill .pp-form-field-wrap input:not([type=radio]):not([type=checkbox]),
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppfl-pill .pp-form-field-wrap select,
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppfl-pill .pp-form-field-wrap textarea {
-    border-radius: 25px !important;
+    border-radius: var(--ppress-form-radius, 25px) !important;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppfl-round .pp-form-field-wrap input:not([type=radio]):not([type=checkbox]),
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppfl-round .pp-form-field-wrap select,
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppfl-round .pp-form-field-wrap textarea {
-    border-radius: 6px !important;
+    border-radius: var(--ppress-form-radius, 6px) !important;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppfl-material .pp-form-field-wrap input:not([type=radio]):not([type=checkbox]),
@@ -1000,9 +1082,9 @@ html .pp-form-container .select2 input.select2-search__field {
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch .pp-form-submit-button-wrap input[type="submit"] {
-    background: #000000;
+    background: var(--ppress-form-accent, #000000);
     border: none;
-    color: #ffffff;
+    color: var(--ppress-form-accent-contrast, #ffffff);
     font-weight: bold;
     font-size: 16px;
     line-height: 1;
@@ -1020,11 +1102,11 @@ html .pp-form-container .select2 input.select2-search__field {
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppsbl-pill .pp-form-submit-button-wrap input[type="submit"] {
-    border-radius: 25px !important;
+    border-radius: var(--ppress-form-radius, 25px) !important;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppsbl-round .pp-form-submit-button-wrap input[type="submit"] {
-    border-radius: 6px !important;
+    border-radius: var(--ppress-form-radius, 6px) !important;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch .pp-form-submit-button-wrap input[type="submit"]:hover,
@@ -1067,6 +1149,7 @@ html .pp-form-container .select2 input.select2-search__field {
     margin-bottom: 4%;
 }
 
+/* "Full Stretched Width": the button is a bar across the bottom of the form card. */
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppsbw-full-width .pp-form-submit-button-wrap input[type="submit"] {
     width: 100% !important;
     position: absolute !important;
@@ -1075,21 +1158,18 @@ html .pp-form-container .select2 input.select2-search__field {
     left: 0 !important;
     display: block;
     margin: 0;
-}
-
-.pp-form-container .pp-form-wrapper.ppBuildScratch.ppsbw-full-width .pp-form-submit-button-wrap input[type="submit"] {
     border-top-right-radius: 0 !important;
     border-top-left-radius: 0 !important;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppsbw-full-width.ppsbl-pill {
-    border-bottom-right-radius: 25px !important;
-    border-bottom-left-radius: 25px !important;
+    border-bottom-right-radius: var(--ppress-form-radius, 25px) !important;
+    border-bottom-left-radius: var(--ppress-form-radius, 25px) !important;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch.ppsbw-full-width.ppsbl-round {
-    border-bottom-right-radius: 6px !important;
-    border-bottom-left-radius: 6px !important;
+    border-bottom-right-radius: var(--ppress-form-radius, 6px) !important;
+    border-bottom-left-radius: var(--ppress-form-radius, 6px) !important;
 }
 
 .pp-form-container .pp-form-wrapper.ppBuildScratch a.pp-button-social-login:last-of-type {
@@ -1143,8 +1223,9 @@ html .pp-form-container .select2 input.select2-search__field {
 #profilepress-myaccount-wrapper .ppmyac-dashboard-item.isactive {
     z-index: 2;
     color: var(--_pp-t-on-accent, #fff);
-    background-color: var(--_pp-t-accent, #007bff);
-    border-color: var(--_pp-t-accent, #007bff);
+    /* #0072ed: the smallest darkening of the original #007bff that gives white text 4.5:1 */
+    background-color: var(--_pp-t-accent, #0072ed);
+    border-color: var(--_pp-t-accent, #0072ed);
 }
 
 #profilepress-myaccount-wrapper .ppmyac-dashboard-item:first-child {
@@ -1214,6 +1295,15 @@ html .pp-form-container .select2 input.select2-search__field {
     outline: none;
     text-shadow: none;
     box-shadow: none;
+}
+
+/* keyboard focus: a ring in the text colour with a gap in the background colour, as on the checkout buttons. One of
+   the two contrasts with any page, including mid-tone ones where an accent-coloured ring doesn't. */
+#profilepress-myaccount-wrapper .profilepress-myaccount-nav a:focus-visible {
+    z-index: 3;
+    outline: 2px solid var(--_pp-t-text, #000);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--_pp-t-bg, #fff);
 }
 
 #profilepress-myaccount-wrapper .profilepress-myaccount-content h2,
@@ -1602,7 +1692,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     width: 100%;
     box-sizing: border-box;
     font-size: 15px;
-    color: #666;
+    color: var(--_pp-t-muted, #666);
     margin-bottom: 30px;
     opacity: 0;
 }
@@ -1620,7 +1710,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-default-profile-cover {
-    background-color: #eee;
+    background-color: var(--_pp-t-surface, #eee);
     box-sizing: border-box;
     position: relative;
 }
@@ -1641,7 +1731,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-header {
     position: relative;
     padding: 0 0 25px 0;
-    border-bottom: solid 2px #eee;
+    border-bottom: solid 2px var(--_pp-t-border, #eee);
     min-height: 85px;
     box-sizing: content-box;
 }
@@ -1663,14 +1753,15 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 }
 
 .pp-form-wrapper.ppress-default-profile a.ppress-dpf-edit-a {
-    color: #aaaaaa;
+    /* #767676: the lightest grey with 4.5:1 on white (#aaaaaa was 2.3:1). */
+    color: var(--_pp-t-muted, #767676);
     text-decoration: none;
     border-bottom: 0;
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-headericon a:hover,
 .pp-form-wrapper.ppress-default-profile a.ppress-dpf-edit-a.active {
-    color: #007bff;
+    color: var(--_pp-t-accent, #0072ed);
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-photo {
@@ -1696,8 +1787,8 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     overflow: hidden;
     margin: 0;
     box-shadow: none;
-    background: #fff;
-    border: 5px solid #fff;
+    background: var(--_pp-t-bg, #fff);
+    border: 5px solid var(--_pp-t-bg, #fff);
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-meta {
@@ -1709,14 +1800,14 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-main-meta {
     padding: 10px 0 0 0;
-    color: #999999;
+    color: var(--_pp-t-muted, #767676);
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-name {
     font-size: 24px;
     font-weight: bold;
     margin-right: 30px;
-    color: #555555;
+    color: var(--_pp-t-text, #555555);
     line-height: 1.7em;
 }
 
@@ -1762,7 +1853,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-nav-item a:hover {
-    background: #555;
+    background: var(--_pp-dpf-nav-hover, #555);
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-nav-item .ppress-material-icons {
@@ -1779,7 +1870,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-nav-item.ppress-dpf-active a {
-    background: #007bff;
+    background: #0072ed;
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-body {
@@ -1793,7 +1884,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 .pp-form-wrapper.ppress-default-profile .pp-user-comment-no-item {
     text-align: center;
     padding-top: 20px;
-    color: #666;
+    color: var(--_pp-t-muted, #666);
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-note .ppress-material-icons {
@@ -1808,7 +1899,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     margin-top: 10px;
     display: block;
     font-size: 16px;
-    color: #888;
+    color: var(--_pp-t-muted, #767676);
 }
 
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-profile-note a {
@@ -1827,7 +1918,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 .pp-form-wrapper.ppress-default-profile .ppress-dpf-item-label {
     display: block;
     margin: 0 0 8px 0;
-    border-bottom: solid 2px #eee;
+    border-bottom: solid 2px var(--_pp-t-border, #eee);
     padding-bottom: 4px;
     font-size: 15px;
     line-height: 22px;
@@ -2152,7 +2243,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     max-width: 250px;
     margin: 0 auto;
     color: #ffffff;
-    background: #007bff;
+    background: #0072ed;
 }
 
 /************* Comment list CSS **************/
@@ -2454,6 +2545,14 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
     -webkit-appearance: none;
 }
 
+/* keyboard focus: a ring in the text colour with a gap in the background colour, as on the checkout buttons. The rule
+   above hides the outline for mouse clicks; this one beats it for the keyboard. */
+.pp-member-directory .ppressmd-member-directory-header .ppressmd-button:focus-visible {
+    outline: 2px solid var(--_pp-t-text, #000) !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 0 2px var(--_pp-t-bg, #fff) !important;
+}
+
 .pp-member-directory .ppressmd-members-total-wrap {
     text-align: center;
     margin: 0 0 10px 0;
@@ -2617,7 +2716,7 @@ html .select2.select2-container .select2-selection.select2-selection--multiple i
 }
 
 .pp-member-directory .ppmd-pagination-wrap .page-numbers.current {
-    background: var(--ppress-md-pagination-active-bg, var(--_pp-t-accent, #007bff)) !important;
+    background: var(--ppress-md-pagination-active-bg, var(--_pp-t-accent, #0072ed)) !important;
     color: var(--ppress-md-pagination-active-text, var(--_pp-t-on-accent, #ffffff)) !important;
 }
 

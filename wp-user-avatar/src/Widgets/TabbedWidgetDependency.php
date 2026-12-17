@@ -5,9 +5,18 @@ namespace ProfilePress\Core\Widgets;
 use ProfilePress\Core\Classes\LoginAuth;
 use ProfilePress\Core\Classes\PasswordReset;
 use ProfilePress\Core\Classes\RegistrationAuth;
+use ProfilePress\Core\ShortcodeParser\FormProcessor;
 
 class TabbedWidgetDependency
 {
+    /**
+     * 'success' when the last password reset or registration message returned was a success, 'error' otherwise.
+     * The messages are plain text, so the widget reads this to give its notice role="status" or role="alert".
+     *
+     * @var string
+     */
+    public static $last_status_type = 'error';
+
     /**
      * Wrapper function for login authentication
      *
@@ -22,9 +31,18 @@ class TabbedWidgetDependency
             return ppress_invalid_form_submission_message();
         }
 
-        $login_status = LoginAuth::login_auth($username, $password);
+        $login_status = ! empty($_POST['ppress_2fa_request']) ?
+            // the second step: the member's 2FA code, for the sign-in that waited for it.
+            LoginAuth::login_2fa_step(LoginAuth::STEP_LOGIN_FORM) :
+            LoginAuth::login_auth($username, $password, 'true', 0, '', LoginAuth::STEP_LOGIN_FORM);
 
-        if ($login_status->get_error_code() == 'pp2fa_auth_code_invalid') {
+        $twofa_step = LoginAuth::login_step_of($login_status);
+
+        if ($twofa_step) {
+            // frontend.js shows the step in place of the widget's login form.
+            $twofa_step['target'] = ['type' => 'tabbed', 'id' => 0];
+            FormProcessor::set_global_state('login_2fa_step', $twofa_step);
+        } elseif ($login_status->get_error_code() == 'pp2fa_auth_code_invalid') {
             $GLOBALS['pp_form_processor_tab_widget_is_2fa'] = true;
         }
 
@@ -43,11 +61,15 @@ class TabbedWidgetDependency
      */
     static function retrieve_password_process($user_login)
     {
+        self::$last_status_type = 'error';
+
         if (isset($_POST['tabbed_reset_passkey'])) {
             /** @var \WP_Error|string $password_reset */
             $password_reset = PasswordReset::rate_limited_retrieve_password($user_login);
 
             if ( ! is_wp_error($password_reset)) {
+                self::$last_status_type = 'success';
+
                 return apply_filters('ppress_password_reset_success_text', esc_html__('Check your email for further instructions.', 'wp-user-avatar'));
             }
 
@@ -70,6 +92,8 @@ class TabbedWidgetDependency
      */
     public static function registration($username, $password, $email)
     {
+        self::$last_status_type = 'error';
+
         if (apply_filters('ppress_disable_tab_widget_registration', false)) return '';
 
         // The tab widget must have been rendered somewhere on the site for this registration path to be usable.
@@ -99,6 +123,11 @@ class TabbedWidgetDependency
         );
 
         $notice = RegistrationAuth::register_new_user($data);
+
+        // RegistrationAuth marks its success message with role="status".
+        if (is_string($notice) && strpos($notice, 'role="status"') !== false) {
+            self::$last_status_type = 'success';
+        }
 
         // remove and return the div wrapped success or error message.
         preg_match('/<div class=".+">(.+)<\/div>/', $notice, $matches);

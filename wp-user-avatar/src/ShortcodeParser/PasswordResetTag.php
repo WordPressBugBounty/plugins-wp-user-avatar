@@ -38,7 +38,7 @@ class PasswordResetTag extends FormProcessor
             $password_reset_status = $this->password_reset_form_error[$id];
         }
 
-        $password_reset_status = apply_filters('ppress_password_reset_notice', $password_reset_status, $id);
+        $password_reset_status = ppress_form_notice_a11y(apply_filters('ppress_password_reset_notice', $password_reset_status, $id));
 
         $attribution_start = apply_filters('ppress_hide_attribution', '<!-- This form was created and powered by ProfilePress WordPress plugin - https://profilepress.com -->' . "\r\n");
         $attribution_end   = apply_filters('ppress_hide_attribution', "\r\n" . '<!-- / ProfilePress WordPress plugin. -->' . "\r\n");
@@ -161,7 +161,7 @@ class PasswordResetTag extends FormProcessor
             if ( ! $form_instance) return '';
             $password_reset_css = $form_instance->minified_form_css();
         } else {
-            $password_reset_css = FR::get_form_meta($form_id, FR::PASSWORD_RESET_TYPE, FR::FORM_CSS);
+            $password_reset_css = ppress_strip_form_google_fonts(FR::get_form_meta($form_id, FR::PASSWORD_RESET_TYPE, FR::FORM_CSS), $form_id, FR::PASSWORD_RESET_TYPE);
         }
 
         return "<style type=\"text/css\">\r\n $password_reset_css \r\n</style>";

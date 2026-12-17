@@ -50,7 +50,7 @@ class PasswordResetBuilder
         $class       = 'class="' . esc_attr($atts['class']) . '"';
         $placeholder = 'placeholder="' . esc_attr($atts['placeholder']) . '"';
         $id          = ! empty($atts['id']) ? 'id="' . esc_attr($atts['id']) . '"' : null;
-        $value       = isset($_POST['user_login']) ? 'value="' . esc_attr($_POST['user_login']) . '"' : 'value=""';
+        $value       = isset($_POST['user_login']) ? 'value="' . ppress_neutralize_shortcodes(esc_attr($_POST['user_login'])) . '"' : 'value=""';
 
         $title = 'title="' . esc_attr($atts['title']) . '"';
 

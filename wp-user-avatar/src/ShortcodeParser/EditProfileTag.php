@@ -48,7 +48,7 @@ class EditProfileTag extends FormProcessor
             $response = wp_kses_post(html_entity_decode(EditUserProfile::get_success_message($id)));
         }
 
-        $response = apply_filters('ppress_edit_profile_status', $response, $id);
+        $response = ppress_form_notice_a11y(apply_filters('ppress_edit_profile_status', $response, $id));
 
         $attribution_start = apply_filters('ppress_hide_attribution', '<!-- This form was created and powered by ProfilePress WordPress plugin - https://profilepress.com -->' . "\r\n");
         $attribution_end   = apply_filters('ppress_hide_attribution', "\r\n" . '<!-- / ProfilePress WordPress plugin. -->' . "\r\n");

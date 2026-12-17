@@ -80,7 +80,7 @@ class GlobalShortcodes
     {
         $tag = '<form method="post" data-pp-form-submit="login">';
         $tag .= self::melange_hidden_fields();
-        $tag .= '<input type="hidden" name="pp_current_url" value="' . esc_attr(ppress_get_current_url_raw()) . '">';
+        $tag .= '<input type="hidden" name="pp_current_url" value="' . ppress_neutralize_shortcodes(esc_attr(ppress_get_current_url_raw())) . '">';
         $tag .= do_shortcode($content);
         $tag .= '</form>';
 

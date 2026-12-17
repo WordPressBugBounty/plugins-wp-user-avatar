@@ -169,7 +169,9 @@ abstract class AbstractBuildScratch extends AbstractTheme
 
         $data                                        = parent::default_metabox_settings();
         $data['buildscratch_form_width']             = '400px';
-        $data['buildscratch_form_font_family']       = 'Merriweather';
+        // 'inherit' uses the theme's font, unless ProfilePress doesn't follow the theme's styling (see
+        // follows_theme_colours()). Forms saved with a named font keep it.
+        $data['buildscratch_form_font_family']       = apply_filters('ppress_follow_theme_styles', true) ? 'inherit' : 'Merriweather';
         $data['buildscratch_remove_form_frame']      = 'false';
         $data['buildscratch_hide_required_asterisk'] = 'false';
         $data['buildscratch_form_bg_color']          = '#ffffff';
@@ -624,6 +626,50 @@ HTML;
 
     }
 
+    /**
+     * Builder settings for the colours of the form card and its fields. They are chosen as a set, so the card only
+     * follows the theme while all of them are at their defaults.
+     */
+    const THEME_COLOUR_SETTINGS = [
+        'buildscratch_form_bg_color',
+        'buildscratch_label_color',
+        'buildscratch_description_color',
+        'buildscratch_field_value_color',
+        'buildscratch_field_placeholder_color',
+        'buildscratch_field_icon_color',
+        'buildscratch_field_border_color',
+        'buildscratch_field_border_focus_color',
+        'buildscratch_field_bg_color',
+        'buildscratch_field_bg_focus_color',
+    ];
+
+    /**
+     * Whether the form card takes its colours from the theme: true while the admin has left every colour of the
+     * card and its fields at its default. On themes that set none of ProfilePress's colour properties or presets
+     * the form looks the same either way.
+     *
+     * Defaults to false when add_filter('ppress_follow_theme_styles', '__return_false') turns off following the
+     * theme's styling everywhere; form_css() then also resets the --ppress-form-* properties, so forms look as they
+     * did before on any theme.
+     *
+     * @return bool
+     */
+    public function follows_theme_colours()
+    {
+        $defaults = $this->default_metabox_settings();
+
+        $follow = (bool)apply_filters('ppress_follow_theme_styles', true);
+
+        foreach ($follow ? self::THEME_COLOUR_SETTINGS : [] as $key) {
+            if (strtolower(trim((string)$this->get_meta($key))) !== strtolower(trim((string)($defaults[$key] ?? '')))) {
+                $follow = false;
+                break;
+            }
+        }
+
+        return (bool)apply_filters('ppress_form_follow_theme_colours', $follow, $this->form_id, $this->form_type);
+    }
+
     public function form_css()
     {
         $form_id   = $this->form_id;
@@ -631,8 +677,9 @@ HTML;
 
         $width                          = esc_html($this->get_meta('buildscratch_form_width'));
         $form_bg_color                  = esc_html($this->get_meta('buildscratch_form_bg_color'));
-        $form_font_family               = esc_html($this->get_meta('buildscratch_form_font_family'));
-        $form_font_family_plus_to_space = str_replace('+', ' ', $form_font_family);
+        // only letters, digits, spaces, "+" and "-" can appear in a font name; anything else is dropped from the CSS.
+        $form_font_family               = preg_replace('/[^A-Za-z0-9 +\-]/', '', (string)$this->get_meta('buildscratch_form_font_family'));
+        $form_font_family_plus_to_space = trim(str_replace('+', ' ', $form_font_family));
         $value_font_size                = esc_html($this->get_meta('buildscratch_field_value_font_size'));
         $field_icon_color               = esc_html($this->get_meta('buildscratch_field_icon_color'));
         $field_border_color             = esc_html($this->get_meta('buildscratch_field_border_color'));
@@ -668,18 +715,90 @@ HTML;
                 break;
         }
 
-        $google_font = apply_filters('ppress_disable_google_fonts', false) || in_array($form_font_family, ['Arial', 'Lucida'], true) ? '' :
+        // the colours the card and its fields are drawn with. See "--ppress-form-bg" in frontend.css.
+        if ($this->follows_theme_colours()) {
+            $card_bg           = "var(--_pp-f-bg, $form_bg_color)";
+            $card_text         = "var(--_pp-f-muted, $field_value_color)";
+            $label_color       = "var(--_pp-f-text, $field_label_color)";
+            $description_color = "var(--_pp-f-muted, $description_color)";
+            $field_bg          = "var(--_pp-f-field-bg, $field_bg_color)";
+            $field_bg_focus    = "var(--_pp-f-field-bg, $field_bg_focus_color)";
+            $field_text        = "var(--_pp-f-field-text, $field_value_color)";
+            $field_placeholder = "var(--_pp-f-placeholder, $field_placeholder_color)";
+            $field_icon        = "var(--_pp-f-field-muted, $field_icon_color)";
+            $field_border      = "var(--_pp-f-border, $field_border_color)";
+            $field_focus       = "var(--_pp-f-field-muted, $field_border_focus_color)";
+            $bottom_link_color = "var(--_pp-f-field-muted, $field_value_color)";
+            // frontend.css gives these two layouts fixed light colours with !important.
+            $layout_css = <<<CSS
+.pp-form-container #pp-$form_type-$form_id.ppBuildScratch.ppfl-flat .pp-form-field-wrap input:not([type=radio]):not([type=checkbox]),
+.pp-form-container #pp-$form_type-$form_id.ppBuildScratch.ppfl-flat .pp-form-field-wrap select,
+.pp-form-container #pp-$form_type-$form_id.ppBuildScratch.ppfl-flat .pp-form-field-wrap textarea {
+    background: var(--_pp-f-flat, #f7f7f7) !important;
+}
+
+.pp-form-container #pp-$form_type-$form_id.ppBuildScratch.ppfl-material .pp-form-field-wrap input:not([type=radio]):not([type=checkbox]),
+.pp-form-container #pp-$form_type-$form_id.ppBuildScratch.ppfl-material .pp-form-field-wrap select,
+.pp-form-container #pp-$form_type-$form_id.ppBuildScratch.ppfl-material .pp-form-field-wrap textarea {
+    border-bottom-color: var(--_pp-f-border, #dbdbdb) !important;
+}
+
+CSS;
+        } else {
+            $card_bg           = "var(--ppress-form-bg, $form_bg_color)";
+            $card_text         = $field_value_color;
+            $label_color       = "var(--ppress-form-text, $field_label_color)";
+            $field_bg          = $field_bg_color;
+            $field_bg_focus    = $field_bg_focus_color;
+            $field_text        = $field_value_color;
+            $field_placeholder = $field_placeholder_color;
+            $field_icon        = $field_icon_color;
+            $field_border      = "var(--ppress-form-border, $field_border_color)";
+            $field_focus       = $field_border_focus_color;
+            $bottom_link_color = $field_value_color;
+            $layout_css        = '';
+        }
+
+        $inherit_font = in_array(strtolower($form_font_family_plus_to_space), ['', 'inherit'], true);
+
+        $web_safe_fonts = ['Arial', 'Lucida', 'Comic Sans MS', 'Courier New', 'Georgia', 'Helvetica', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana'];
+
+        // Google Fonts are off by default (privacy and speed); see ppress_form_load_google_fonts().
+        $google_font = $inherit_font || in_array($form_font_family_plus_to_space, $web_safe_fonts, true) || ! ppress_form_load_google_fonts($form_id, $form_type) ? '' :
             "@import url('https://fonts.googleapis.com/css?family={$form_font_family}:300,400,600,700&display=swap');";
+
+        // --ppress-form-font lets a theme set the form font without fighting this ID selector.
+        $font_stack = $inherit_font ? 'inherit' : "'$form_font_family_plus_to_space',-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,Oxygen-Sans,Ubuntu,Cantarell,\"Helvetica Neue\",sans-serif";
+
+        $follow_theme_styles = (bool)apply_filters('ppress_follow_theme_styles', true);
+
+        if ( ! $follow_theme_styles) {
+            // without the theme's styling (ppress_follow_theme_styles): a theme's --ppress-form-* values don't reach the
+            // form, which and whose controls all take the builder's font, as before.
+            $font_css = ".pp-form-container #pp-$form_type-$form_id.ppBuildScratch {";
+            foreach (['accent', 'accent-contrast', 'radius', 'font', 'bg', 'text', 'border'] as $property) {
+                $font_css .= "--ppress-form-$property:initial!important;";
+            }
+            $font_css .= "}\n.pp-form-container #pp-$form_type-$form_id.ppBuildScratch,\n.pp-form-container #pp-$form_type-$form_id.ppBuildScratch * {\n    font-family: $font_stack;\n}\n";
+        } else {
+            $font_css = ".pp-form-container #pp-$form_type-$form_id.ppBuildScratch {\n    font-family: var(--ppress-form-font, $font_stack);\n}\n";
+        }
+
+        if ($follow_theme_styles && ! $inherit_font) {
+            // a font chosen in the builder should reach the form controls too, which don't inherit fonts by default.
+            $font_css .= ".pp-form-container #pp-$form_type-$form_id.ppBuildScratch :is(input, select, textarea, button) {\n    font-family: inherit;\n}\n";
+        }
 
         return <<<CSS
 $google_font
 
+$font_css
 #pp-$form_type-$form_id-wrap $status_class {
   border-radius: 5px;
   font-size: 16px;
   line-height: 1.471;
   padding: 10px;
-  background-color: #e74c3c;
+  background-color: #c0392b;
   color: #ffffff;
   font-weight: normal;
   text-align: center;
@@ -692,7 +811,7 @@ $google_font
 }
 
 #pp-$form_type-$form_id-wrap $status_class.success {
-  background-color: #2ecc71;
+  background-color: #1f874b;
   color: #ffffff;
 }
 
@@ -709,8 +828,8 @@ $google_font
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch {
-    background: $form_bg_color;
-    color: $field_value_color;
+    background: $card_bg;
+    color: $card_text;
     font-size: {$value_font_size}px;
 }
 
@@ -718,28 +837,23 @@ $google_font
     position: relative;
 }
 
-.pp-form-container #pp-$form_type-$form_id.ppBuildScratch,
-.pp-form-container #pp-$form_type-$form_id.ppBuildScratch * {
-    font-family: '$form_font_family_plus_to_space',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Oxygen-Sans,Ubuntu,Cantarell,"Helvetica Neue",sans-serif;
-}
-
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap input,
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap select,
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap textarea {
     font-size: {$value_font_size}px;
-    border-color: $field_border_color;
-    background: $field_bg_color;
-    color :$field_value_color; 
+    border-color: $field_border;
+    background: $field_bg;
+    color: $field_text;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap .pp-form-material-icons {
-    color: $field_icon_color;
+    color: $field_icon;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-checkbox-wrap label,
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-radio-wrap label {
     font-size: {$value_font_size}px;
-    color :$field_value_color;
+    color: $card_text;
     vertical-align: middle;
 }
 
@@ -748,29 +862,29 @@ $google_font
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap select:focus,
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap textarea:focus {
     outline: 0;
-    background: $field_bg_focus_color;
-    border-color: $field_border_focus_color;
-    box-shadow: 0 0 0 1px $field_border_focus_color;
+    background: $field_bg_focus;
+    border-color: $field_focus;
+    box-shadow: 0 0 0 1px $field_focus;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap ::placeholder{
-  color: $field_placeholder_color;
+  color: $field_placeholder;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap ::-webkit-input-placeholder{
-  color: $field_placeholder_color;
+  color: $field_placeholder;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap ::-moz-placeholder{
-  color: $field_placeholder_color;
+  color: $field_placeholder;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap :-moz-placeholder{
-  color: $field_placeholder_color;
+  color: $field_placeholder;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap :-ms-input-placeholder{
-  color: $field_placeholder_color;
+  color: $field_placeholder;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .ppbs-headline,
@@ -778,11 +892,11 @@ $google_font
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch h2,
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch h3,
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch {
-    color: $field_label_color;
+    color: $label_color;
 }
 
 .pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-field-wrap .pp-form-label-wrap .pp-form-label {
-    color: $field_label_color;
+    color: $label_color;
     font-size: {$field_label_font_size}px;
     font-weight: $field_label_font_weight;
 }
@@ -792,11 +906,11 @@ $google_font
     text-align: $description_alignment;
 }
 
-.pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-submit-button-wrap input[type="submit"] {
+$layout_css.pp-form-container #pp-$form_type-$form_id.ppBuildScratch .pp-form-submit-button-wrap input[type="submit"] {
 	font-size: {$submit_button_font_size}px;
 	font-weight: $submit_button_font_weight;
-	background: $submit_button_bg_color;
-	color: $submit_button_text_color;
+	background: var(--ppress-form-accent, $submit_button_bg_color);
+	color: var(--ppress-form-accent-contrast, $submit_button_text_color);
 	top: auto;
 }
 
@@ -837,19 +951,20 @@ $google_font
     text-align: center;
 }
 
-.pp-form-container .ppress-form-bottom-links a {
-        line-height: 22px;
-        font-size: 14px;
-        color: $field_value_color !important;
-        display: inline-block;
-        text-decoration: none!important;
-        font-weight: 400;
-        text-align: center;
-        border-bottom: none!important;
+.pp-form-container:where(#pp-$form_type-$form_id-wrap) .ppress-form-bottom-links a {
+    line-height: 22px;
+    font-size: 14px;
+    color: $bottom_link_color !important;
+    display: inline-block;
+    text-decoration: none !important;
+    font-weight: 400;
+    text-align: center;
+    border-bottom: none !important;
 }
 
-.pp-form-container .ppress-form-bottom-links a:hover {
-    text-decoration: underline!important;
+.pp-form-container:where(#pp-$form_type-$form_id-wrap) .ppress-form-bottom-links a:hover,
+.pp-form-container:where(#pp-$form_type-$form_id-wrap) .ppress-form-bottom-links a:focus {
+    text-decoration: underline !important;
 }
 CSS;
 

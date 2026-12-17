@@ -46,10 +46,26 @@ class Reviews
         add_filter('comments_template_query_args', [$this, 'hide_from_theme_comments']);
         add_filter('get_comments_number', [$this, 'theme_comments_number'], 10, 2);
         add_filter('admin_comment_types_dropdown', [$this, 'admin_type']);
-        add_filter('comment_text', [$this, 'admin_stars'], 10, 2);
+        // late, so it replaces the text core's comment_text filters (incl. wp_kses_post) built from the review.
+        add_filter('comment_text', [$this, 'admin_stars'], 99, 2);
 
         add_filter('ppress_lms_catalog_sort_options', [$this, 'sort_option']);
         add_filter('ppress_lms_catalog_query_args', [$this, 'sort_query'], 10, 3);
+    }
+
+    /**
+     * Cleans review text for storage. Reviews are plain text: sanitize_textarea_field() keeps markup written as
+     * "< a ...>" (space after "<"), which wp_kses_post() on the admin Comments screen rebuilds into a real element,
+     * and wp_insert_comment() skips the KSES filtering core's comment paths apply. So every tag is also removed the
+     * way KSES parses them.
+     *
+     * @param string $content
+     *
+     * @return string
+     */
+    public static function sanitize_content($content)
+    {
+        return trim(mb_substr(wp_kses(sanitize_textarea_field((string)$content), []), 0, 5000));
     }
 
     public static function is_enabled()
@@ -107,7 +123,7 @@ class Reviews
         }
 
         $rating  = absint($rating);
-        $content = trim(mb_substr(sanitize_textarea_field($content), 0, 5000));
+        $content = self::sanitize_content($content);
 
         if ($rating < 1 || $rating > 5) {
             return new \WP_Error('invalid_rating', esc_html__('Choose a rating from 1 to 5 stars.', 'wp-user-avatar'));
@@ -364,7 +380,7 @@ class Reviews
                         <?php endfor; ?>
                     </fieldset>
                     <label class="screen-reader-text" for="ppress-lms-review-text"><?php esc_html_e('Your review', 'wp-user-avatar'); ?></label>
-                    <textarea id="ppress-lms-review-text" name="review" rows="4" maxlength="5000" placeholder="<?php esc_attr_e('What did you think of the course? (optional)', 'wp-user-avatar'); ?>"><?php echo $own ? esc_textarea($own->comment_content) : ''; ?></textarea>
+                    <textarea id="ppress-lms-review-text" name="review" rows="4" maxlength="5000" placeholder="<?php esc_attr_e('What did you think of the course? (optional)', 'wp-user-avatar'); ?>"><?php echo $own ? esc_textarea(wp_specialchars_decode($own->comment_content, ENT_QUOTES)) : ''; ?></textarea>
                     <input type="hidden" name="ppress_lms_review" value="<?php echo esc_attr($course->get_id()); ?>">
                     <?php wp_nonce_field('ppress_lms_review_' . $course->get_id()); ?>
                     <button type="submit" class="ppress-lms-btn ppress-lms-btn-primary"><?php echo $own ? esc_html__('Update review', 'wp-user-avatar') : esc_html__('Submit review', 'wp-user-avatar'); ?></button>
@@ -440,6 +456,9 @@ class Reviews
 
     /**
      * Shows the rating next to reviews in the Comments screen.
+     *
+     * Reviews are plain text, so the stored content is escaped and printed as such rather than the HTML
+     * core's comment_text filters produced from it; this also defuses reviews saved before tags were stripped.
      */
     public function admin_stars($text, $comment = null)
     {
@@ -447,7 +466,9 @@ class Reviews
 
         $rating = (int)get_comment_meta($comment->comment_ID, self::META_RATING, true);
 
-        return '<p><strong>' . esc_html(str_repeat('★', $rating) . str_repeat('☆', 5 - $rating)) . '</strong></p>' . $text;
+        $rating = max(0, min(5, $rating));
+
+        return '<p><strong>' . esc_html(str_repeat('★', $rating) . str_repeat('☆', 5 - $rating)) . '</strong></p>' . wpautop(esc_html($comment->comment_content));
     }
 
     public function sort_option($options)

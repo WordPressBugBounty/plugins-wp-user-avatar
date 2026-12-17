@@ -3,6 +3,7 @@
 namespace ProfilePress\Core\ShortcodeParser\Builder;
 
 use ProfilePress\Core\Classes\FormRepository;
+use ProfilePress\Core\ShortcodeParser\FormProcessor;
 
 /**
  * Parser for the child-shortcode of login form
@@ -55,7 +56,7 @@ class LoginFormBuilder
         $class       = ! empty($atts['class']) ? 'class="' . esc_attr($atts['class']) . '"' : null;
         $placeholder = ! empty($atts['placeholder']) ? 'placeholder="' . esc_attr($atts['placeholder']) . '"' : null;
         $id          = ! empty($atts['id']) ? 'id="' . esc_attr($atts['id']) . '"' : null;
-        $value       = ! empty($atts['value']) ? 'value="' . esc_attr($atts['value']) . '"' : 'value="' . esc_attr(ppressPOST_var('login_username', '')) . '"';
+        $value       = ! empty($atts['value']) ? 'value="' . esc_attr($atts['value']) . '"' : 'value="' . ppress_neutralize_shortcodes(esc_attr(ppressPOST_var('login_username', ''))) . '"';
 
         $title    = 'title="' . esc_attr($atts['title']) . '"';
         $required = isset($atts['required']) && ($atts['required'] === true || $atts['required'] == 'true') ? 'required="required"' : null;
@@ -95,7 +96,9 @@ class LoginFormBuilder
         $placeholder = 'placeholder="' . esc_attr($atts['placeholder']) . '"';
 
         $id       = ! empty($atts['id']) ? 'id="' . esc_attr($atts['id']) . '"' : null;
-        $value    = ! empty($atts['value']) ? 'value="' . esc_attr($atts['value']) . '"' : 'value="' . esc_attr(ppressPOST_var('login_password')) . '"';
+        // not the password just sent when the page now asks for the 2FA code: the step's page never holds it.
+        $posted   = FormProcessor::login_2fa_step_for_page() ? '' : ppressPOST_var('login_password');
+        $value    = ! empty($atts['value']) ? 'value="' . esc_attr($atts['value']) . '"' : 'value="' . ppress_neutralize_shortcodes(esc_attr($posted)) . '"';
         $title    = 'title="' . esc_attr($atts['title']) . '"';
         $required = isset($atts['required']) && ($atts['required'] === true || $atts['required'] == 'true') ? 'required="required"' : null;
 
@@ -123,7 +126,7 @@ class LoginFormBuilder
         $atts = apply_filters('ppress_login_remember_field_atts', $atts);
 
         $class = 'class="' . esc_attr($atts['class']) . '"';
-        $id    = 'id="' . esc_attr($atts['id']) . '"';
+        $id    = ! empty($atts['id']) ? 'id="' . esc_attr($atts['id']) . '"' : '';
         $title = 'title="' . esc_attr($atts['title']) . '"';
 
         $html = "<input name='login_remember' value='false' type='hidden'>";
@@ -161,7 +164,7 @@ class LoginFormBuilder
 
         $name  = 'name="' . esc_attr($atts['name']) . '"';
         $class = 'class="pp-submit-form ' . esc_attr($atts['class']) . '"';
-        $id    = 'id="' . esc_attr($atts['id']) . '"';
+        $id    = ! empty($atts['id']) ? 'id="' . esc_attr($atts['id']) . '"' : '';
 
         $value            = ! empty($atts['value']) ? esc_attr($atts['value']) : esc_html__('Log In', 'wp-user-avatar');
         $processing_label = ! empty($atts['processing_label']) ? esc_attr($atts['processing_label']) : FormRepository::get_processing_label($form_id, $form_type);

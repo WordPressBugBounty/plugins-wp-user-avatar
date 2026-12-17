@@ -25,7 +25,7 @@ do_action('ppress_myaccount_delete_account_before');
                 </div>
 
                 <div class="profilepress-myaccount-form-field">
-                    <input name="submit-form" id="submit-form" type="submit" value="<?= esc_html__('Delete Account', 'wp-user-avatar') ?>">
+                    <input class="<?= esc_attr(\ProfilePress\Core\RegisterScripts::theme_button_class()) ?>" name="submit-form" id="submit-form" type="submit" value="<?= esc_html__('Delete Account', 'wp-user-avatar') ?>">
                 </div>
             </div>
 

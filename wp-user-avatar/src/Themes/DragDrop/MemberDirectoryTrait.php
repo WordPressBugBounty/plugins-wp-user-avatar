@@ -485,14 +485,14 @@ trait MemberDirectoryTrait
             echo '<div class="ppmd-pagination-wrap">';
 
             // from https://wordpress.stackexchange.com/questions/275527/paginate-links-ignore-my-format
-            echo paginate_links([
+            echo ppress_neutralize_shortcodes(paginate_links([
                 //'base'      => '%_%', somehow with this enabled, pagination breaks where page 1 link becomes the current page url
                 'total'     => $total_pages,
                 'current'   => $current_page,
                 'format'    => '?mdpage' . $this->_form_id . '=%#%',
                 'prev_text' => $prev_text,
                 'next_text' => $next_text
-            ]);
+            ]));
 
             echo '</div>';
         }

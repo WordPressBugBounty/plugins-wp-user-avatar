@@ -37,9 +37,9 @@ echo '<div class="ppress-membership-customer-details">';
 
                     <div class="ppress-customer-main-header">
 
-                        <span class="customer-name"><?php echo $customer_data->get_name() ?></span>
+                        <span class="customer-name"><?php echo esc_html($customer_data->get_name()) ?></span>
 
-                        <span class="customer-email"><?php echo $customer_data->get_email() ?></span>
+                        <span class="customer-email"><?php echo esc_html($customer_data->get_email()) ?></span>
 
                         <span class="customer-since">
 						<?php printf(esc_html__('Customer since %s', 'wp-user-avatar'), esc_html($customer_data->get_date_created())) ?>
@@ -62,11 +62,11 @@ echo '<div class="ppress-membership-customer-details">';
 
                             <select id="customer_wp_user" name="customer_wp_user" class="ppress-select2-field customer_wp_user">
                                 <?php if ($customer_data->user_exists()) : ?>
-                                    <option value="<?= $customer_data->user_id ?>" selected>
+                                    <option value="<?= absint($customer_data->user_id) ?>" selected>
                                         <?php printf(
                                             esc_html__('%1$s (%2$s)', 'wp-user-avatar'),
-                                            $customer_data->get_wp_user()->user_login,
-                                            $customer_data->get_wp_user()->user_email
+                                            esc_html($customer_data->get_wp_user()->user_login),
+                                            esc_html($customer_data->get_wp_user()->user_email)
                                         ); ?>
                                     </option>
                                 <?php endif; ?>
@@ -92,7 +92,8 @@ echo '<div class="ppress-membership-customer-details">';
 
                     foreach ($billing_fields as $field_id => $field) {
 
-                        $detail = wp_kses_post(get_user_meta($user_id, $field_id, true));
+                        $detail = get_user_meta($user_id, $field_id, true);
+                        $detail = is_scalar($detail) ? (string)$detail : '';
 
                         if ($field_id == CF::BILLING_COUNTRY) {
                             $detail = ppress_array_of_world_countries($detail);
@@ -105,7 +106,7 @@ echo '<div class="ppress-membership-customer-details">';
                         }
 
                         echo '<p>';
-                        printf('<strong>%s</strong>: %s', esc_html($field['label']), $detail);
+                        printf('<strong>%s</strong>: %s', esc_html($field['label']), esc_html($detail));
                         echo '</p>';
                     }
                 } else {

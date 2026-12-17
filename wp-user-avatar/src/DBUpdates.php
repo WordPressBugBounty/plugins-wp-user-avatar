@@ -11,7 +11,7 @@ class DBUpdates
 {
     public static $instance;
 
-    const DB_VER = 20;
+    const DB_VER = 22;
 
     /** returned by an update routine that must run again later */
     const NOT_DONE = 'ppress_db_update_not_done';
@@ -361,6 +361,46 @@ class DBUpdates
         }
 
         return $done ? true : self::NOT_DONE;
+    }
+
+    /**
+     * Re-cleans LMS course reviews saved before Reviews::sanitize_content() stripped markup: they could hold markup
+     * that the admin Comments screen turned into live elements (stored XSS). Writes straight to the table so no
+     * comment hooks (e.g. rating recalculation) run, and only rows that change are written.
+     */
+    public function update_routine_21()
+    {
+        global $wpdb;
+
+        $last_id = 0;
+
+        do {
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT comment_ID, comment_content FROM $wpdb->comments WHERE comment_type = %s AND comment_ID > %d ORDER BY comment_ID ASC LIMIT 500",
+                \ProfilePress\Core\LMS\Community\Reviews::COMMENT_TYPE,
+                $last_id
+            ));
+
+            foreach ($rows as $row) {
+                $last_id = (int)$row->comment_ID;
+                $clean   = \ProfilePress\Core\LMS\Community\Reviews::sanitize_content($row->comment_content);
+
+                if ($clean === $row->comment_content) continue;
+
+                $wpdb->update($wpdb->comments, ['comment_content' => $clean], ['comment_ID' => $last_id]);
+                clean_comment_cache($last_id);
+            }
+        } while (count($rows) === 500);
+    }
+
+    /**
+     * Elementor's element cache could hold the HTML of elements restricted with ProfilePress, as rendered for whoever
+     * viewed them first, and served it to every visitor (see ElementorRestriction::is_dynamic_content()). Deletes it
+     * so it's rebuilt with restricted elements rendered per visitor; Elementor rebuilds it on the next page view.
+     */
+    public function update_routine_22()
+    {
+        delete_post_meta_by_key('_elementor_element_cache');
     }
 
     /**

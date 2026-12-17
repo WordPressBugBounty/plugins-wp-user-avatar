@@ -40,7 +40,7 @@ class RegistrationFormTag extends FormProcessor
             $registration_status = $this->registration_form_error[$id];
         }
 
-        $registration_status = apply_filters('ppress_registration_status', $registration_status, $id, $redirect);
+        $registration_status = ppress_form_notice_a11y(apply_filters('ppress_registration_status', $registration_status, $id, $redirect));
 
         $attribution_start = apply_filters('ppress_hide_attribution', '<!-- This form was created and powered by ProfilePress WordPress plugin - https://profilepress.com -->' . "\r\n");
         $attribution_end   = apply_filters('ppress_hide_attribution', "\r\n" . '<!-- / ProfilePress WordPress plugin. -->' . "\r\n");
@@ -106,18 +106,18 @@ class RegistrationFormTag extends FormProcessor
         $form_tag = "<form data-pp-form-submit=\"signup\" id='pp_registration_$id' method=\"post\" enctype=\"multipart/form-data\"" . apply_filters('ppress_registration_form_tag', '', $id) . ">";
 
         if ( ! empty($redirect)) {
-            $registration_structure .= "<input type='hidden' name='signup_redirect' value='" . esc_attr($redirect) . "'>";
+            $registration_structure .= "<input type='hidden' name='signup_redirect' value='" . ppress_neutralize_shortcodes(esc_attr($redirect)) . "'>";
         }
 
         if ( ! empty($no_login_redirect)) {
-            $registration_structure .= "<input type='hidden' name='signup_no_login_redirect' value='" . esc_attr($no_login_redirect) . "'>";
+            $registration_structure .= "<input type='hidden' name='signup_no_login_redirect' value='" . ppress_neutralize_shortcodes(esc_attr($no_login_redirect)) . "'>";
         }
 
-        $registration_structure .= '<input type="hidden" name="pp_current_url" value="' . esc_attr(ppress_get_current_url_query_string()) . '">';
+        $registration_structure .= '<input type="hidden" name="pp_current_url" value="' . ppress_neutralize_shortcodes(esc_attr(ppress_get_current_url_query_string())) . '">';
         $registration_structure .= "<input type='hidden' name='signup_form_id' value='$id'>";
         $registration_structure .= ppress_form_signature_field($id, FR::REGISTRATION_TYPE);
         $registration_structure .= ppress_registration_rules_field($id, FR::REGISTRATION_TYPE);
-        $registration_structure .= sprintf("<input type='hidden' name='signup_referrer_page' value='%s'>", ! empty($referrer_url) ? $referrer_url : '');
+        $registration_structure .= sprintf("<input type='hidden' name='signup_referrer_page' value='%s'>", ! empty($referrer_url) ? ppress_neutralize_shortcodes(esc_attr($referrer_url)) : '');
 
 
         $registration_structure = apply_filters('ppress_registration_form_field_structure', $registration_structure, $id);
@@ -141,7 +141,7 @@ class RegistrationFormTag extends FormProcessor
             if ( ! $form_instance) return '';
             $registration_css = $form_instance->minified_form_css();
         } else {
-            $registration_css = FR::get_form_meta($id, FR::REGISTRATION_TYPE, FR::FORM_CSS);
+            $registration_css = ppress_strip_form_google_fonts(FR::get_form_meta($id, FR::REGISTRATION_TYPE, FR::FORM_CSS), $id, FR::REGISTRATION_TYPE);
         }
 
         return "<style type=\"text/css\">\r\n $registration_css \r\n</style>";

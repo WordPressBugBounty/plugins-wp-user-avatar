@@ -79,7 +79,7 @@ if ($other_sessions > 0) : ?>
         <?php wp_nonce_field('ppress_logout_other_sessions', 'ppress_logout_other_sessions_nonce'); ?>
         <div class="profilepress-myaccount-form-wrap">
             <div class="profilepress-myaccount-form-field">
-                <input type="submit" name="ppress_logout_other_sessions" value="<?php esc_attr_e('Sign out of all other devices', 'wp-user-avatar') ?>">
+                <input class="<?= esc_attr(\ProfilePress\Core\RegisterScripts::theme_button_class()) ?>" type="submit" name="ppress_logout_other_sessions" value="<?php esc_attr_e('Sign out of all other devices', 'wp-user-avatar') ?>">
             </div>
         </div>
     </form>

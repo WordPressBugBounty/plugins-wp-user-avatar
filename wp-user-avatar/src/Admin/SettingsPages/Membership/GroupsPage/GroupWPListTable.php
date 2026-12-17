@@ -71,14 +71,33 @@ class GroupWPListTable extends \WP_List_Table
 
         if (empty($plans)) return '&mdash;&mdash;&mdash;';
 
-        $plans = array_map(function ($plan_id) {
+        static $conflicts = null;
+
+        if (is_null($conflicts)) {
+            $conflicts = SettingsPage::get_multi_group_plans();
+        }
+
+        $plans = array_map(function ($plan_id) use ($conflicts) {
 
             $plan = ppress_get_plan($plan_id);
 
+            $warning = '';
+
+            if (isset($conflicts[absint($plan_id)])) {
+                $warning = sprintf(
+                    ' <span class="dashicons dashicons-warning" style="color:#d63638" title="%s"></span>',
+                    sprintf(
+                        esc_attr__('This plan is in more than one group: %s', 'wp-user-avatar'),
+                        esc_attr(implode(', ', $conflicts[absint($plan_id)]['groups']))
+                    )
+                );
+            }
+
             return sprintf(
-                '<a target="_blank" href="%s">%s</a>',
+                '<a target="_blank" href="%s">%s</a>%s',
                 $plan->get_edit_plan_url(),
-                $plan->get_name()
+                $plan->get_name(),
+                $warning
             );
 
         }, $plans);

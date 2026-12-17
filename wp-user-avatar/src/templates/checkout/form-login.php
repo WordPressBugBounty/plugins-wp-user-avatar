@@ -15,17 +15,30 @@ if ( ! is_user_logged_in()) : ?>
             <label for="ppmb_user_login">
                 <?php esc_html_e('Username or Email', 'wp-user-avatar') ?>
             </label>
-            <input name="ppmb_user_login" id="ppmb_user_login" type="text">
+            <input name="ppmb_user_login" id="ppmb_user_login" type="text" autocomplete="username">
         </div>
         <div class="ppress-main-checkout-form__block__item ppress-co-half">
             <label for="ppmb_user_pass"><?php esc_html_e('Password', 'wp-user-avatar') ?></label>
-            <input id="ppmb_user_pass" name="ppmb_user_pass" type="password">
+            <input id="ppmb_user_pass" name="ppmb_user_pass" type="password" autocomplete="current-password">
             <span class="ppress-main-checkout-form__login_form__lostp">
             <a class="ppress-checkout__link" href="<?php echo wp_lostpassword_url() ?>"><?php esc_html_e('Forgot your password?', 'wp-user-avatar') ?></a>
         </span>
         </div>
         <div class="ppress-main-checkout-form__block__item ppress-login-submit-btn">
             <input name="ppmb_login_submit" type="submit" value="<?php esc_html_e('Log in', 'wp-user-avatar') ?>">
+        </div>
+        <?php
+        /**
+         * More ways to sign in, under the checkout's "Already have an account?" login fields: for example the Passkeys
+         * add-on's "Sign in with a passkey" button. Output a full-width .ppress-main-checkout-form__block__item.
+         *
+         * @param PlanEntity $plan
+         * @param GroupEntity|null $groupObj
+         */
+        do_action('ppress_checkout_login_form_after', $plan, $groupObj ?? null);
+        ?>
+        <?php // last, so it follows every way to sign in (e.g. a passkey button) rather than sitting between them. ?>
+        <div class="ppress-main-checkout-form__block__item ppress-login-continue">
             <p><?php esc_html_e('Or continue with your order below.', 'wp-user-avatar') ?></p>
         </div>
     </div>

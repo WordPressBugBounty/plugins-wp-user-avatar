@@ -29,6 +29,7 @@ class ExtensionManager
     const SOCIAL_LOGIN = 'social_login';
     const CUSTOM_FIELDS = 'custom_fields';
     const TWOFA = 'TWOFA';
+    const PASSKEYS = 'passkeys';
     const METERED_PAYWALL = 'metered_paywall';
     const CONTENT_DRIPPING = 'content_dripping';
     const SUBSCRIPTION_PAUSING = 'subscription_pausing';
@@ -83,6 +84,7 @@ class ExtensionManager
             self::SOCIAL_LOGIN                  => 'ProfilePress\Libsodium\SocialLogin\Init',
             self::CUSTOM_FIELDS                 => 'ProfilePress\Libsodium\CustomProfileFields\Init',
             self::TWOFA                         => 'ProfilePress\Libsodium\TWOFA\Init',
+            self::PASSKEYS                      => 'ProfilePress\Libsodium\Passkeys\Init',
             self::METERED_PAYWALL               => 'ProfilePress\Libsodium\MeteredPaywall\Init',
             self::CONTENT_DRIPPING              => 'ProfilePress\Libsodium\ContentDripping\Init',
             self::SUBSCRIPTION_PAUSING          => 'ProfilePress\Libsodium\SubscriptionPausing\Init',
@@ -182,6 +184,16 @@ class ExtensionManager
                 'setting_url' => PPRESS_SETTINGS_SETTING_GENERAL_PAGE . '#pp_2fa_settings',
                 'description' => esc_html__('Adds an additional layer of security to users accounts by requiring more than just a password to log in.', 'wp-user-avatar'),
                 'icon'        => '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAyCAYAAAAeP4ixAAAABmJLR0QA/wD/AP+gvaeTAAACPElEQVRoge3Zz4tNYRzH8dcMIk0pViI1TZqIQn6NmR0rLPz6A6wsrGZsxJZkRU2zslLKRjOsbGQhaiwQSZkUsiPSRH6UsHjO7R63e++ce+4591y3865v5+n58X2eT8/v81BSUlLyP9GXstxynMJuLM2oLT/xEJfwLSOfTVkcVfgnJ5uN6sidIzmKqNihVhuVRvnGWHgWV1P4qMdxjEThTbjVSuE0QuJl5nAlhY96jKgKabld/Rk1onDynlR7sT1h3s2x8ChON8k7g1fxiLyFHMR4inL7ImvEnBoh5dBKwXNhlUvLUaxqlNhJIXcx0Ub5nZoI6ZmhVYSQPmzFiljcALZhUSxuLdYndVqEkCk8wQtBzDI8xWPVU8IevMZLHEvitAgho9F3DQaxGkNR3Fj03YUlQvvGJKCTk73CWVzAPTwTDokXsR/nojzXhH1kAJNJnBYh5HZkcc5EVuEjDrTitFy1uo1OChlXvTjdFJbhE/gq2WVrSzPnRcwRwop1X3UFa5uihOzI2mHeQ+u8sEcMReF6XMcGTMfiJmPl6tmdWid598inyMS+Fd7jpHBJgi+xtM/Czp6YolatG8IPhpmFMial03Pkg9AL0wtlbJVOCnkg/EqqHWKZ0Ekhj/J03jM7e1490u/fi1OcefzOusK8hKzDmwZpg3ibdYU9M7R6RkheQ+sdVjZIm8+jwjRCfsXCw8JRPAuGG9SRG4d14UNPGrry6a2dx9AJ4WEmq8fQH4KIy/iekc+SkpKSLuUvcZyz9d129/cAAAAASUVORK5CYII="/>'
+            ],
+            self::PASSKEYS                      => [
+                'title'        => esc_html__('Passkeys', 'wp-user-avatar'),
+                'url'          => 'https://profilepress.com/addons/passkeys/?utm_source=liteplugin&utm_medium=extension-page&utm_campaign=learn-more',
+                'setting_url'  => PPRESS_SETTINGS_SETTING_GENERAL_PAGE . '#pp_passkeys_settings',
+                'description'  => esc_html__('Let members sign in with their fingerprint, face or screen lock instead of a password. Passkeys can\'t be guessed, reused or phished.', 'wp-user-avatar'),
+                'icon'         => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h2"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M17.5 18v4M17.5 20h2"/></svg>',
+                'is_available' => function () {
+                    return self::passkeys_available();
+                }
             ],
             self::USER_MODERATION               => [
                 'title'       => esc_html__('User Moderation', 'wp-user-avatar'),
@@ -438,6 +450,25 @@ class ExtensionManager
                 }
             ],
         ]);
+    }
+
+    /**
+     * Whether the Passkeys add-on can be turned on. Its WebAuthn library needs PHP 8.2 or later, while ProfilePress
+     * runs on PHP 8.0, so below 8.2 the extensions page shows why and the switch can't be turned on. The Pro add-on
+     * checks again before it starts (Passkeys\Requirements), in case PHP is changed later.
+     *
+     * @param string $php_version the PHP version to check, PHP_VERSION by default. Tests pass an older one.
+     *
+     * @return true|string true, or the reason in plain words.
+     */
+    public static function passkeys_available($php_version = PHP_VERSION)
+    {
+        if (version_compare($php_version, '8.2', '<')) {
+            /* translators: %s: the site's PHP version, e.g. 8.1.27 */
+            return sprintf(esc_html__('Passkeys needs PHP 8.2 or later. This site runs PHP %s.', 'wp-user-avatar'), $php_version);
+        }
+
+        return ! self::is_premium() || class_exists(self::class_map()[self::PASSKEYS]) ? true : esc_html__('Update ProfilePress Pro to use this add-on', 'wp-user-avatar');
     }
 
     public static function is_enabled($extension_id)

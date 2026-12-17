@@ -60,9 +60,9 @@ $sub_menus = apply_filters('ppress_my_account_settings_sub_menus', ['general' =>
         <?php if ( ! empty($this->edit_profile_form_error) && is_string($this->edit_profile_form_error)) : ?>
 
             <?php if (strpos($this->edit_profile_form_error, 'profilepress-edit-profile-status') !== false) : ?>
-                <?= $this->edit_profile_form_error ?>
+                <?= ppress_form_notice_a11y($this->edit_profile_form_error) ?>
             <?php else : ?>
-                <div class="profilepress-edit-profile-status">
+                <div class="profilepress-edit-profile-status" role="alert">
                     <?= $this->edit_profile_form_error ?>
                 </div>
             <?php endif; ?>
@@ -200,7 +200,7 @@ $sub_menus = apply_filters('ppress_my_account_settings_sub_menus', ['general' =>
                 <?php endif; ?>
 
                 <div class="profilepress-myaccount-form-field edit-profile-submit">
-                    <?= '[edit-profile-submit]'; ?>
+                    <?= '[edit-profile-submit class="' . esc_attr(\ProfilePress\Core\RegisterScripts::theme_button_class()) . '"]'; ?>
                 </div>
             </div>
 

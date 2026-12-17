@@ -301,13 +301,27 @@ class OrderService
             return Calculator::init($toPlan->get_price())->isNegativeOrZero() ? '0' : $toPlan->get_price();
         }
 
-        // The credit is what the customer pays for each period: the recurring price (without tax). The first payment
-        // isn't, because it can include a signup fee, or be just the prorated difference when this subscription itself
-        // came from a plan change. One-time purchases have no recurring price, so what they paid is the credit.
+        // The credit is what the customer pays for each period: the recurring price. The first payment isn't, because
+        // it can include a signup fee, or be just the prorated difference when this subscription itself came from a
+        // plan change. One-time purchases have no recurring price, so what they paid is the credit.
+        //
+        // The credit must be the same kind of amount as the new plan price. When prices include tax, the new plan
+        // price is gross, so the credit stays gross too. Subtracting the tax there would compare net with gross and
+        // charge the tax on a switch between plans at the same price.
+        $prices_include_tax = TaxService::init()->is_price_inclusive_tax() === true;
+
         if (Calculator::init($fromSub->get_recurring_amount())->isGreaterThan('0')) {
-            $old_price = Calculator::init($fromSub->get_recurring_amount())->minus($fromSub->get_recurring_tax())->val();
+            $old_price = $fromSub->get_recurring_amount();
+
+            if ( ! $prices_include_tax) {
+                $old_price = Calculator::init($old_price)->minus($fromSub->get_recurring_tax())->val();
+            }
         } else {
-            $old_price = Calculator::init($fromSub->get_initial_amount())->minus($fromSub->get_initial_tax())->val();
+            $old_price = $fromSub->get_initial_amount();
+
+            if ( ! $prices_include_tax) {
+                $old_price = Calculator::init($old_price)->minus($fromSub->get_initial_tax())->val();
+            }
         }
         $new_price = $toPlan->get_price();
 
@@ -530,7 +544,9 @@ class OrderService
      */
     public function generate_order_key()
     {
-        $key = strtolower(md5(uniqid('ppress', true)));
+        // the key alone opens the order's receipt for logged-out visitors, so it must not be guessable: uniqid() is
+        // time-based. Same 32 lowercase hex characters as before.
+        $key = bin2hex(random_bytes(16));
 
         return apply_filters('ppress_generate_order_key', $key);
     }

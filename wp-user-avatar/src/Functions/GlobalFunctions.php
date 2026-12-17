@@ -514,7 +514,9 @@ function ppress_get_current_url_raw()
         $protocol = 'https://';
     }
 
-    return esc_url_raw($protocol . $_SERVER['HTTP_HOST'] . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH));
+    // Percent-encode square brackets so the value can never seed shortcode syntax for a later
+    // do_shortcode() (e.g. on the block render path). See ppress_get_current_url_query_string().
+    return str_replace(['[', ']'], ['%5B', '%5D'], esc_url_raw($protocol . $_SERVER['HTTP_HOST'] . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)));
 }
 
 /**
@@ -536,7 +538,11 @@ function ppress_get_current_url_query_string()
 
     $url .= $_SERVER['REQUEST_URI'];
 
-    return esc_url_raw($url);
+    // Percent-encode square brackets so the value can never be parsed as shortcode syntax
+    // by a later do_shortcode() (e.g. on the block render path). esc_url_raw() normally
+    // does this, but it can be defeated by host-duplication tricks, so enforce it here.
+    // %5B/%5D are valid in a URL and decode back to [ ] for redirect/login-URL callers.
+    return str_replace(['[', ']'], ['%5B', '%5D'], esc_url_raw($url));
 }
 
 /**
@@ -710,7 +716,7 @@ function ppress_other_field_atts($atts)
         foreach ($other_atts as $key => $value) {
 
             if ( ! empty($value)) {
-                $other_atts_html = sprintf('%s="%s" ', esc_attr($key), esc_attr($value));
+                $other_atts_html .= sprintf('%s="%s" ', esc_attr($key), esc_attr($value));
             }
         }
     }
@@ -1136,6 +1142,83 @@ function ppress_md5($string)
 }
 
 /**
+ * Returns an HTML id that has not been handed out yet in this request.
+ *
+ * The first call with a given id returns it unchanged, so existing ids (and any CSS that targets them) keep working.
+ * Later calls get a numeric suffix, which keeps ids unique when the same form is rendered twice on a page.
+ *
+ * @param string $id
+ *
+ * @return string
+ */
+function ppress_unique_html_id($id)
+{
+    static $used = [];
+
+    $id = (string)$id;
+
+    if ( ! isset($used[$id])) {
+        $used[$id] = 1;
+
+        return $id;
+    }
+
+    do {
+        $candidate = $id . '-' . (++$used[$id]);
+    } while (isset($used[$candidate]));
+
+    $used[$candidate] = 1;
+
+    return $candidate;
+}
+
+/**
+ * Whether ProfilePress forms may load web fonts from fonts.googleapis.com.
+ *
+ * Off by default: loading fonts from Google sends visitors' IP addresses to a third party (a GDPR concern) and slows
+ * the page. Sites that want the old behaviour can return true from the `ppress_form_load_google_fonts` filter.
+ * The older `ppress_disable_google_fonts` filter still switches them off.
+ *
+ * @param int|string $form_id
+ * @param string $form_type
+ *
+ * @return bool
+ */
+function ppress_form_load_google_fonts($form_id = 0, $form_type = '')
+{
+    if (apply_filters('ppress_disable_google_fonts', false)) return false;
+
+    return (bool)apply_filters('ppress_form_load_google_fonts', false, $form_id, $form_type);
+}
+
+/**
+ * Removes `@import` rules that load fonts.googleapis.com from a form's saved CSS, unless Google Fonts are allowed.
+ *
+ * Only applies to the shortcode-builder themes shipped with core, whose CSS is copied into the database when a form
+ * is created; a form built from a Premium Theme keeps its CSS as it is.
+ *
+ * @param string $css
+ * @param int|string $form_id
+ * @param string $form_type
+ *
+ * @return string
+ */
+function ppress_strip_form_google_fonts($css, $form_id, $form_type)
+{
+    if ( ! is_string($css) || stripos($css, 'fonts.googleapis.com') === false) return $css;
+
+    if (ppress_form_load_google_fonts($form_id, $form_type)) return $css;
+
+    $core_themes = apply_filters('ppress_core_shortcode_themes_with_google_fonts', ['Fzbuk', 'Lucid', 'Daisy', 'Dixon']);
+
+    $form_class = \ProfilePress\Core\Classes\FormRepository::get_form_meta($form_id, $form_type, \ProfilePress\Core\Classes\FormRepository::FORM_CLASS);
+
+    if ( ! in_array($form_class, $core_themes, true)) return $css;
+
+    return preg_replace('/@import\s+url\(\s*[\'"]?https?:\/\/fonts\.googleapis\.com[^)]*\)\s*;?/i', '', $css);
+}
+
+/**
  * Generate unique ID
  *
  * @param int $length
@@ -1304,7 +1387,8 @@ function ppress_log_error($message, $type = 'debug')
 
     $file_token = get_option('ppress_debug_log_token');
     if (false === $file_token) {
-        $file_token = uniqid(wp_rand(), true);
+        // the log is served from its folder under this name: not time-based like uniqid().
+        $file_token = bin2hex(random_bytes(16));
         update_option('ppress_debug_log_token', $file_token);
     }
 
@@ -2022,6 +2106,36 @@ function ppress_neutralize_buffer_shortcodes($content)
 }
 
 /**
+ * Whether a custom field may be set from a request that posted it.
+ *
+ * Registration, edit profile, My Account, checkout and the wp-admin profile screen all accept any custom field
+ * that is posted, not only the ones the form shows. A field a site keeps for admins (e.g. "account_verified") is
+ * turned off on My Account with the ppress_myaccount_edit_profile_disable_{key} filter; that now also stops users
+ * setting it by posting it. Users who can edit_users (admins) may set any field.
+ *
+ * At registration the disable filter doesn't apply: sites use it for fields set at signup and read-only after.
+ * Use ppress_custom_field_user_editable to refuse a field there too.
+ *
+ * @param string $field_key
+ * @param int $user_id the user being edited, 0 when registering.
+ * @param string $context registration, edit_profile, checkout or admin_profile.
+ *
+ * @return bool
+ */
+function ppress_custom_field_user_editable($field_key, $user_id = 0, $context = 'edit_profile')
+{
+    if (current_user_can('edit_users')) {
+        $editable = true;
+    } elseif ('registration' === $context) {
+        $editable = true;
+    } else {
+        $editable = ! apply_filters('ppress_myaccount_edit_profile_disable_' . $field_key, false, $user_id);
+    }
+
+    return (bool)apply_filters('ppress_custom_field_user_editable', $editable, $field_key, $user_id, $context);
+}
+
+/**
  * Filter admin-supplied markup through wp_kses_post for users without the unfiltered_html capability
  * (e.g. sub-site administrators on multisite). Strings without markup are returned untouched so CSS keeps working.
  *
@@ -2119,6 +2233,53 @@ function ppress_verify_form_signature($form_id, $form_type, $signature)
 function ppress_invalid_form_submission_message()
 {
     return esc_html__('Invalid form submission. Please reload the page and try again.', 'wp-user-avatar');
+}
+
+/**
+ * Make a form notice (the error or success box above a login, registration, password reset or edit profile form)
+ * a live region so screen readers announce it: role="alert" for errors, role="status" with aria-live="polite" for
+ * success and info notices.
+ *
+ * The role goes on the notice's outer element. A notice that already has a role is returned unchanged, so it is
+ * safe to call more than once. A notice that is plain text or starts with e.g. a heading is wrapped in a plain div.
+ *
+ * @param string $notice HTML of the notice.
+ * @param string $type 'error', 'success' or 'info'. Empty to tell from the outer element's class: a class such as
+ *                     "success", "pp-alert-success" or "ppress-info" makes it a status, anything else an alert.
+ *
+ * @return string
+ */
+function ppress_form_notice_a11y($notice, $type = '')
+{
+    if ( ! is_string($notice) || '' === trim($notice)) return $notice;
+
+    $containers = ['div', 'p', 'section', 'aside', 'span', 'ul', 'ol'];
+
+    $has_container = preg_match('#^\s*(?:<!--.*?-->\s*)*<([a-z][a-z0-9]*)\b([^>]*)>#is', $notice, $match, PREG_OFFSET_CAPTURE) &&
+                     in_array(strtolower($match[1][0]), $containers, true);
+
+    if ($has_container && preg_match('#\srole\s*=#i', $match[2][0])) return $notice;
+
+    if (empty($type)) {
+        $type = 'error';
+        if ($has_container && preg_match('#\sclass\s*=\s*(["\'])(.*?)\1#is', $match[2][0], $class)) {
+            foreach (preg_split('#\s+#', strtolower($class[2])) as $token) {
+                if (preg_match('#(^|[-_])(success|info)$#', $token)) {
+                    $type = 'success';
+                    break;
+                }
+            }
+        }
+    }
+
+    $atts = in_array($type, ['success', 'info', 'status'], true) ? ' role="status" aria-live="polite"' : ' role="alert"';
+
+    if ( ! $has_container) return '<div' . $atts . '>' . $notice . '</div>';
+
+    // at the end of the opening tag, so code matching e.g. '<div class="' still finds the notice.
+    $offset = $match[0][1] + strlen(rtrim($match[0][0], '/>'));
+
+    return substr($notice, 0, $offset) . $atts . substr($notice, $offset);
 }
 
 /**

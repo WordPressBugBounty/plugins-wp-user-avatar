@@ -22,7 +22,7 @@ $group_details = [
 
             return $bucket;
         })(),
-        'description' => esc_html__('Select membership plans to add to this group so customers can switch between the plans.', 'wp-user-avatar')
+        'description' => esc_html__('Select membership plans to add to this group so customers can switch between the plans. A plan should belong to only one group. Adding a plan that is already in another group can break plan switching and proration.', 'wp-user-avatar')
     ],
     [
         'id'          => 'plans_display_field',

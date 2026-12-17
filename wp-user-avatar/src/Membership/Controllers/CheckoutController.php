@@ -125,13 +125,32 @@ class CheckoutController extends BaseController
             );
         }
 
-        $response = LoginAuth::login_auth(
-            trim($_POST['ppmb_user_login']),
-            $_POST['ppmb_user_pass'],
-            true
-        );
+        if ( ! empty($_POST['ppress_2fa_request'])) {
+            // the second step: the member's 2FA code, for the sign-in that waited for it.
+            $response = LoginAuth::login_2fa_step(LoginAuth::STEP_CHECKOUT);
+        } else {
+            $response = LoginAuth::login_auth(
+                trim($_POST['ppmb_user_login'] ?? ''),
+                $_POST['ppmb_user_pass'] ?? '',
+                true,
+                0,
+                '',
+                LoginAuth::STEP_CHECKOUT
+            );
+        }
 
         if (is_wp_error($response)) {
+            $twofa_step = LoginAuth::login_step_of($response);
+
+            if ($twofa_step) {
+                // checkout.js shows the step in the sign-in box; a wrong code comes with its alert.
+                $message = $response->get_error_message();
+                wp_send_json_error([
+                    'twofa_step' => $twofa_step,
+                    'alert'      => '' !== $message ? $this->alert_message($message) : ''
+                ]);
+            }
+
             wp_send_json_error($this->alert_message($response->get_error_message()));
         }
 

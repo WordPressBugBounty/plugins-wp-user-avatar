@@ -10,11 +10,15 @@ use WP_Error;
 class FileUploader
 {
     /** init poop */
-    public static function init()
+    public static function init($user_id = null, $context = null)
     {
         $result = array();
 
         if (empty($_FILES)) return $result;
+
+        // the user the files are for (0 when registering) and the form, for ppress_custom_field_user_editable().
+        if (null === $user_id) $user_id = get_current_user_id();
+        if (null === $context) $context = $user_id ? 'edit_profile' : 'registration';
 
         // remove registration and edit profile avatar and cover photo from files uploaded to be processed.
         $skip = ['wpua-file', 'reg_avatar', 'eup_avatar', 'reg_cover_image', 'eup_cover_image'];
@@ -26,7 +30,7 @@ class FileUploader
 
         foreach ($_FILES as $field_key => $uploaded_file_array) {
 
-            if ( ! in_array($field_key, $skip, true) && in_array($field_key, $file_field_keys, true) && ! empty($uploaded_file_array['name']) && is_string($uploaded_file_array['name'])) {
+            if ( ! in_array($field_key, $skip, true) && in_array($field_key, $file_field_keys, true) && ppress_custom_field_user_editable($field_key, $user_id, $context) && ! empty($uploaded_file_array['name']) && is_string($uploaded_file_array['name'])) {
                 $result[$field_key] = self::process($uploaded_file_array, $field_key);
             }
         }

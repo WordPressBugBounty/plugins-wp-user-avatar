@@ -435,11 +435,13 @@ class AjaxHandler
             // $login_username, $login_password, $login_remember, $login_redirect, $ogin_form_id are all populated by parse_str()
             $login_status_css_class = apply_filters('ppress_login_error_css_class', 'profilepress-login-status', $login_form_id);
 
-            $login_username = ! empty($data['tabbed-login-name']) ? $data['tabbed-login-name'] : $data['login_username'];
-            $login_password = ! empty($data['tabbed-login-password']) ? $data['tabbed-login-password'] : $data['login_password'];
+            // a form may post no username or password field, e.g. a login form with only the Passwordless Login field.
+            $login_username = ! empty($data['tabbed-login-name']) ? $data['tabbed-login-name'] : ($data['login_username'] ?? '');
+            $login_password = ! empty($data['tabbed-login-password']) ? $data['tabbed-login-password'] : ($data['login_password'] ?? '');
             $login_remember = ! empty($data['tabbed-login-remember-me']) ? $data['tabbed-login-remember-me'] : ($data['login_remember'] ?? '');
 
-            $login_username = trim($login_username);
+            $login_username = is_string($login_username) ? trim($login_username) : '';
+            $login_password = is_string($login_password) ? $login_password : '';
             $login_remember = sanitize_text_field($login_remember);
 
             $login_redirect = ! empty($data['login_redirect']) ? sanitize_text_field($data['login_redirect']) : '';
@@ -447,23 +449,36 @@ class AjaxHandler
                 $login_redirect = sanitize_text_field($data['melange_redirect']);
             }
 
-            /** @var \WP_Error|string $response */
-            $response = $is_valid_form ?
-                LoginAuth::login_auth($login_username, $login_password, $login_remember, $login_form_id, $login_redirect) :
-                new \WP_Error('ppress_invalid_form', ppress_invalid_form_submission_message());
+            if ( ! empty($data['ppress_2fa_request'])) {
+                // the second step: the member's 2FA code, for the sign-in that waited for it.
+                $response = LoginAuth::login_2fa_step(LoginAuth::STEP_LOGIN_FORM);
+            } else {
+                /** @var \WP_Error|string $response */
+                $response = $is_valid_form ?
+                    LoginAuth::login_auth($login_username, $login_password, $login_remember, $login_form_id, $login_redirect, LoginAuth::STEP_LOGIN_FORM) :
+                    new \WP_Error('ppress_invalid_form', ppress_invalid_form_submission_message());
+            }
 
             $ajax_response = array('success' => true, 'redirect' => $response);
 
             if (isset($response) && is_wp_error($response)) {
-                $login_error = '<div class="' . esc_attr($login_status_css_class) . '">';
-                $login_error .= $response->get_error_message();
-                $login_error .= '</div>';
+                $login_error = '';
+
+                // asking for the 2FA code is not an error; a wrong code is.
+                if ('' !== $response->get_error_message()) {
+                    $login_error = '<div class="' . esc_attr($login_status_css_class) . '">';
+                    $login_error .= $response->get_error_message();
+                    $login_error .= '</div>';
+                }
 
                 $ajax_response = [
                     'success' => false,
                     'code'    => $response->get_error_code(),
-                    'message' => $login_error
+                    'message' => ppress_form_notice_a11y($login_error, 'error')
                 ];
+
+                $twofa_step = LoginAuth::login_step_of($response);
+                if ($twofa_step) $ajax_response['twofa_step'] = $twofa_step;
             }
 
             wp_send_json($ajax_response);
@@ -501,7 +516,10 @@ class AjaxHandler
                 );
 
                 if ( ! empty($widget_status)) {
-                    $response = '<div class="pp-tab-status">' . $widget_status . '</div>';
+                    $response = ppress_form_notice_a11y(
+                        '<div class="pp-tab-status">' . $widget_status . '</div>',
+                        TabbedWidgetDependency::$last_status_type
+                    );
                 }
 
             } elseif ( ! ppress_verify_form_signature(
@@ -519,7 +537,8 @@ class AjaxHandler
                 if (is_array($response)) {
                     $ajax_response = ['redirect' => $response[0]];
                 } else {
-                    $ajax_response = ['message' => wp_kses_post(html_entity_decode($response))];
+                    // success messages are marked as a status by RegistrationAuth; anything else is an error.
+                    $ajax_response = ['message' => ppress_form_notice_a11y(wp_kses_post(html_entity_decode($response)))];
                 }
 
                 wp_send_json($ajax_response);
@@ -559,6 +578,7 @@ class AjaxHandler
             $ajax_response            = array();
             $ajax_response['status']  = is_array($response) ? true : false;
             $ajax_response['message'] = is_array($response) ? wp_kses_post(html_entity_decode($response[0])) : wp_kses_post(html_entity_decode($response));
+            $ajax_response['message'] = ppress_form_notice_a11y($ajax_response['message'], is_array($response) ? 'success' : '');
 
             wp_send_json($ajax_response);
         }
@@ -585,7 +605,7 @@ class AjaxHandler
 
                 wp_send_json([
                     'success' => false,
-                    'message' => '<div class="profilepress-edit-profile-status">' . esc_html__('Security validation failed. Try again', 'wp-user-avatar') . '</div>'
+                    'message' => '<div class="profilepress-edit-profile-status" role="alert">' . esc_html__('Security validation failed. Try again', 'wp-user-avatar') . '</div>'
                 ]);
             }
 

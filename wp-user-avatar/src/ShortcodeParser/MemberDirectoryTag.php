@@ -3,6 +3,9 @@
 namespace ProfilePress\Core\ShortcodeParser;
 
 use ProfilePress\Core\Classes\FormRepository as FR;
+use ProfilePress\Core\Classes\ExtensionManager as EM;
+use ProfilePress\Core\Classes\PROFILEPRESS_sql;
+use ProfilePress\Core\Membership\CheckoutFields;
 use ProfilePress\Core\ShortcodeParser\Builder\FrontendProfileBuilder;
 use ProfilePress\Core\Themes\DragDrop\MemberDirectoryTrait;
 use WP_User;
@@ -64,11 +67,15 @@ class MemberDirectoryTag
 
         $id = absint($atts['id']);
 
+        if ( ! FR::form_id_exist($id, FR::MEMBERS_DIRECTORY_TYPE)) {
+            return esc_html__('Member directory not found.', 'wp-user-avatar');
+        }
+
         $this->directory_id = $id;
 
         do_action('ppress_member_directory_before', $id, $atts);
 
-        $this->init($atts['sorting'], $atts['search_fields']);
+        $this->init(self::allowed_sorting($atts['sorting']), self::allowed_search_fields($atts['search_fields']));
 
         $attribution_start = apply_filters('ppress_hide_attribution', '<!-- This WordPress member directory is built and powered by ProfilePress WordPress plugin - https://profilepress.com -->' . "\r\n");
         $attribution_end   = apply_filters('ppress_hide_attribution', "\r\n" . '<!-- / ProfilePress WordPress plugin. -->' . "\r\n");
@@ -83,6 +90,75 @@ class MemberDirectoryTag
      * @return string
      */
     public static function directory_structure(int $id): string
+    {
+        return FrontendProfileBuilder::render_template(function () use ($id) {
+            return self::render_directory_structure($id);
+        });
+    }
+
+    /**
+     * The public profile fields a member directory shortcode's search_fields and sorting attributes may name. Those
+     * attributes are written by whoever places the shortcode, possibly an author, and searching (by substring) or
+     * sorting by a user meta key lets visitors learn its values, so billing details, credentials and other user
+     * meta are left out.
+     *
+     * @return string[]
+     */
+    public static function public_profile_field_keys()
+    {
+        $keys = ['first_name', 'last_name', 'nickname', 'description'];
+
+        if (EM::is_premium()) {
+            $keys = array_merge($keys, array_keys((array)PROFILEPRESS_sql::get_contact_info_fields()));
+
+            foreach ((array)PROFILEPRESS_sql::get_profile_custom_fields() as $field) {
+                if ( ! empty($field['field_key'])) $keys[] = $field['field_key'];
+            }
+        }
+
+        $keys = array_diff($keys, array_keys(CheckoutFields::standard_billing_fields()));
+
+        return array_values(array_unique((array)apply_filters('ppress_member_directory_public_field_keys', $keys)));
+    }
+
+    /**
+     * @param string $search_fields comma-separated field keys from the shortcode attribute.
+     *
+     * @return string the allowed keys, comma-separated.
+     */
+    public static function allowed_search_fields($search_fields)
+    {
+        $allowed = array_merge(['pp_email_address', 'pp_website_url', 'pp_display_name'], self::public_profile_field_keys());
+
+        $allowed = (array)apply_filters('ppress_member_directory_allowed_search_fields', $allowed);
+
+        $fields = array_filter(array_map('trim', explode(',', (string)$search_fields)), function ($field) use ($allowed) {
+            return in_array($field, $allowed, true);
+        });
+
+        return implode(',', $fields);
+    }
+
+    /**
+     * @param string $sorting the sorting shortcode attribute: a sort method or, for any other value, a user meta key.
+     *
+     * @return string the sorting if allowed, "newest" otherwise.
+     */
+    public static function allowed_sorting($sorting)
+    {
+        $sorting = trim((string)$sorting);
+
+        $allowed = array_merge(['newest', 'oldest', 'username', 'first-name', 'last-name'], self::public_profile_field_keys());
+
+        return in_array($sorting, $allowed, true) ? $sorting : 'newest';
+    }
+
+    /**
+     * @param int $id
+     *
+     * @return string
+     */
+    protected static function render_directory_structure(int $id): string
     {
         if (FR::is_drag_drop($id, FR::MEMBERS_DIRECTORY_TYPE)) {
             $form_instance = FR::dnd_class_instance($id, FR::MEMBERS_DIRECTORY_TYPE);
@@ -167,6 +243,9 @@ class MemberDirectoryTag
 
     public function search_form($atts)
     {
+        // the member directory shortcodes only work inside a saved member directory, not in any post's content.
+        if ( ! FrontendProfileBuilder::in_template()) return '';
+
         // calling this is required incase pagination shortcode is used before user-loop shortcode
         $this->init();
 
@@ -180,7 +259,7 @@ class MemberDirectoryTag
         ob_start();
         ?>
         <div class="ppress-members-search-wrap">
-            <form action="<?= ppress_get_current_url_query_string() ?>" method="get">
+            <form action="<?= ppress_neutralize_shortcodes(ppress_get_current_url_query_string()) ?>" method="get">
                 <label>
                     <input name="search-<?= $this->directory_id ?>" type="search" class="ppressmd-search-line" placeholder="<?php echo esc_attr($atts['placeholder']) ?>" value="<?php echo esc_attr(ppress_neutralize_shortcodes($entered_search_term)) ?>">
                 </label>
@@ -192,8 +271,12 @@ class MemberDirectoryTag
         return ob_get_clean();
     }
 
-    public function pagination(array $atts): string
+    public function pagination($atts): string
     {
+        if ( ! FrontendProfileBuilder::in_template()) return '';
+
+        $atts = (array)$atts;
+
         // calling this is required incase pagination shortcode is used before user-loop shortcode
         $this->init();
 
@@ -218,6 +301,8 @@ class MemberDirectoryTag
 
     public function user_loop($atts, $content): string
     {
+        if ( ! FrontendProfileBuilder::in_template()) return '';
+
         $this->init();
 
         global $ppress_frontend_profile_user_obj;

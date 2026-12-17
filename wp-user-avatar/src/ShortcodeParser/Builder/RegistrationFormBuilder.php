@@ -113,7 +113,7 @@ class RegistrationFormBuilder
         }
 
         if ( ! in_array($field_name, ['ignore_value'])) {
-            $atts['value'] = isset($_POST[$field_name]) ? esc_attr($_POST[$field_name]) : esc_attr(ppress_var($atts, 'value'));
+            $atts['value'] = isset($_POST[$field_name]) ? ppress_neutralize_shortcodes(esc_attr($_POST[$field_name])) : esc_attr(ppress_var($atts, 'value'));
         }
 
         $output = [];

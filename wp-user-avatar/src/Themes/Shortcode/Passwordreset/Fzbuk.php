@@ -26,6 +26,7 @@ class Fzbuk implements PasswordResetThemeInterface
 	<div class="fzbuk-login-form">
 
 		<label>
+			<span class="screen-reader-text ppress-sr-only">Username or E-mail</span>
 			[user-login id="login" placeholder="Username or E-mail:"]
 		</label>
 

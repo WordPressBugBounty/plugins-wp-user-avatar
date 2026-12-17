@@ -15,6 +15,8 @@ function ppress_mo_uninstall_function()
     // the session cleanup cron has nothing to run once the plugin is gone, whether or not its data is kept.
     wp_clear_scheduled_hook('wp_ppress_session_garbage_collection');
     wp_clear_scheduled_hook('ppress_expire_subscriptions_job');
+    // likewise the Passkeys add-on's daily activity-log purge.
+    wp_clear_scheduled_hook('ppress_passkeys_purge_activity');
 
     if (ppress_get_setting('remove_plugin_data') == 'yes') {
 
@@ -119,6 +121,28 @@ function ppress_mo_uninstall_function()
         delete_option('ppress_team_memberships_db_version');
         delete_metadata('user', 0, UserMeta::key('_ppress_team_roles'), '', true);
 
+        // Passkeys add-on (ExtensionManager::PASSKEYS): each site's passkeys and their activity log, and this site's user
+        // meta (keys start with _ppress_passkey, with the site's prefix on multisite; see LMS\UserMeta).
+        // Its settings live in the main settings option, deleted above.
+        $drop_tables[] = $wpdb->prefix . 'ppress_passkeys';
+        $drop_tables[] = $wpdb->prefix . 'ppress_passkey_activity';
+        delete_option('ppress_passkeys_db_version');
+        // multisite: the network's list of sites with these tables.
+        delete_site_option('ppress_passkeys_sites');
+        $wpdb->query($wpdb->prepare("DELETE FROM $wpdb->usermeta WHERE meta_key LIKE %s", $wpdb->esc_like(UserMeta::key('_ppress_passkey')) . '%'));
+        // its sign-in challenges and rate limits (transients that expire within minutes, unless no cron or visitor
+        // clears them).
+        $wpdb->query($wpdb->prepare(
+            "DELETE FROM $wpdb->options WHERE option_name LIKE %s OR option_name LIKE %s",
+            $wpdb->esc_like('_transient_ppress_pk_') . '%',
+            $wpdb->esc_like('_transient_timeout_ppress_pk_') . '%'
+        ));
+
+        // each add-on's own clean-up, one file per add-on in uninstall/ (see ppress_mo_uninstall_files()).
+        foreach (ppress_mo_uninstall_files('') as $ppress_uninstall_file) {
+            include $ppress_uninstall_file;
+        }
+
         $drop_tables = apply_filters('ppress_drop_database_tables', $drop_tables);
 
         foreach ($drop_tables as $table) {
@@ -132,17 +156,63 @@ function ppress_mo_uninstall_function()
     }
 }
 
+/**
+ * The add-ons' clean-up files. Premium add-ons aren't loaded while this plugin is uninstalled, so each one's data is
+ * removed by its own file here, and add-ons don't all edit this one.
+ *
+ * - uninstall/*.php runs inside ppress_mo_uninstall_function(), once for each site that removes its data, with $wpdb
+ *   and $drop_tables (add the add-on's tables to it) in scope.
+ * - uninstall/shared/*.php runs once at the end, for data a network's sites share, such as user meta that isn't per
+ *   site. It has $wpdb, $cleaned_site_ids (null on a single site; on multisite, the IDs of the sites that removed their
+ *   data) and $site_ids (null on a single site; on multisite, every site's ID). It only runs if some site removed its
+ *   data.
+ *
+ * A file can run more than once, so it must not declare functions or classes, and it can `return` to stop early. Files
+ * run in name order.
+ *
+ * @param string $folder '' or 'shared/'.
+ *
+ * @return string[]
+ */
+function ppress_mo_uninstall_files($folder)
+{
+    return glob(__DIR__ . '/uninstall/' . $folder . '*.php') ?: [];
+}
+
+/**
+ * @param int[]|null $cleaned_site_ids
+ * @param int[]|null $site_ids
+ */
+function ppress_mo_uninstall_shared_data($cleaned_site_ids, $site_ids)
+{
+    global $wpdb;
+
+    foreach (ppress_mo_uninstall_files('shared/') as $ppress_uninstall_file) {
+        include $ppress_uninstall_file;
+    }
+
+    wp_cache_flush();
+}
+
 if ( ! is_multisite()) {
+    // read before the settings are deleted.
+    $ppress_removes_data = ppress_get_setting('remove_plugin_data') == 'yes';
     ppress_mo_uninstall_function();
+    if ($ppress_removes_data) ppress_mo_uninstall_shared_data(null, null);
 } else {
 
     if ( ! wp_is_large_network()) {
-        $site_ids = get_sites(['fields' => 'ids', 'number' => 0]);
+        $site_ids = array_map('intval', get_sites(['fields' => 'ids', 'number' => 0]));
+
+        $ppress_cleaned_site_ids = [];
 
         foreach ($site_ids as $site_id) {
             switch_to_blog($site_id);
+            if (ppress_get_setting('remove_plugin_data') == 'yes') $ppress_cleaned_site_ids[] = $site_id;
             ppress_mo_uninstall_function();
             restore_current_blog();
         }
+
+        if ( ! empty($ppress_cleaned_site_ids)) ppress_mo_uninstall_shared_data($ppress_cleaned_site_ids, $site_ids);
     }
 }

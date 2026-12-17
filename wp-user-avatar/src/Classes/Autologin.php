@@ -66,6 +66,10 @@ class Autologin
         /** Setup a custom location for "auto login after registration" */
         $login_redirection = apply_filters('ppress_auto_login_redirection', $login_redirect, $login_id, $user_id);
 
+        // the redirect can come from a shortcode attribute anyone who can write a post sets, and the ajax response sends
+        // it to window.location, which wp_safe_redirect() never sees: allow only local or allowed hosts, no javascript:.
+        $login_redirection = wp_validate_redirect(esc_url_raw($login_redirection), home_url()) ?: wp_validate_redirect(ppress_login_redirect(), home_url());
+
         if (wp_doing_ajax()) {
             // we are returning array to uniquely identify redirect.
             return [$login_redirection];

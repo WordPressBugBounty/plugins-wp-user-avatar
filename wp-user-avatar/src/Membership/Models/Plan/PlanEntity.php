@@ -104,12 +104,12 @@ class PlanEntity extends AbstractModel implements ModelInterface
      */
     public function is_auto_renew(): bool
     {
-        return ppress_cache_transform('plan_entity_is_auto_renew', function () {
+        // not cached: the answer depends on the plan, and on the request as it is now (the checkout form posted, or the
+        // order a payment method's webhook is completing, which add-ons read in the filter). One cached value was
+        // shared by every plan, and kept from before an order's own setting was read.
+        $result = $this->is_recurring() && ppress_settings_by_key('disable_auto_renew') != 'true';
 
-            $result = $this->is_recurring() && ppress_settings_by_key('disable_auto_renew') != 'true';
-
-            return apply_filters('ppress_subscription_is_auto_renew', $result, $this);
-        });
+        return (bool)apply_filters('ppress_subscription_is_auto_renew', $result, $this);
     }
 
     /**
@@ -342,5 +342,25 @@ class PlanEntity extends AbstractModel implements ModelInterface
         }
 
         return false;
+    }
+
+    /**
+     * Returns the IDs of every group this plan belongs to, oldest first.
+     *
+     * @return int[]
+     */
+    public function get_group_ids()
+    {
+        $group_ids = [];
+
+        $groups = GroupRepository::init()->retrieveAll(0, 1, 'ASC');
+
+        foreach ($groups as $group) {
+            if (in_array($this->get_id(), $group->get_plan_ids(), true)) {
+                $group_ids[] = $group->get_id();
+            }
+        }
+
+        return $group_ids;
     }
 }

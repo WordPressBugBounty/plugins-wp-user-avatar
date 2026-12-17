@@ -16,13 +16,20 @@ class PerfectoLite implements RegistrationThemeInterface
         return <<<CODE
 <div class="perfecto">
     <div class="perfecto-heading">Create an Account</div>
-        [reg-username class="perfecto-input" placeholder="Username"]
-        [reg-password class="perfecto-input" placeholder="Password"]
-        [reg-email class="perfecto-input" placeholder="Email"]
-        [reg-website class="perfecto-input" placeholder="Website"]
-        [reg-nickname class="perfecto-input" placeholder="Nickname"]
-        [reg-first-name class="perfecto-input" placeholder="First Name" required]
-        [reg-last-name class="perfecto-input" placeholder="Last Name" required]
+        <label for="perfecto-reg-username" class="screen-reader-text ppress-sr-only">Username</label>
+        [reg-username id="perfecto-reg-username" class="perfecto-input" placeholder="Username"]
+        <label for="perfecto-reg-password" class="screen-reader-text ppress-sr-only">Password</label>
+        [reg-password id="perfecto-reg-password" class="perfecto-input" placeholder="Password"]
+        <label for="perfecto-reg-email" class="screen-reader-text ppress-sr-only">Email</label>
+        [reg-email id="perfecto-reg-email" class="perfecto-input" placeholder="Email"]
+        <label for="perfecto-reg-website" class="screen-reader-text ppress-sr-only">Website</label>
+        [reg-website id="perfecto-reg-website" class="perfecto-input" placeholder="Website"]
+        <label for="perfecto-reg-nickname" class="screen-reader-text ppress-sr-only">Nickname</label>
+        [reg-nickname id="perfecto-reg-nickname" class="perfecto-input" placeholder="Nickname"]
+        <label for="perfecto-reg-first-name" class="screen-reader-text ppress-sr-only">First Name</label>
+        [reg-first-name id="perfecto-reg-first-name" class="perfecto-input" placeholder="First Name" required]
+        <label for="perfecto-reg-last-name" class="screen-reader-text ppress-sr-only">Last Name</label>
+        [reg-last-name id="perfecto-reg-last-name" class="perfecto-input" placeholder="Last Name" required]
         [reg-submit class="perfecto-submit" value="Register"]
 </div>
 CODE;

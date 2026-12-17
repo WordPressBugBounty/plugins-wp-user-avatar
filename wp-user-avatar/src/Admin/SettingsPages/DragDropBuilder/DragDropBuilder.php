@@ -195,18 +195,42 @@ class DragDropBuilder
             return;
         }
 
+        // the saved markup, CSS and labels render on public forms: without unfiltered_html (e.g. a site admin on
+        // multisite) they get the same KSES filtering as that user's posts.
+        $form_settings_meta = ppress_kses_unless_unfiltered_html($form_settings_meta);
+        $metabox_settings   = ppress_kses_unless_unfiltered_html($metabox_settings);
+
         FR::update_form(
             $this->form_id,
             $this->form_type,
             sanitize_text_field($_POST['pp_form_title']),
             array_merge($form_settings_meta, [
-                FR::FORM_BUILDER_FIELDS_SETTINGS  => stripslashes($_POST['pp_form_builder_fields_settings']),
+                FR::FORM_BUILDER_FIELDS_SETTINGS  => self::kses_fields_settings_json(stripslashes($_POST['pp_form_builder_fields_settings'])),
                 FR::METABOX_FORM_BUILDER_SETTINGS => $metabox_settings
             ])
         );
 
         wp_safe_redirect(esc_url_raw(add_query_arg('form-edited', 'true')));
         exit;
+    }
+
+    /**
+     * @param string $json the builder's fields settings (JSON).
+     *
+     * @return string the JSON with its string values KSES-filtered unless the user has unfiltered_html.
+     */
+    protected static function kses_fields_settings_json($json)
+    {
+        if (current_user_can('unfiltered_html')) return $json;
+
+        $decoded = json_decode($json, true);
+
+        // not JSON: filter it as plain markup rather than store it unchecked.
+        if ( ! is_array($decoded)) return ppress_kses_unless_unfiltered_html($json);
+
+        $encoded = wp_json_encode(ppress_kses_unless_unfiltered_html($decoded));
+
+        return false === $encoded ? '' : $encoded;
     }
 
     private function is_custom_field_enabled()

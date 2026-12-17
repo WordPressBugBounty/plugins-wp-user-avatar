@@ -5,7 +5,7 @@ Tags: membership, lms, ecommerce, user registration, course
 Requires at least: 6.9
 Requires PHP: 8.0
 Tested up to: 7.2
-Stable tag: 4.18.2
+Stable tag: 4.18.3
 License: GPLv2 or later
 
 Paid membership & LMS plugin. Sell courses, subscriptions & digital products, paywall content, and add login & registration forms and user profiles.
@@ -20,7 +20,7 @@ ProfilePress is also a complete LMS (learning management system). Build online c
 
 ProfilePress is the best Stripe (Credit Card), PayPal, RazorPay, Paddle, Paystack & Mollie payment forms and WooCommerce membership plugin for to quickly accept payments, sell memberships, and provide your users the ultimate member experience.
 
-ProfilePress lets you create beautiful user profiles, member directories, frontend login, and user registration forms, member password reset and edit profile forms.
+Create beautiful user profiles, member directories, frontend login, and user registration forms, member password reset and edit profile forms.
 
 Our Drag-and-Drop form builder makes building forms easy. It is the perfect solution for creating online communities and membership sites where users can register or signup to become members.
 
@@ -150,6 +150,7 @@ Extend the capabilities of ProfilePress with our powerful addons and remove the 
 * [PDF Receipt](https://profilepress.com/addons/receipt/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) –  Allow customers to view, print and download as PDF, the receipt or invoice of their orders after payment.
 * [Social Login](https://profilepress.com/addons/social-login/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Let users checkout, register & login to your site with social login via Facebook, Twitter, Google, LinkedIn, Yahoo, Microsoft, Amazon, GitHub, VK, and WordPress.com.
 * [Two-Factor Authentication (2FA)](https://profilepress.com/addons/2fa/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Adds an additional layer of security to users accounts by requiring more than just a password to log in.
+* [Passkeys](https://profilepress.com/addons/passkeys/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Let users sign in to your site with their fingerprint, face or device screen lock instead of a password.
 * [Passwordless Login](https://profilepress.com/addons/passwordless-login/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Let users log in to your site via a one-time URL sent to their email addresses.
 * [WooCommerce Memberships & Integration](https://profilepress.com/addons/woocommerce/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Create WooCommerce membership sites, members-only discounts, and stores, manage WooCommerce billing and shipping fields, replace WooCommerce login, and edit account forms in checkout and "My Account" pages with that of ProfilePress.
 * [LearnDash](https://profilepress.com/addons/learndash/?utm_source=wprepo&utm_medium=link&utm_campaign=liteversion) – Sell access to LearnDash courses and groups, enroll users after signup via a custom LearnDash registration form, and let users view their enrolled courses on the My Account page.
@@ -226,6 +227,46 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 
 == Changelog ==
 
+= 4.18.3 =
+* Premium: [Added Passkeys addon](https://profilepress.com/addons/passkeys/?ref=changelog). Members can sign in with their fingerprint, face or screen lock. Needs PHP 8.2 or later.
+* New: Members with two-factor authentication now enter their code in a second step on the same login or checkout form, instead of getting an error and starting over.
+* Security fix: Stop URLs on member directory and user profile pages from injecting shortcodes.
+* Security fix: Escape customer billing details on the admin customer screen and harden admin settings tabs against stored XSS.
+* Security fix: Stop login and registration blocks from running shortcodes placed in redirect URLs, refilled fields or social-login errors.
+* Security fix: Stop shortcodes in posted Tabbed Widget values and the current page URL from running.
+* Security fix: Escape the Edit Profile biography so a crafted link cannot inject markup into the form.
+* Security fix: Course reviews are saved and shown as plain text, including reviews already stored.
+* Security fix: Profile shortcodes no longer print another member's email, name, custom fields, files or password. Personal data only prints inside admin-built profile and directory templates, or in content whose author can list users.
+* Security fix: Member directory search and sort options are limited to public profile fields, and unknown directory IDs are refused.
+* Security fix: Registration and edit-profile redirects are validated, so a form cannot send members to an off-site or script URL.
+* Security fix: Restricted posts no longer appear in front-end or REST search, in hand-written excerpts, or in the media library for people who cannot view them. Restricted WooCommerce product descriptions are hidden from store REST responses.
+* Security fix: Elementor no longer caches a restricted element's first render and shows it to later visitors.
+* Security fix: Form builder fields saved without the unfiltered_html capability can no longer break out of their shortcode or attributes.
+* Security fix: Custom fields turned off on My Account can no longer be changed by posting them to edit profile, My Account, the admin profile, checkout or a file upload.
+* Security fix: Instructors can no longer move or create lessons in courses they cannot edit. Lessons of unpublished courses are not publicly available.
+* Security improvement: Order keys and the debug log token are now generated with cryptographically secure random values.
+* Improvement: Login, registration and password reset forms now label every field, announce errors and success messages to screen readers, and follow your theme's colours and fonts.
+* Improvement: Forms no longer load Google Fonts by default. Use the ppress_form_load_google_fonts filter to load them again.
+* Improvement: The default user profile follows your theme's colours.
+* Improvement: My Account buttons use your block theme's button style.
+* Improvement: Clearer keyboard focus and better colour contrast on checkout, My Account, member directories, user profiles and forms.
+* Improvement: Profile photos always have alt text, and avatar links in member directories have accessible names.
+* Improvement: Order and subscription details no longer overlap on small screens.
+* Improvement: Password managers now fill the saved password in the checkout sign-in fields.
+* Improvement: The Plan Groups screens warn about plans that belong to more than one group.
+* Improvement: Removing data on uninstall now also deletes each member's two-factor authentication secret and recovery codes.
+* Fixed bug where switching between plans with the same price charged the tax amount on sites with tax-inclusive prices.
+* Fixed bug where the ppress_subscription_status_updated hook didn't fire when a trial converted to paid, so integrations such as FuseWP missed the change.
+* Fixed bug where several Tabbed Login widgets on one page all switched the first widget's tabs.
+* Fixed fatal error in the widgets editor for widgets with no saved settings.
+* Fixed PHP warnings in the Tabbed Login widget before its settings are saved, and in login forms that post no username or password field.
+* Fixed bug where an expired plan-change lock could not be taken over on SQLite.
+* Fixed bug where checking one plan's auto-renewal setting decided it for every later plan in the same request.
+* Fixed bug where one drag-and-drop form theme could be used in place of another theme for the same form.
+* Added ppress_form_follow_theme_colours, ppress_theme_button_class and ppress_form_load_google_fonts filters.
+* Added ppress_custom_field_user_editable, ppress_profile_can_show_private_data, ppress_member_directory_allowed_search_fields and ppress_member_directory_public_field_keys filters.
+* Added ppress_login_form_after_form, ppress_checkout_login_form_after and ppress_tab_widget_login_form_after actions.
+
 = 4.18.2 =
 * Premium: Added [Affiliates addon](https://profilepress.com/addons/affiliates/?ref=changelog).
 * New: Blocks for ProfilePress forms (login, registration, password reset, edit profile, melange, user profile and member directory) and widgets (My Account, Tabbed Login and User Panel). Needs WordPress 7.0 or later.
@@ -261,24 +302,5 @@ Any file type can be sold using ProfilePress ecommerce and membership plugin, in
 * Fixed bug where a Content Protection rule on the front page, an archive or search restricted every post listed there.
 * Fixed bug where an order added, changed, refunded or deleted earlier in a request was not seen later in that request, so a refunded cancelled subscription stayed active until the next page load.
 * Fixed fatal error when clearing session data while sessions are not running.
-
-= 4.18.1 =
-* Added filters to customize the frontend profile URL slug.
-* Improvement: Made ProfilePress menu links work in block themes' Navigation block.
-* Improvement: Show who changed an order's or subscription's status in its note.
-* Improvement: Keep orders linked to their subscription after saving.
-* Improvement: Escape order and subscription notes in the admin.
-* Improvement: Relink orders saved without their subscription.
-* Improvement: Email placeholders: fill in once, never fill in secrets, escape profile fields.
-* Improvement: Cancel a subscription once when its cancellation is scheduled in Stripe.
-* Fixed bug with member directory search including excluded users.
-* Fixed: Stop failed Stripe charges from giving a free billing period.
-* Fixed bug where earlier subscription notes were not kept when adding a new one.
-* Fixed bug where plan changes turned one subscription into several.
-* Fixed bug where melange signups took a registration form's user role.
-* Fixed bug where member directory sort and email search leaked user data.
-* Fixed bug where profile bio revived entity-encoded markup into live HTML.
-* Neutralize checkout redirect and password-reset fields before shortcode parsing.
-* Neutralize member directory search terms before shortcode parsing.
 
 See the [changelog file](https://plugins.svn.wordpress.org/wp-user-avatar/trunk/changelog.txt) for full change log information.

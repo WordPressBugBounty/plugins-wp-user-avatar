@@ -24,14 +24,17 @@ class Fzbuk implements RegistrationThemeInterface
 
 	<div class="fzbuk-login-form">
 		<label>
+			<span class="screen-reader-text ppress-sr-only">Username</span>
 			[reg-username placeholder="Username"]
 		</label>
 
 		<label>
+			<span class="screen-reader-text ppress-sr-only">Email Address</span>
 			[reg-email placeholder="Email Address" class="fzbuk-input-middle"]
 		</label>
 
 		<label>
+			<span class="screen-reader-text ppress-sr-only">Password</span>
 			[reg-password placeholder="Password"]
 		</label>
 

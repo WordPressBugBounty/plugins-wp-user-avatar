@@ -47,8 +47,13 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
                 if ( ! $subscription->is_active()) {
                     $subscription->activate_subscription($subscription_profile_id);
                 } elseif ( ! $scheduled_cancellation) {
-                    // e.g. the cancellation was undone in Stripe.
-                    $subscription->status = SubscriptionStatus::ACTIVE;
+                    // e.g. the cancellation was undone in Stripe, or a trial converted to paid. The expiration date is set
+                    // first so the status change saved by update_status() carries the date synced from Stripe.
+                    $subscription->expiration_date = CarbonImmutable::createFromTimestampUTC($event_data['current_period_end'])->toDateTimeString();
+
+                    if ($subscription->status !== SubscriptionStatus::ACTIVE) {
+                        $subscription->update_status(SubscriptionStatus::ACTIVE);
+                    }
                 }
                 // ensures expiration date is in sync with Stripe
                 $subscription->expiration_date = CarbonImmutable::createFromTimestampUTC($event_data['current_period_end'])->toDateTimeString();
@@ -57,7 +62,11 @@ class CustomerSubscriptionUpdated implements WebhookHandlerInterface
                 if ( ! $subscription->is_active()) {
                     $subscription->enable_subscription_trial($subscription_profile_id);
                 } elseif ( ! $scheduled_cancellation) {
-                    $subscription->status = SubscriptionStatus::TRIALLING;
+                    $subscription->expiration_date = CarbonImmutable::createFromTimestampUTC($event_data['trial_end'])->toDateTimeString();
+
+                    if ($subscription->status !== SubscriptionStatus::TRIALLING) {
+                        $subscription->update_status(SubscriptionStatus::TRIALLING);
+                    }
                 }
                 // ensures expiration date is in sync with Stripe
                 $subscription->expiration_date = CarbonImmutable::createFromTimestampUTC($event_data['trial_end'])->toDateTimeString();

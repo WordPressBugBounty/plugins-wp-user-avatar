@@ -141,19 +141,29 @@
 
     var admin_sidebar_tab_settings = function () {
 
+        // only plain "#id" selectors are accepted so attacker-controlled strings are never parsed as HTML by jQuery.
+        var is_id_selector = function (selector) {
+            return typeof selector === 'string' && /^#[A-Za-z0-9_-]+$/.test(selector);
+        };
+
         var open_tab = function (tab_selector, control_view) {
+            if (typeof tab_selector === 'string' && !is_id_selector(tab_selector)) return;
+
             if ($(tab_selector).length === 0) return;
+
+            var clicked_group = $(tab_selector).attr('href');
+
+            if (!is_id_selector(clicked_group)) return;
 
             $('.pp-settings-wrap .nav-tab-wrapper a').removeClass('nav-tab-active');
             $(tab_selector).addClass('nav-tab-active').trigger('blur');
-            var clicked_group = $(tab_selector).attr('href');
             if (typeof (localStorage) !== 'undefined') {
-                localStorage.setItem(option_name + "_active-tab", $(tab_selector).attr('href'));
+                localStorage.setItem(option_name + "_active-tab", clicked_group);
             }
             $('.pp-group-wrapper').hide();
-            $(clicked_group).fadeIn();
+            $(document.getElementById(clicked_group.slice(1))).fadeIn();
 
-            if (typeof control_view !== 'undefined') {
+            if (typeof control_view !== 'undefined' && is_id_selector('#' + control_view) && document.getElementById(control_view)) {
                 $('html, body').animate({
                     // we are removing 20 to accomodate admin bar which cut into view.
                     scrollTop: $("#" + control_view).offset().top - 20
@@ -174,7 +184,7 @@
                 active_tab = localStorage.getItem(option_name + "_active-tab");
             }
 
-            if (active_tab !== '' && $(active_tab).length) {
+            if (is_id_selector(active_tab) && $(active_tab).length) {
                 active_tab += '-tab';
             } else {
                 active_tab = $('.pp-settings-wrap .nav-tab-wrapper a').first();
@@ -205,7 +215,7 @@
                 tab_id = hash.slice(0, tab_id_len);
                 control_tr_id = hash.slice(tab_id_len + 1);
 
-                if ((cache = $('a' + tab_id + '-tab')).length !== 0) {
+                if (is_id_selector(tab_id + '-tab') && (cache = $('a' + tab_id + '-tab')).length !== 0) {
                     open_tab(cache, control_tr_id);
                 }
             } else {

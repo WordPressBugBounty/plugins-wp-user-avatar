@@ -27,7 +27,8 @@ class Perfecto implements PasswordResetThemeInterface
         return <<<CODE
 <div class="perfecto">
     <div class="perfecto-heading">Reset your Password</div>
-    [user-login class="perfecto-input" placeholder="Username or E-mail"]
+    <label for="perfecto-user-login" class="screen-reader-text ppress-sr-only">Username or E-mail</label>
+    [user-login id="perfecto-user-login" class="perfecto-input" placeholder="Username or E-mail"]
 	[reset-submit class="perfecto-submit" value="Reset Password"]
 </div>
 CODE;

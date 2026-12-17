@@ -872,8 +872,13 @@ class SubscriptionEntity extends AbstractModel implements ModelInterface
             $this->expiration_date = $expiration;
         }
 
-        $this->status = SubscriptionStatus::ACTIVE;
-        $status       = $this->save();
+        // e.g. a trial converting to paid. Going through update_status() fires ppress_subscription_status_updated so
+        // listeners (eg. FuseWP) see the change. Renewals of an already active subscription keep the plain save().
+        if ($this->status !== SubscriptionStatus::ACTIVE) {
+            $status = $this->update_status(SubscriptionStatus::ACTIVE);
+        } else {
+            $status = $this->save();
+        }
 
         $this->add_plan_role_to_customer();
 

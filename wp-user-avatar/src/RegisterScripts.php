@@ -37,6 +37,24 @@ class RegisterScripts
     }
 
     /**
+     * The class that gives a button the active block theme's button style (theme.json "elements.button"), for
+     * buttons such as My Account's that ProfilePress leaves to the theme. Block themes only style buttons with this
+     * class, so without it they show as plain browser buttons.
+     *
+     * Empty on classic themes, which style input[type=submit] themselves (WordPress's own .wp-element-button rules
+     * would change their look, e.g. Twenty Twenty's font), and when the front end doesn't follow the theme
+     * (follow_theme_styles()).
+     *
+     * @return string
+     */
+    public static function theme_button_class()
+    {
+        $class = self::follow_theme_styles() && function_exists('wp_is_block_theme') && wp_is_block_theme() ? 'wp-element-button' : '';
+
+        return (string)apply_filters('ppress_theme_button_class', $class);
+    }
+
+    /**
      * When the front end doesn't follow the theme (follow_theme_styles()): resets the public --ppress-* properties on
      * ProfilePress's wrappers to their initial value, which makes every var() that reads them fall back to the colour
      * it has always used, whatever a theme sets on body. The private --_pp-t-* and --_l-t-* properties are built only
@@ -53,7 +71,7 @@ class RegisterScripts
 
         $properties = ['accent', 'accent-contrast', 'text', 'text-muted', 'bg', 'surface', 'border', 'font'];
 
-        $css = '.ppress-checkout__form,#profilepress-myaccount-wrapper,.profilepress-myaccount-orders-subs,.ppress-details-table,.ppress-paywall-message-wrap,.pp-member-directory,.ppress-lms{';
+        $css = '.ppress-checkout__form,#profilepress-myaccount-wrapper,.profilepress-myaccount-orders-subs,.ppress-details-table,.ppress-paywall-message-wrap,.pp-member-directory,.ppress-default-profile,.ppress-lms{';
         foreach ($properties as $property) {
             $css .= sprintf('--ppress-%s:initial!important;', $property);
         }
@@ -123,6 +141,13 @@ class RegisterScripts
 
         // fields and buttons take the theme's font rather than the browser's, unless the theme styles them itself.
         $css .= ':where(.ppress-checkout__form,#profilepress-myaccount-wrapper,.pp-member-directory) :where(input,select,textarea,button){font-family:inherit}';
+
+        // the member directory's Search button sets no colour of its own, so it has the theme's button colours, or the
+        // browser's grey where a block theme styles only .wp-element-button. With a theme accent it takes that instead.
+        // Printed here rather than in frontend.css because a var() fallback can't mean "whatever the theme says".
+        if (false !== strpos($declarations, '--_pp-p-accent:')) {
+            $css .= '.pp-member-directory .ppressmd-member-directory-header .ppressmd-button{background-color:var(--_pp-t-accent);color:var(--_pp-t-on-accent,#fff)}';
+        }
 
         return $css;
     }
@@ -219,7 +244,11 @@ class RegisterScripts
 
         wp_enqueue_script('jquery');
 
-        if (isset($_GET['pp_preview_form']) ||
+        // Form previews are an admin-only feature (see FormPreviewHandler), so the query arg alone must not
+        // be able to pull scripts onto arbitrary front-end pages.
+        $is_form_preview = isset($_GET['pp_preview_form'], $_GET['type']) && current_user_can('manage_options');
+
+        if ($is_form_preview ||
             ppress_post_content_has_shortcode('profilepress-registration') ||
             ppress_post_content_has_shortcode('profilepress-password-reset') ||
             ppress_post_content_has_shortcode('profilepress-edit-profile') ||
@@ -256,10 +285,14 @@ class RegisterScripts
             'is_checkout'                    => ppress_is_checkout() ? '1' : '0',
             'is_checkout_tax_enabled'        => $this->is_tax_enabled_in_checkout() ? '1' : '0',
             'is_checkout_autoscroll_enabled' => apply_filters('ppress_is_checkout_autoscroll_enabled', 'true'),
-            'is_user_logged_in'              => is_user_logged_in() ? '1' : '0'
+            'is_user_logged_in'              => is_user_logged_in() ? '1' : '0',
+            // a non-AJAX sign-in on this page that now asks for the member's 2FA code.
+            'twofa_step'                     => \ProfilePress\Core\ShortcodeParser\FormProcessor::login_2fa_step_for_page()
         ]);
 
-        if (isset($_GET['pp_preview_form']) || ppress_post_content_has_shortcode('profilepress-member-directory')) {
+        $is_member_directory_preview = $is_form_preview && \ProfilePress\Core\Classes\FormRepository::MEMBERS_DIRECTORY_TYPE === strtolower(sanitize_text_field(wp_unslash($_GET['type'])));
+
+        if ($is_member_directory_preview || ppress_post_content_has_shortcode('profilepress-member-directory')) {
 
             wp_enqueue_script(
                 'ppress-member-directory',

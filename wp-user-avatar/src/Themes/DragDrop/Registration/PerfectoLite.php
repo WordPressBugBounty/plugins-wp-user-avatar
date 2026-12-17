@@ -121,7 +121,7 @@ HTML;
     font-size: 16px;
     line-height: 1.471;
     padding: 10px;
-    background-color: #e74c3c;
+    background-color: #c0392b;
     color: #ffffff;
     font-weight: normal;
     text-align: center;
@@ -134,7 +134,7 @@ HTML;
 }
 
 #pp-$form_type-$form_id-wrap .profilepress-reg-status.success {
-    background-color: #2ecc71;
+    background-color: #1f874b;
     color: #fff;
 }
 

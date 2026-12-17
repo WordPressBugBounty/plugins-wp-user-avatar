@@ -179,7 +179,7 @@ HTML;
   font-size: 17px;
   line-height: 1.471;
   padding: 10px 19px;
-  background-color: #e74c3c;
+  background-color: #c0392b;
   color: #ffffff;
   font-weight: normal;
   display: block;

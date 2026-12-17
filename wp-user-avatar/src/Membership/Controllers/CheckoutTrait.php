@@ -48,7 +48,10 @@ trait CheckoutTrait
     {
         if (empty($messages)) return '';
 
-        $alert = sprintf('<div class="ppress-checkout-alert ppress-%s">', $type);
+        // errors and warnings interrupt; success and info notices are announced politely.
+        $role = in_array($type, ['success', 'info'], true) ? 'role="status" aria-live="polite"' : 'role="alert"';
+
+        $alert = sprintf('<div class="ppress-checkout-alert ppress-%s" %s>', esc_attr($type), $role);
 
         if (is_array($messages) && count($messages) > 1) {
             $alert .= '<ul>';
@@ -332,7 +335,7 @@ trait CheckoutTrait
         // --------END ---------   validation ----------------------//
 
         // --------START ---------   validation for file upload ----------------------//
-        $uploads = FileUploader::init();
+        $uploads = FileUploader::init(get_current_user_id(), is_user_logged_in() ? 'checkout' : 'registration');
         if ( ! empty($uploads)) {
             foreach ($uploads as $field_key => $uploaded_filename_or_wp_error) {
                 if (is_wp_error($uploaded_filename_or_wp_error)) {
@@ -374,6 +377,8 @@ trait CheckoutTrait
             if (in_array($key, $valid_userdata_fields) || in_array($key, ppress_reserved_field_keys())) continue;
 
             if ( ! in_array($key, array_keys(ppress_custom_fields_key_value_pair(true)))) continue;
+
+            if ( ! ppress_custom_field_user_editable($key, get_current_user_id(), is_user_logged_in() ? 'checkout' : 'registration')) continue;
 
             $custom_usermeta[$key] = ppress_strip_shortcodes_clean($value);
         }

@@ -33,7 +33,7 @@ class LoginFormTag extends FormProcessor
 
         // the filter pp_login_error_output is used to add custom error to login form.
         $login_error = ! empty($login_error) ? $login_error : apply_filters('ppress_login_error_output', '');
-        $login_error = apply_filters('ppress_login_error', $login_error, $id);
+        $login_error = ppress_form_notice_a11y(apply_filters('ppress_login_error', $login_error, $id));
 
         $attribution_start = apply_filters('ppress_hide_attribution', '<!-- This form was created and powered by ProfilePress WordPress plugin - https://profilepress.com -->' . "\r\n");
         $attribution_end   = apply_filters('ppress_hide_attribution', "\r\n" . '<!-- / ProfilePress WordPress plugin. -->' . "\r\n");
@@ -43,9 +43,18 @@ class LoginFormTag extends FormProcessor
         $container_div_start = sprintf('<div id="pp-login-%s-wrap" class="pp-form-container pp-login-form-wrap">', $id);
         $container_div_end   = '</div>';
 
+        /**
+         * Content shown under the login form, inside its container: for example the Passkeys add-on's "Sign in with a
+         * passkey" button. It's outside the <form>, so its buttons never submit the form.
+         *
+         * @param string $html
+         * @param int $id login form ID
+         */
+        $after_form = apply_filters('ppress_login_form_after_form', '', $id);
+
         $login_form = apply_filters(
             'ppress_login_form',
-            $attribution_start . $css . $container_div_start . $login_error . $this->get_login_structure($id, $atts['redirect']) . $container_div_end . $attribution_end,
+            $attribution_start . $css . $container_div_start . $login_error . $this->get_login_structure($id, $atts['redirect']) . $after_form . $container_div_end . $attribution_end,
             $id
         );
 
@@ -89,17 +98,17 @@ class LoginFormTag extends FormProcessor
         if ( ! empty($_REQUEST['redirect_to'])) {
             $redirect = rawurldecode($_REQUEST['redirect_to']);
             // tells Login Redirect rules that the link asked for this page. See LoginRedirect::requested_redirect().
-            $login_structure .= '<input type="hidden" name="redirect_to" value="' . esc_attr($redirect) . '">';
+            $login_structure .= '<input type="hidden" name="redirect_to" value="' . ppress_neutralize_shortcodes(esc_attr($redirect)) . '">';
         }
 
         if ( ! empty($redirect)) {
-            $login_structure .= '<input type="hidden" name="login_redirect" value="' . esc_attr($redirect) . '">';
+            $login_structure .= '<input type="hidden" name="login_redirect" value="' . ppress_neutralize_shortcodes(esc_attr($redirect)) . '">';
         }
 
         $login_structure .= "<input type='hidden' name='login_form_id' value='$id'>";
         $login_structure .= ppress_form_signature_field($id, FR::LOGIN_TYPE);
-        $login_structure .= '<input type="hidden" name="pp_current_url" value="' . esc_attr(ppress_get_current_url_query_string()) . '">';
-        $login_structure .= '<input type="hidden" name="login_referrer_page" value="' . esc_attr($referrer_url) . '">';
+        $login_structure .= '<input type="hidden" name="pp_current_url" value="' . ppress_neutralize_shortcodes(esc_attr(ppress_get_current_url_query_string())) . '">';
+        $login_structure .= '<input type="hidden" name="login_referrer_page" value="' . ppress_neutralize_shortcodes(esc_attr($referrer_url)) . '">';
 
         $login_structure = apply_filters('ppress_login_form_field_structure', $login_structure, $id);
 
@@ -122,7 +131,7 @@ class LoginFormTag extends FormProcessor
             if ( ! $form_instance) return '';
             $login_css = $form_instance->minified_form_css();
         } else {
-            $login_css = FR::get_form_meta($form_id, FR::LOGIN_TYPE, FR::FORM_CSS);
+            $login_css = ppress_strip_form_google_fonts(FR::get_form_meta($form_id, FR::LOGIN_TYPE, FR::FORM_CSS), $form_id, FR::LOGIN_TYPE);
         }
 
         if (self::get_global_state_error('is_2fa')) {

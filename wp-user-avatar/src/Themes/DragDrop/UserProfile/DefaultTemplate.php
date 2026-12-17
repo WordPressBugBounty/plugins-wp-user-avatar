@@ -4,6 +4,8 @@ namespace ProfilePress\Core\Themes\DragDrop\UserProfile;
 
 use ProfilePress\Core\Admin\SettingsPages\DragDropBuilder\DragDropBuilder;
 use ProfilePress\Core\Classes\ExtensionManager as EM;
+use ProfilePress\Core\RegisterScripts;
+use ProfilePress\Core\Themes\DragDrop\AbstractMemberDirectoryTheme;
 use ProfilePress\Core\ShortcodeParser\Builder\FrontendProfileBuilder;
 use ProfilePress\Core\Themes\DragDrop\AbstractTheme;
 use ProfilePress\Core\Admin\SettingsPages\DragDropBuilder\Fields;
@@ -51,7 +53,8 @@ class DefaultTemplate extends AbstractTheme
         $data['ppress_dpf_profile_body_text_color']          = '#666666';
         $data['ppress_dpf_profile_menu_background_color']    = '#444444';
         $data['ppress_dpf_profile_menu_tab_text_color']      = '#ffffff';
-        $data['ppress_dpf_profile_active_menu_tab_bg_color'] = '#007bff';
+        // #0072ed: the smallest darkening of the original #007bff that gives the white tab text 4.5:1.
+        $data['ppress_dpf_profile_active_menu_tab_bg_color'] = '#0072ed';
 
         return $data;
     }
@@ -274,7 +277,7 @@ class DefaultTemplate extends AbstractTheme
             echo '<div class="ppress-dpf-profile-nav">';
 
             foreach ($saved_tabs as $tab_id) :
-                $url = $profile_tabs[$tab_id]['url'] ?? esc_url(remove_query_arg('pfpage', add_query_arg('tab', $tab_id)));
+                $url = $profile_tabs[$tab_id]['url'] ?? ppress_neutralize_shortcodes(esc_url(remove_query_arg('pfpage', add_query_arg('tab', $tab_id))));
                 ?>
                 <div class="ppress-dpf-profile-nav-item ppress-dpf-nav-<?= $tab_id ?><?= $this->active_tab() == $tab_id ? ' ppress-dpf-active' : ''; ?>">
                     <a href="<?= $url ?>">
@@ -350,7 +353,7 @@ class DefaultTemplate extends AbstractTheme
 
             printf(
                 '<div class="ppress-dpf-more-post-wrap"><a href="%s" class="ppress-dpf-more-post-btn">%s</a></div>',
-                esc_url(add_query_arg('pfpage', ++$current_page)),
+                ppress_neutralize_shortcodes(esc_url(add_query_arg('pfpage', ++$current_page))),
                 apply_filters(
                     'ppress_profile_posts_pagination_button',
                     esc_html__('See More Posts', 'wp-user-avatar'),
@@ -381,7 +384,7 @@ class DefaultTemplate extends AbstractTheme
         if ($comments['comment_count'] >= $limit) {
             printf(
                 '<div class="ppress-dpf-more-post-wrap"><a href="%s" class="ppress-dpf-more-post-btn">%s</a></div>',
-                esc_url(add_query_arg('pfpage', ++$current_page)),
+                ppress_neutralize_shortcodes(esc_url(add_query_arg('pfpage', ++$current_page))),
                 apply_filters(
                     'ppress_profile_comments_pagination_button',
                     esc_html__('See More Comments', 'wp-user-avatar'),
@@ -482,6 +485,89 @@ class DefaultTemplate extends AbstractTheme
         return ob_get_clean();
     }
 
+    /**
+     * Colour settings, keyed by setting ID, and the CSS custom property each one sets. form_css() styles the profile
+     * with these properties, falling back to the theme's colours ("Theme colours" in frontend.css) and then to the
+     * settings' default values, as the member directory does.
+     *
+     * @return array
+     */
+    public function color_variables()
+    {
+        return [
+            'ppress_dpf_profile_header_name_color'        => '--ppress-dpf-name',
+            'ppress_dpf_profile_body_text_color'          => '--ppress-dpf-text',
+            'ppress_dpf_profile_menu_background_color'    => '--ppress-dpf-nav-bg',
+            'ppress_dpf_profile_menu_tab_text_color'      => '--ppress-dpf-nav-text',
+            'ppress_dpf_profile_active_menu_tab_bg_color' => '--ppress-dpf-active-bg',
+        ];
+    }
+
+    /**
+     * The colour settings an admin changed, as CSS custom property declarations; none while every colour is its default,
+     * so the profile takes the theme's colours. The defaults are made for a white page and are unreadable on dark ones.
+     *
+     * Colours drawn on each other are printed together, so a colour an admin picked never gets text it wasn't chosen
+     * with: the menu with its tab text, and the active tab with the tab text, which ProfilePress also draws on it
+     * (--ppress-dpf-active-text). A changed tab text brings both backgrounds. Without the theme's styling
+     * (ppress_follow_theme_styles) every colour is printed, defaults too, as before.
+     *
+     * @return array property => colour
+     */
+    public function color_variable_declarations()
+    {
+        $defaults  = $this->default_metabox_settings();
+        $print_all = ! RegisterScripts::follow_theme_styles();
+        $values    = [];
+        $changed   = [];
+
+        foreach ($this->color_variables() as $setting => $property) {
+
+            $value = AbstractMemberDirectoryTheme::sanitize_css_color($this->get_meta($setting));
+
+            if ('' === $value) continue;
+
+            // forms saved in the builder store every setting, so a saved #007bff is the earlier default, not a choice.
+            if ('ppress_dpf_profile_active_menu_tab_bg_color' === $setting && '#007bff' === strtolower($value)) {
+                $value = $defaults[$setting];
+            }
+
+            $values[$setting] = $value;
+
+            if ($print_all || strtolower($value) !== strtolower((string)($defaults[$setting] ?? ''))) {
+                $changed[$setting] = true;
+            }
+        }
+
+        $nav_bg    = 'ppress_dpf_profile_menu_background_color';
+        $nav_text  = 'ppress_dpf_profile_menu_tab_text_color';
+        $active_bg = 'ppress_dpf_profile_active_menu_tab_bg_color';
+
+        $print = $changed;
+
+        if (isset($changed[$nav_bg]) || isset($changed[$nav_text])) {
+            $print[$nav_bg] = $print[$nav_text] = true;
+        }
+
+        if (isset($changed[$active_bg]) || isset($changed[$nav_text])) {
+            $print[$active_bg] = true;
+        }
+
+        $declarations = [];
+
+        foreach ($this->color_variables() as $setting => $property) {
+            if (isset($print[$setting], $values[$setting])) {
+                $declarations[$property] = $values[$setting];
+            }
+        }
+
+        if (isset($declarations['--ppress-dpf-active-bg'], $values[$nav_text])) {
+            $declarations['--ppress-dpf-active-text'] = $values[$nav_text];
+        }
+
+        return $declarations;
+    }
+
     public function form_css()
     {
         $form_id   = $this->form_id;
@@ -504,31 +590,34 @@ class DefaultTemplate extends AbstractTheme
 
         $profile_photo_style = implode(';', $profile_photo_style);
 
-        $header_name_color        = esc_html($this->get_meta('ppress_dpf_profile_header_name_color'));
-        $body_text_color          = esc_html($this->get_meta('ppress_dpf_profile_body_text_color'));
-        $menu_background_color    = esc_html($this->get_meta('ppress_dpf_profile_menu_background_color'));
-        $menu_tab_text_color      = esc_html($this->get_meta('ppress_dpf_profile_menu_tab_text_color'));
-        $active_menu_tab_bg_color = esc_html($this->get_meta('ppress_dpf_profile_active_menu_tab_bg_color'));
+        $variables = '';
+        foreach ($this->color_variable_declarations() as $property => $value) {
+            $variables .= sprintf("    %s: %s;\n", $property, $value);
+        }
 
-        return <<<CSS
+        if ('' !== $variables) {
+            $variables = "div#pp-$form_type-$form_id.ppress-default-profile {\n$variables}\n\n";
+        }
+
+        return $variables . <<<CSS
 div#pp-$form_type-$form_id.ppress-default-profile .ppress-dpf-profile-photo {
     $profile_photo_style
 }
 
 div#pp-$form_type-$form_id.ppress-default-profile {
-    color: $body_text_color;
+    color: var(--ppress-dpf-text, var(--_pp-t-muted, #666666));
 }
 
 div#pp-$form_type-$form_id.ppress-default-profile .ppress-dpf-profile-nav {
-    background: $menu_background_color;
+    background: var(--ppress-dpf-nav-bg, var(--_pp-dpf-nav-bg, #444444));
 }
 
 div#pp-$form_type-$form_id.ppress-default-profile .ppress-dpf-profile-nav-item a {
-    color: $menu_tab_text_color;
+    color: var(--ppress-dpf-nav-text, var(--_pp-dpf-nav-text, #ffffff));
 }
 
 div#pp-$form_type-$form_id.ppress-default-profile .ppress-dpf-name {
-    color: $header_name_color;
+    color: var(--ppress-dpf-name, var(--_pp-t-text, #555555));
 }
 
 div#pp-$form_type-$form_id.ppress-default-profile .ppress-dpf-profile-meta {
@@ -536,7 +625,8 @@ div#pp-$form_type-$form_id.ppress-default-profile .ppress-dpf-profile-meta {
 }
 
 div#pp-$form_type-$form_id.ppress-default-profile .ppress-dpf-profile-nav-item.ppress-dpf-active a {
-    background: $active_menu_tab_bg_color;
+    background: var(--ppress-dpf-active-bg, var(--_pp-t-accent, #0072ed));
+    color: var(--ppress-dpf-active-text, var(--_pp-t-on-accent, #ffffff));
 }
 CSS;
 

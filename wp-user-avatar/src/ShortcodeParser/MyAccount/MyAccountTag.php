@@ -343,7 +343,9 @@ class MyAccountTag extends FormProcessor
     public static function alert_message($message, $type = 'success')
     {
         $type = $type == 'error' ? 'danger' : $type;
-        printf('<div class="profilepress-myaccount-alert pp-alert-%s" role="alert">', $type);
+        // errors and warnings interrupt; success and info notices are announced politely.
+        $role = in_array($type, ['success', 'info'], true) ? 'role="status" aria-live="polite"' : 'role="alert"';
+        printf('<div class="profilepress-myaccount-alert pp-alert-%s" %s>', esc_attr($type), $role);
         echo $message;
         echo '</div>';
     }
@@ -615,15 +617,19 @@ class MyAccountTag extends FormProcessor
             <div class="profilepress-myaccount-row">
                 <div class="profilepress-myaccount-col-sm-3">
 
+                    <?php // a logged-out visitor has no avatar or profile to link to, and the link would have no name.
+                    if ($user_id) : ?>
                     <div class="profilepress-myaccount-avatar-wrap">
 
                         <div class="profilepress-myaccount-avatar">
+                            <?php // the avatar is all the link holds, so its alt text names the link. ?>
                             <a href="<?= ppress_get_frontend_profile_url($user_id) ?>">
-                                <?= UserAvatar::get_avatar_img($user_id, 120); ?>
+                                <?= UserAvatar::get_avatar_img($user_id, 120, ppress_strip_shortcodes(wp_get_current_user()->display_name ?: wp_get_current_user()->user_login)); ?>
                             </a>
                         </div>
 
                     </div>
+                    <?php endif; ?>
 
                     <div class="profilepress-myaccount-nav">
                         <?php foreach ($tabs as $key => $tab) :

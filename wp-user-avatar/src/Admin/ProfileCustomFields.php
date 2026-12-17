@@ -104,6 +104,9 @@ class ProfileCustomFields
 
         foreach ($custom_fields as $field_key => $field) {
 
+            // left as it is, not blanked: the field isn't the user's to change.
+            if ( ! ppress_custom_field_user_editable($field_key, $user_id, 'admin_profile')) continue;
+
             $field_data = isset($_POST[$field_key]) ? $_POST[$field_key] : '';
 
             $field_value = is_array($field_data) ? array_map('sanitize_textarea_field', $field_data) : sanitize_textarea_field($field_data);
@@ -114,7 +117,7 @@ class ProfileCustomFields
         }
 
         // update file uploads
-        $uploads       = FileUploader::init();
+        $uploads       = FileUploader::init($user_id, 'admin_profile');
         $upload_errors = '';
 
         foreach ($uploads as $field_key => $uploaded_filename_or_wp_error) {

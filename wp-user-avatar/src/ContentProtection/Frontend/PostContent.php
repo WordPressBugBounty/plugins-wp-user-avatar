@@ -55,6 +55,19 @@ class PostContent
             $this->woocommerce_compatibility();
         }, 9999);
 
+        // REST requests (e.g. the public Store API, /wc/store/v1/products) never reach the "wp" hook that
+        // woocommerce_compatibility() uses, and read descriptions straight from the product, not via the_content.
+        add_filter('woocommerce_product_get_description', [$this, 'woocommerce_rest_product_description'], 99, 2);
+        add_filter('woocommerce_product_get_short_description', [$this, 'woocommerce_rest_product_description'], 99, 2);
+        add_filter('woocommerce_product_variation_get_description', [$this, 'woocommerce_rest_product_description'], 99, 2);
+        add_filter('get_the_excerpt', [$this, 'woocommerce_rest_product_excerpt'], 99, 2);
+
+        add_filter('get_the_excerpt', [$this, 'restricted_excerpt'], 99, 2);
+
+        add_filter('rest_attachment_query', [$this, 'mark_rest_media_query']);
+        add_filter('the_posts', [$this, 'restricted_attachments'], 10, 2);
+        add_filter('rest_request_before_callbacks', [$this, 'restricted_attachment_item'], 10, 3);
+
         // Added to the cart before the "wp" hook fires (?add-to-cart= is handled on wp_loaded), so hooked here.
         add_filter('woocommerce_add_to_cart_validation', [$this, 'woocommerce_add_to_cart_validation'], 99, 4);
         add_action('woocommerce_check_cart_items', [$this, 'woocommerce_check_cart_items']);
@@ -191,11 +204,27 @@ class PostContent
             $product_id = wp_get_post_parent_id($product_id);
         }
 
-        $product_post = $product_id > 0 ? get_post($product_id) : null;
+        if ($product_id < 1 || 'product' != get_post_type($product_id)) return false;
 
-        if ( ! $product_post || 'product' != $product_post->post_type) return false;
+        return $this->is_post_id_restricted($product_id);
+    }
 
-        $cache_key = get_current_user_id() . ':' . $product_id;
+    /**
+     * Whether the current user is restricted from a post by a content protection rule, checked with the post as the
+     * global $post (rule conditions read the post being checked from there), e.g. for a post other than the one
+     * being viewed.
+     *
+     * @param int $post_id
+     *
+     * @return array|false access condition of the rule restricting the post, false if not restricted.
+     */
+    public function is_post_id_restricted($post_id)
+    {
+        $the_post = $post_id > 0 ? get_post($post_id) : null;
+
+        if ( ! $the_post instanceof \WP_Post) return false;
+
+        $cache_key = get_current_user_id() . ':' . $the_post->ID;
 
         if ( ! isset($this->product_restriction_cache[$cache_key])) {
 
@@ -203,7 +232,7 @@ class PostContent
 
             $original_post = $post;
 
-            $post = $product_post;
+            $post = $the_post;
 
             try {
                 $this->product_restriction_cache[$cache_key] = $this->is_post_content_restricted(true);
@@ -213,6 +242,108 @@ class PostContent
         }
 
         return $this->product_restriction_cache[$cache_key];
+    }
+
+    /**
+     * Hand-written excerpts are returned by get_the_excerpt() as written, never through the_content, so they showed
+     * restricted posts' summaries in archives, search results, feeds, oEmbed and the REST API. Generated excerpts are
+     * built from the_content and already carry the restriction. Rules set to show the excerpt keep it.
+     *
+     * @param string $excerpt
+     * @param \WP_Post|null $post
+     *
+     * @return string
+     */
+    public function restricted_excerpt($excerpt, $post = null)
+    {
+        if ('' === trim((string)$excerpt) || ! $post instanceof \WP_Post || ! has_excerpt($post)) return $excerpt;
+
+        // products have their own message, see woocommerce_rest_product_excerpt().
+        if ('product' == $post->post_type || (is_admin() && ! wp_doing_ajax())) return $excerpt;
+
+        $access_condition = $this->is_post_id_restricted($post->ID);
+
+        if (false === $access_condition) return $excerpt;
+
+        $message_type = ppress_var($access_condition, 'noaccess_action_message_type', 'global');
+
+        if (0 === strpos((string)$message_type, 'post_excerpt')) return $excerpt;
+
+        return $this->get_restricted_message(
+            $excerpt,
+            $message_type,
+            ppress_var($access_condition, 'noaccess_action_message_custom', 'global'),
+            ppress_var($access_condition, 'noaccess_action_message_style', 'none'),
+            self::restricting_plan_ids($access_condition)
+        );
+    }
+
+    /**
+     * Anyone can list a published post's attachments through /wp/v2/media?parent=<id>, so files of a restricted post
+     * (members-only PDFs, images) were listed with their URLs. Marks REST media queries so their results can be
+     * filtered in restricted_attachments().
+     *
+     * @param array $args
+     *
+     * @return array
+     */
+    public function mark_rest_media_query($args)
+    {
+        $args['ppress_rest_media'] = true;
+
+        return $args;
+    }
+
+    /**
+     * @param \WP_Post[] $posts
+     * @param \WP_Query $query
+     *
+     * @return \WP_Post[] the posts without attachments of posts the current user is restricted from.
+     */
+    public function restricted_attachments($posts, $query)
+    {
+        if ( ! is_array($posts) || ! $query instanceof \WP_Query || ! $query->get('ppress_rest_media')) return $posts;
+
+        return array_values(array_filter($posts, function ($attachment) {
+            return ! $this->is_attachment_hidden($attachment);
+        }));
+    }
+
+    /**
+     * Refuses a single REST media item (/wp/v2/media/<id>) whose parent post the current user is restricted from.
+     *
+     * @param mixed $response
+     * @param array $handler
+     * @param \WP_REST_Request $request
+     *
+     * @return mixed
+     */
+    public function restricted_attachment_item($response, $handler, $request)
+    {
+        if (null !== $response || ! $request instanceof \WP_REST_Request) return $response;
+
+        if ( ! preg_match('#^/wp/v2/media/(\d+)/?$#i', (string)$request->get_route(), $matches)) return $response;
+
+        if ($this->is_attachment_hidden(get_post((int)$matches[1]))) {
+            return new \WP_Error('rest_post_invalid_id', __('Invalid post ID.'), ['status' => 404]);
+        }
+
+        return $response;
+    }
+
+    /**
+     * @param \WP_Post|null $attachment
+     *
+     * @return bool whether the attachment belongs to a post the current user is restricted from and can't edit.
+     */
+    protected function is_attachment_hidden($attachment)
+    {
+        if ( ! $attachment instanceof \WP_Post || 'attachment' != $attachment->post_type || empty($attachment->post_parent)) return false;
+
+        // the editor's media library reads these too.
+        if (current_user_can('edit_post', $attachment->post_parent)) return false;
+
+        return false !== $this->is_post_id_restricted($attachment->post_parent);
     }
 
     /**
@@ -558,6 +689,55 @@ class PostContent
         }
 
         return $content;
+    }
+
+    /**
+     * Hides a restricted product's description and short description from REST responses, such as the public Store
+     * API that product blocks use. "edit" context reads skip these filters; users who can edit the product (admins,
+     * integrations on /wc/v3) are skipped too, so they read the real text and can't save the message back over it.
+     *
+     * @param string $description
+     * @param \WC_Product $product
+     *
+     * @return string
+     */
+    public function woocommerce_rest_product_description($description, $product)
+    {
+        if (empty($description) || ! $product instanceof \WC_Product) return $description;
+
+        return $this->hide_from_rest($product->get_id()) ? $this->woocommerce_purchase_error_message() : $description;
+    }
+
+    /**
+     * The /wp/v2/product REST endpoint builds the excerpt from post_excerpt (the short description), not through
+     * WooCommerce's getters.
+     *
+     * @param string $excerpt
+     * @param \WP_Post|null $post
+     *
+     * @return string
+     */
+    public function woocommerce_rest_product_excerpt($excerpt, $post = null)
+    {
+        if (empty($excerpt) || ! $post instanceof \WP_Post || 'product' != $post->post_type) return $excerpt;
+
+        return $this->hide_from_rest($post->ID) ? $this->woocommerce_purchase_error_message() : $excerpt;
+    }
+
+    /**
+     * @param int $product_id
+     *
+     * @return bool whether this REST request must not see the product's description.
+     */
+    protected function hide_from_rest($product_id)
+    {
+        if ( ! class_exists('\WooCommerce') || apply_filters('ppress_content_protection_disable_woocommerce_compatibility', false)) return false;
+
+        $is_rest = function_exists('wp_is_serving_rest_request') ? wp_is_serving_rest_request() : (defined('REST_REQUEST') && REST_REQUEST);
+
+        if ( ! $is_rest || current_user_can('edit_post', $product_id)) return false;
+
+        return false !== $this->is_product_restricted($product_id);
     }
 
     /**

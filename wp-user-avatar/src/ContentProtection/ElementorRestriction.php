@@ -31,6 +31,78 @@ class ElementorRestriction
 
         // determine whether to replace widget's content with "Content Restricted" alert message or not
         add_filter('elementor/widget/render_content', [$this, 'maybe_render_restricted_message'], 10, 2);
+
+        // restricted elements must render per visitor, never from Elementor's element cache.
+        add_filter('elementor/element/is_dynamic_content', [$this, 'is_dynamic_content'], 10, 2);
+
+        // an element's own "Cache Settings" choice is read before is_dynamic_content, so it's dropped from restricted
+        // elements: when rendering a page, and when saving (theme builder templates don't pass builder_content_data).
+        add_filter('elementor/frontend/builder_content_data', [$this, 'strip_element_cache_setting']);
+        add_filter('elementor/document/save/data', function ($data) {
+            if (is_array($data) && isset($data['elements']) && is_array($data['elements'])) {
+                $data['elements'] = $this->strip_element_cache_setting($data['elements']);
+            }
+
+            return $data;
+        });
+    }
+
+    /**
+     * @param array $raw_data element data.
+     *
+     * @return bool whether the element has a ProfilePress restriction.
+     */
+    protected static function is_restricted_element($raw_data)
+    {
+        $visibility = is_array($raw_data) ? ($raw_data['settings']['ppress_visibility'] ?? '') : '';
+
+        return ! empty($visibility) && 'everyone' != $visibility;
+    }
+
+    /**
+     * Removes Elementor's per-element cache setting ("_element_cache") from restricted elements, which would
+     * otherwise have Elementor cache them whatever is_dynamic_content() says.
+     *
+     * @param array $elements
+     *
+     * @return array
+     */
+    public function strip_element_cache_setting($elements)
+    {
+        if ( ! is_array($elements)) return $elements;
+
+        foreach ($elements as $index => $element) {
+
+            if ( ! is_array($element)) continue;
+
+            if (self::is_restricted_element($element) && isset($element['settings']['_element_cache'])) {
+                unset($elements[$index]['settings']['_element_cache']);
+            }
+
+            if ( ! empty($element['elements']) && is_array($element['elements'])) {
+                $elements[$index]['elements'] = $this->strip_element_cache_setting($element['elements']);
+            }
+        }
+
+        return $elements;
+    }
+
+    /**
+     * Elementor's element cache (on by default) stores the HTML of elements it doesn't consider dynamic and serves it
+     * to every visitor, so whoever first viewed a restricted element decided what everyone saw until the cache
+     * expired. Marking restricted elements dynamic makes Elementor render them on each request, where can_access()
+     * decides for the current visitor.
+     *
+     * @param bool $is_dynamic
+     * @param array $raw_data
+     *
+     * @return bool
+     */
+    public function is_dynamic_content($is_dynamic, $raw_data)
+    {
+        if ($is_dynamic) return $is_dynamic;
+
+        return self::is_restricted_element($raw_data);
     }
 
     public function register_section($element)
